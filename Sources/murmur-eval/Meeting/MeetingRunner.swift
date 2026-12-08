@@ -9,7 +9,8 @@ import MurmurCore
 ///   murmur-eval meeting [--golden Evals/meeting-eval/golden.json] [--digest legacy|auto|map-reduce|single-pass]
 ///       [--chunk-words N] [--plain | --app-path [--rename]] [--only m01,m09] [--out outputs.json] [--label text] [--trace]
 ///       [--extractor [--answers DIR]]   (the facts path; `--answers` keeps the 4B's answers to replay, see `AnswerCache`)
-///       [--probe-dictation [--probe-no-yield] [--probe-seconds N] [--probe-speak-seconds N]]   (see `MeetingDictationProbe`)
+///       [--probe-dictation [--probe-no-yield] [--probe-seconds N] [--probe-speak-seconds N]]   (see `MeetingDictationProbe`;
+///        with --extractor the probe runs during the facts calls)
 ///
 /// `--digest legacy` is the summarizer before map-reduce (`LegacyNoteSummarizer`); the others are
 /// `NoteSummarizer` strategies. `--plain` strips speaker labels (the first summary, written before
@@ -108,18 +109,24 @@ enum MeetingRunner {
         let summaryConfiguration = configuration, inputKind = input(args), renameSpeakers = args.flag("rename")
         for meeting in meetings {
             let row: Row
-            if args.flag("extractor") {
-                row = await extract(meeting, input: inputKind, model: model)
-            } else if args.flag("probe-dictation") {
+            let facts = args.flag("extractor")
+            if args.flag("probe-dictation") {
                 let (measured, waits) = await MeetingDictationProbe.during(
                     shared: LanguageModels.current, activity: activity, interval: probeEvery, markBusy: !args.flag("probe-no-yield"),
                     speak: .milliseconds(Int((args.string("probe-speak-seconds").flatMap(Double.init) ?? 3) * 1_000))
                 ) {
-                    await summarize(
-                        meeting, digest: digest, configuration: summaryConfiguration, input: inputKind, rename: renameSpeakers, model: model)
+                    if facts {
+                        await extract(meeting, input: inputKind, model: model)
+                    } else {
+                        await summarize(
+                            meeting, digest: digest, configuration: summaryConfiguration, input: inputKind, rename: renameSpeakers,
+                            model: model)
+                    }
                 }
                 row = measured
                 probeWaits += waits
+            } else if facts {
+                row = await extract(meeting, input: inputKind, model: model)
             } else {
                 row = await summarize(
                     meeting, digest: digest, configuration: configuration, input: input(args), rename: args.flag("rename"), model: model)

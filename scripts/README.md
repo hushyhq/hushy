@@ -23,5 +23,5 @@ otherwise a local dev certificate, and it prints that permissions will not carry
 `scripts/test-developer-id.sh` checks the identity choice against invented `security` output.
 Release signing: set `MURMUR_SIGN_IDENTITY="Developer ID Application: …"` before `build-app.sh`
 to sign with hardened runtime; `HUSHY_APPCAST_URL` / `HUSHY_SPARKLE_PUBLIC_KEY` fill the Sparkle
-placeholders in `Info.plist` (empty = updates not configured). The maintainers' signed release and notarization tooling is
-not part of this repository.
+placeholders in `Info.plist` (empty = updates not configured). Signed releases and notarization use
+the maintainers' own tooling, which is not part of the public repository.

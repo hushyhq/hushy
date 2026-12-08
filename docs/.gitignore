@@ -2,3 +2,6 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+
+# The root .gitignore ignores build/ folders; this one is the "Build from source" page.
+!src/content/docs/build/

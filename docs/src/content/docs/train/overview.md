@@ -8,18 +8,27 @@ measure them. This section walks through the recipe with public data only.
 
 ## What is and is not released
 
-The weights of the models Hushy ships are not open yet, and the dataset those models were trained
-on is not published. Some of that data came from sources we cannot redistribute in a model, and
-the training labels were written by large language models whose terms we have not finished
-reviewing. [training/README.md](https://github.com/hushyhq/hushy/blob/main/training/README.md) has the details.
+The weights of the models Hushy ships are on Hugging Face under CC BY-NC 4.0, which allows
+non-commercial use only.
 
-What you can do is train equivalent models yourself. The two public recipes below use only sources
-whose licences allow commercial training. A model you train this way is not one of the models we
+- [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
+- [HushyHq/hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
+- [HushyHq/hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
+
+The dataset those models were trained on is not published. Some of that data came from sources we
+cannot redistribute, and large language models wrote part of the training rows under terms we have
+not finished reviewing. [training/README.md](https://github.com/hushyhq/hushy/blob/main/training/README.md) has the details.
+
+To get a model that you can use commercially, train one yourself. The two public recipes below use
+only sources whose licences allow commercial training. A model you train this way is not one of the models we
 ship, and it is probably weaker, because it has less data.
 
 The public configs were written for this release. We ran every data step on a Mac, but we have not
 run the training step end to end from a fresh checkout. Training needs a CUDA machine that we did
 not use for these two configs. If a step fails, open an issue.
+
+[How we trained Hushy's models](/models/) is the record of how the shipped models were trained and measured,
+including the runs that failed.
 
 ## The two recipes
 

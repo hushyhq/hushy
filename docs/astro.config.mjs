@@ -32,6 +32,17 @@ export default defineConfig({
           ],
         },
         { label: 'Measure accuracy', items: ['measure/accuracy'] },
+        {
+          label: 'How we trained our models',
+          items: [
+            'models',
+            'models/data',
+            'models/recipe',
+            'models/measurement',
+            'models/history',
+            'models/lessons',
+          ],
+        },
         { label: 'Contributing', items: ['contributing'] },
       ],
     }),

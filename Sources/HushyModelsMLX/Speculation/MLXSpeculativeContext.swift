@@ -28,9 +28,13 @@ final class MLXSpeculativeContext: SpeculativeTokenStepModel {
     /// (tokens fed, milliseconds) per forward pass, prompt pass included.
     private(set) var passTimings: [(tokens: Int, milliseconds: Double)] = []
 
-    init(model: any MLXLMCommon.LanguageModel, cache: [KVCache]) {
+    /// Where a sampled pick draws its randomness; nil for a greedy call.
+    private let sampleSeed: SampleSeed?
+
+    init(model: any MLXLMCommon.LanguageModel, cache: [KVCache], sampleSeed: SampleSeed? = nil) {
         self.model = model
         self.cache = cache
+        self.sampleSeed = sampleSeed
     }
 
     /// Whether every layer cache can be rewound exactly after `count` more tokens (trimmable, or a
@@ -61,10 +65,14 @@ final class MLXSpeculativeContext: SpeculativeTokenStepModel {
             eval(block, best)
             return (block, best)
         }
+        let firstRowPosition = fedTokens + tokens.count - rows + 1
         fedTokens += tokens.count
         let bestIds = best.asArray(Int32.self)
         passTimings.append((tokens.count, MLXEngine.milliseconds(since: start)))
-        return (0..<rows).map { MLXRowDistribution(logits: block[$0], unmaskedBest: Int(bestIds[$0])) }
+        return (0..<rows).map {
+            MLXRowDistribution(
+                logits: block[$0], unmaskedBest: Int(bestIds[$0]), sampleKey: sampleSeed?.key(position: firstRowPosition + $0))
+        }
     }
 
     func mark() {
@@ -139,11 +147,13 @@ final class MLXSpeculativeContext: SpeculativeTokenStepModel {
 struct MLXRowDistribution: NextTokenDistribution {
     let logits: MLXArray
     let unmaskedBest: Int
+    var sampleKey: MLXArray? = nil
 
     func choose(mask: [Int32]?, grammarVocabSize: Int, temperature: Float?) -> Int {
         let greedy = temperature.map { $0 <= 0 } ?? true
         if greedy, Self.allows(mask, unmaskedBest, grammarVocabSize: grammarVocabSize) { return unmaskedBest }
-        return MLXDistribution(logits: logits).choose(mask: mask, grammarVocabSize: grammarVocabSize, temperature: temperature)
+        return MLXDistribution(logits: logits, sampleKey: sampleKey)
+            .choose(mask: mask, grammarVocabSize: grammarVocabSize, temperature: temperature)
     }
 
     static func allows(_ mask: [Int32]?, _ token: Int, grammarVocabSize: Int) -> Bool {

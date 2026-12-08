@@ -3,6 +3,7 @@ import MLX
 import MLXGuidedGeneration
 import MLXLLM
 import MLXLMCommon
+import MLXNN
 import MurmurCore
 
 /// Owns one loaded MLX model, its tokenizer and the cache of prefilled instruction prefixes (`PrefixCacheStore`).
@@ -322,8 +323,20 @@ actor MLXEngine {
         case Self.meetingRecordsScope: enabled = schema?.name == MeetingExtractPrompt.schemaName
         default: return
         }
-        guard adapterLayers.first?.loraEnabled != enabled else { return }
-        for layer in adapterLayers { layer.loraEnabled = enabled }
+        guard case .loaded(let loaded) = state else { return }
+        Self.setAdapter(enabled, layers: adapterLayers, model: loaded.context.model)
+    }
+
+    /// Turns a loaded adapter's layers on or off for the passes that follow, and drops the model's compiled traces
+    /// when that changes anything. The single-token decode of Qwen3.5 runs through compiled traces (mlx-swift-lm's
+    /// `CompiledTrace`) that read `loraEnabled` once, while tracing: without the drop, every later decode step kept the
+    /// adapter state of whichever call first decoded after the model loaded (a dictation: off; a meeting extract: on),
+    /// so a meeting's notes, and a dictation's text, depended on what had run before. After a change of scope the next
+    /// decode step retraces: about 40 ms more for that one step (4B, M4 Pro: 66 against 24 ms).
+    static func setAdapter(_ enabled: Bool, layers: [LoRALayer], model: Module) {
+        guard layers.contains(where: { $0.loraEnabled != enabled }) else { return }
+        for layer in layers { layer.loraEnabled = enabled }
+        model.invalidateCompiledTraces()
     }
 
     static let meetingRecordsScope = "meeting-records"
@@ -485,6 +498,8 @@ actor MLXEngine {
         var early = EarlyTokenRecorder(start: start)
         let answerBudget = Self.maxAnswerTokens(promptTokens: full.count - prefixCount, schemaName: schema.name)
         var speculationStats: SpeculationStats?
+        // A sampled call (a retry after a malformed greedy answer) draws from keys fixed by its prompt, not the clock.
+        let sampleSeed = (temperature ?? 0) > 0 ? SampleSeed(prompt: full, fedBefore: prefixCount + plan.lead) : nil
         let result: GuidedJSONDecoder.Result
         if let speculation, MLXSpeculativeContext.supports(cache) {
             if passCosts == nil { passCosts = MLXSpeculativeContext.calibrate(model: loaded.context.model, cache: cache) ?? .m4ProDefault }
@@ -492,7 +507,7 @@ actor MLXEngine {
             // Prompt-lookup speculation (Speculation/): drafts are copied from the user's part of the prompt.
             let userStart = use == .disabled || use == .none ? try prefixTokens(system: system, tokenizer: tokenizer).count : prefixCount
             (result, speculationStats) = try loaded.grammars.withConstraint(for: schema) { constraint, commits in
-                let context = MLXSpeculativeContext(model: loaded.context.model, cache: cache)
+                let context = MLXSpeculativeContext(model: loaded.context.model, cache: cache, sampleSeed: sampleSeed)
                 var decoder = SpeculativeJSONDecoder(
                     model: context, constraint: constraint,
                     endTokens: loaded.endTokens, grammarVocabSize: loaded.grammars.tokenizer.vocabSize,
@@ -510,7 +525,7 @@ actor MLXEngine {
             let reusesArgmax = !measurementMasksFirst
             result = try loaded.grammars.withConstraint(for: schema) { constraint, commits in
                 var decoder = GuidedJSONDecoder(
-                    model: MLXTokenContext(model: loaded.context.model, cache: cache, reusesArgmax: reusesArgmax),
+                    model: MLXTokenContext(model: loaded.context.model, cache: cache, reusesArgmax: reusesArgmax, sampleSeed: sampleSeed),
                     constraint: constraint,
                     endTokens: loaded.endTokens, grammarVocabSize: loaded.grammars.tokenizer.vocabSize,
                     temperature: temperature, maxSampledTokens: answerBudget)

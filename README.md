@@ -40,9 +40,24 @@ This repository holds the recipe for the on-device cleanup model and the meeting
 the tools that measure them. The recipe uses public data only. Step-by-step instructions are at
 [docs.tryhushy.com/train/overview](https://docs.tryhushy.com/train/overview/).
 
-Two things are not here. The weights of the models we ship are not released yet, and the dataset
-we trained them on is not published. Both are explained in the docs and in
-[training/README.md](training/README.md).
+## Model weights
+
+Hushy's own language models are on Hugging Face under CC BY-NC 4.0, which allows non-commercial use only.
+
+- [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit) is the 4B cleanup model. Hushy
+  uses it on Macs with 24 GB of memory or more and a Pro, Max, or Ultra chip.
+- [HushyHq/hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit) is the 2B cleanup
+  model. Hushy uses it on other Macs with 16 GB or more.
+- [HushyHq/hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c) is a LoRA adapter for the 4B
+  model. It lists the decisions and actions in a meeting.
+
+Part of their training data is research-only, GPL-licensed, or has no stated licence. Read the
+licence section of each model card before you use the weights.
+
+The training dataset is not released. Some rows come from sources we cannot redistribute, and
+language models wrote part of the rows under terms we have not finished reviewing.
+[How we trained our models](https://docs.tryhushy.com/models/) explains the data, the recipe, and
+the results. [training/README.md](training/README.md) covers the public recipe.
 
 ## Contribute
 
@@ -55,7 +70,8 @@ follow the [code of conduct](CODE_OF_CONDUCT.md). Report security problems priva
 ## Licence
 
 Hushy is free software under the GNU General Public License, version 3 or any later version
-([LICENSE](LICENSE)). Third-party notices are in [NOTICE](NOTICE).
+([LICENSE](LICENSE)). Third-party notices are in [NOTICE](NOTICE). The model weights on Hugging
+Face are not covered by the GPL. They are under CC BY-NC 4.0, as their model cards state.
 
 The Hushy name and logo are not covered by that licence. If you distribute a build, give it another
 name and icon. [TRADEMARKS.md](TRADEMARKS.md) has the rules.

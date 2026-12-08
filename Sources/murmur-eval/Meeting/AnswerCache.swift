@@ -5,9 +5,9 @@ import MurmurCore
 /// `murmur-eval meeting --answers <dir>`: keeps every answer of the shared model on disk, keyed by what was asked, and
 /// gives it back when the same call comes again. A first run fills the folder from the model; a later run of a
 /// grounding or selection change replays the same answers in seconds, so the change is measured on the model's own
-/// output and nothing else moves. A replay is one draw: greedy calls on the 4B do not repeat run to run (two fresh
-/// ami-test runs of one binary, 2026-11-14, gave the same answer to 1 of the 40 calls both made), so measure the spread
-/// with fresh folders before reading a small difference.
+/// output and nothing else moves. Fresh runs of one binary repeat every answer, sampled retries included (2026-11-22;
+/// on 2026-11-14 a folder shared between runs skipped the warm-up decode, which then changed every meeting answer:
+/// `MLXEngine.setAdapter`).
 final class AnswerCache: LanguageModel {
     private let base: any LanguageModel
     private let folder: URL

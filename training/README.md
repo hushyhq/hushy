@@ -6,7 +6,8 @@ conversion to the format the app runs. No data is included. The scripts download
 from their own hosts, and you supply any model-written labels with your own account.
 
 The configs here are **public recipes**, not the recipe of the models the maintainers ship today.
-Those models were trained on rows that cannot be redistributed (see the top-level README). A model
+Those models were trained on rows that cannot be redistributed, so their dataset is not released.
+Their weights are on Hugging Face under CC BY-NC 4.0, and the top-level README links them. A model
 trained with these configs is not one of the shipped models.
 
 ## Licence tags on every row

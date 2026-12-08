@@ -11,11 +11,14 @@ final class MLXTokenContext: TokenStepModel {
     private(set) var fedTokens = 0
     /// Measurement only (`murmur-eval intent-app --ab argmax`): false masks every row on the CPU first, as before.
     private let reusesArgmax: Bool
+    /// Where a sampled pick draws its randomness (`SampleSeed`); nil for a greedy call.
+    private let sampleSeed: SampleSeed?
 
-    init(model: any MLXLMCommon.LanguageModel, cache: [KVCache], reusesArgmax: Bool = true) {
+    init(model: any MLXLMCommon.LanguageModel, cache: [KVCache], reusesArgmax: Bool = true, sampleSeed: SampleSeed? = nil) {
         self.model = model
         self.cache = cache
         self.reusesArgmax = reusesArgmax
+        self.sampleSeed = sampleSeed
     }
 
     /// The row's unmasked argmax is evaluated with the forward pass. A greedy pick the grammar allows is that token
@@ -32,7 +35,7 @@ final class MLXTokenContext: TokenStepModel {
             return (row, best.item(Int.self))
         }
         fedTokens += tokens.count
-        return MLXRowDistribution(logits: row, unmaskedBest: best)
+        return MLXRowDistribution(logits: row, unmaskedBest: best, sampleKey: sampleSeed?.key(position: fedTokens))
     }
 
     private func appendMaskingFirst(_ tokens: [Int]) throws -> any NextTokenDistribution {
@@ -43,12 +46,14 @@ final class MLXTokenContext: TokenStepModel {
             return row
         }
         fedTokens += tokens.count
-        return MLXDistribution(logits: logits)
+        return MLXDistribution(logits: logits, sampleKey: sampleSeed?.key(position: fedTokens))
     }
 }
 
 struct MLXDistribution: NextTokenDistribution {
     let logits: MLXArray
+    /// The PRNG key a sampled pick uses (`SampleSeed`); nil draws from MLX's global generator, seeded from the clock.
+    var sampleKey: MLXArray? = nil
 
     func choose(mask: [Int32]?, grammarVocabSize: Int, temperature: Float?) -> Int {
         var scores = logits
@@ -56,7 +61,7 @@ struct MLXDistribution: NextTokenDistribution {
             scores = scores + Self.additiveMask(mask, grammarVocabSize: grammarVocabSize, logitCount: logits.dim(0))
         }
         if let temperature, temperature > 0 {
-            return categorical(scores / MLXArray(temperature)).item(Int.self)
+            return categorical(scores / MLXArray(temperature), key: sampleKey).item(Int.self)
         }
         return argMax(scores).item(Int.self)
     }
@@ -78,5 +83,31 @@ struct MLXDistribution: NextTokenDistribution {
             }
         }
         return values
+    }
+}
+
+/// The randomness of one sampled call, fixed by what was asked: the same prompt gets the same sampled answer on every
+/// run, whatever else the Mac is doing, as greedy calls do. Each position draws from its own key, so a pick does not
+/// depend on how many passes or rows came before it (speculation feeds several rows in one pass).
+struct SampleSeed: Equatable {
+    let value: UInt64
+    /// Prompt tokens already in the cache before the context feeds its first token (a cached prefix, chunks fed
+    /// ahead), so a key belongs to a position in the whole prompt whichever way the prompt reached the model.
+    let fedBefore: Int
+
+    /// FNV-1a over the call's whole prompt.
+    init(prompt tokens: [Int], fedBefore: Int = 0) {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for token in tokens {
+            hash ^= UInt64(bitPattern: Int64(token))
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        value = hash
+        self.fedBefore = fedBefore
+    }
+
+    /// The key for the token chosen after the context has fed `position` tokens.
+    func key(position: Int) -> MLXArray {
+        MLXRandom.key(value &+ UInt64(max(0, fedBefore + position)))
     }
 }
