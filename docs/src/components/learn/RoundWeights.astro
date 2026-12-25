@@ -1,0 +1,84 @@
+---
+// A group of real weights, rounded to the number of levels that the slider allows.
+import { BITS, WEIGHTS, WEIGHTS_4B, fileBytes, roundGroup } from './fit-math';
+const START = 2;
+const W = 480, H = 230, PAD = 10, SHOWN = 16;
+const bits = BITS[START];
+const g = roundGroup(WEIGHTS, bits);
+const x = (i: number) => 16 + (i * (W - 32)) / (SHOWN - 1);
+const y = (v: number) => PAD + ((g.high - v) / (g.high - g.low)) * (H - 2 * PAD);
+const gb = (fileBytes(WEIGHTS_4B, bits) / 1e9).toFixed(1);
+---
+
+<div class="round" data-w={W} data-h={H} data-pad={PAD}>
+	<label for="round-bits">Bits for each weight: <output id="round-bits-now">{bits}</output></label>
+	<input id="round-bits" type="range" min="0" max={BITS.length - 1} step="1" value={START} aria-valuetext={`${bits} bits`} />
+	<p class="key"><span><i class="was"></i>the real weight</span><span><i class="now"></i>what is stored</span><span><i class="lev"></i>an allowed level</span></p>
+	<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The first 16 of 64 weights. Each has a ring at its real value and a dot at the nearest allowed level.">
+		<g class="levels">{Array.from({ length: 2 ** bits }, (_, i) => <line x1="0" x2={W} y1={y(g.low + i * g.step)} y2={y(g.low + i * g.step)} />)}</g>
+		{WEIGHTS.slice(0, SHOWN).map((w, i) => (
+			<g class="w"><line class="gap" x1={x(i)} x2={x(i)} y1={y(w)} y2={y(g.stored[i])} /><circle class="now" cx={x(i)} cy={y(g.stored[i])} r="5" /><circle class="was" cx={x(i)} cy={y(w)} r="7.5" /></g>
+		))}
+	</svg>
+	<dl>
+		<div><dt>Allowed levels</dt><dd id="round-levels">{2 ** bits}</dd></div>
+		<div><dt>First weight, -0.0156, becomes</dt><dd id="round-first">{g.stored[0].toFixed(4)}</dd></div>
+		<div><dt>Typical error, as a share of a typical weight</dt><dd id="round-error">{(g.error * 100).toFixed(1)}%</dd></div>
+		<div><dt>File size of a 4B model</dt><dd id="round-size">{gb} GB</dd></div>
+	</dl>
+	<p class="sr-only" aria-live="polite" id="round-say"></p>
+</div>
+
+<script>
+	import { BITS, WEIGHTS, WEIGHTS_4B, fileBytes, roundGroup } from './fit-math';
+	const root = document.querySelector<HTMLElement>('.round');
+	if (root) {
+		const set = (id: string, text: string) => { root.querySelector(`#${id}`)!.textContent = text; };
+		const slider = root.querySelector<HTMLInputElement>('#round-bits')!;
+		const levels = root.querySelector('.levels')!;
+		const marks = [...root.querySelectorAll('g.w')];
+		const h = Number(root.dataset.h), w = root.dataset.w!, pad = Number(root.dataset.pad);
+		const draw = () => {
+			const bits = BITS[Number(slider.value)], g = roundGroup(WEIGHTS, bits);
+			const y = (v: number) => String(pad + ((g.high - v) / (g.high - g.low)) * (h - 2 * pad));
+			// Above 5 bits the levels are too close together to draw as separate lines.
+			levels.replaceChildren(...(bits > 5 ? [] : Array.from({ length: 2 ** bits }, (_, i) => {
+				const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+				const at = y(g.low + i * g.step);
+				Object.entries({ x1: '0', x2: w, y1: at, y2: at }).forEach(([k, v]) => line.setAttribute(k, v));
+				return line;
+			})));
+			marks.forEach((mark, i) => {
+				mark.querySelector('.now')!.setAttribute('cy', y(g.stored[i]));
+				mark.querySelector('.gap')!.setAttribute('y2', y(g.stored[i]));
+			});
+			const error = `${(g.error * 100).toFixed(1)}%`, size = `${(fileBytes(WEIGHTS_4B, bits) / 1e9).toFixed(1)} GB`;
+			slider.setAttribute('aria-valuetext', `${bits} bits`);
+			set('round-bits-now', String(bits));
+			set('round-levels', String(2 ** bits) + (bits > 5 ? ', too many to draw' : ''));
+			set('round-first', g.stored[0].toFixed(4));
+			set('round-error', error);
+			set('round-size', size);
+			set('round-say', `${bits} bits: typical error ${error}, file size ${size}`);
+		};
+		slider.addEventListener('input', draw);
+		draw();
+	}
+</script>
+
+<style>
+	label { color: var(--ink); font-weight: 600; }
+	svg { margin-top: 0.4rem; overflow: visible; }
+	.levels :global(line) { stroke: var(--line); stroke-width: 1; }
+	.gap { stroke: var(--b); stroke-width: 2.5; }
+	circle.now { fill: var(--b); }
+	circle.was { fill: none; stroke: var(--a); stroke-width: 2.5; }
+	.key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0.5rem 0 0; }
+	.key span { display: flex; align-items: center; gap: 0.4rem; }
+	.key i { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 50%; }
+	i.was { border: 2px solid var(--a); } i.now { background: var(--b); }
+	i.lev { height: 0; width: 1.1rem; border-radius: 0; border-top: 2px solid var(--line); }
+	dl { margin: 0.8rem 0 0; }
+	dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+	dd { margin: 0; text-align: right; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+</style>

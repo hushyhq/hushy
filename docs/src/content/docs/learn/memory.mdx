@@ -1,0 +1,155 @@
+---
+title: Fit a model in memory
+description: How a computer stores a weight, why a 4B model is 8 GB, what else training keeps in memory, and how to choose 4, 6 or 8 bits.
+---
+
+import Lesson from '../../../components/learn/Lesson.astro';
+import Check from '../../../components/learn/Check.astro';
+import Figure from '../../../components/learn/Figure.astro';
+import RoundWeights from '../../../components/learn/RoundWeights.astro';
+import MemoryEstimate from '../../../components/learn/MemoryEstimate.astro';
+
+<Lesson part="3, Make it fit, make it fast" time="12 minutes" needs="The LoRA lesson">
+Estimate whether a model will fit on a machine, for training and for use, and choose how many bits to store it in.
+</Lesson>
+
+Qwen3.5-4B has 4.21 billion weights, and its file is 8.4 GB. Hushy ships the same model, after training, in 3.42 GB. No
+weight was removed. Each one takes less space.
+
+## A number takes bits
+
+A **bit** is one 0 or 1, and 8 bits make a **byte**. With 2 bits you can write four patterns: 00, 01, 10 and 11. So 2 bits
+can tell four values apart, 4 bits can tell 16 apart and 8 bits can tell 256 apart. More bits mean finer steps.
+
+Weights are small numbers with a decimal part, such as -0.0156. The usual format for them is **floating point**. It keeps
+a few leading digits and a separate scale, as you do when you write 1.56 × 10⁻². Here is what three formats keep when you
+ask for 0.1:
+
+| Format | Bytes | What it stores for 0.1 | Used for |
+|---|---:|---:|---|
+| 32-bit | 4 | 0.100000001 | Numbers that training changes |
+| 16-bit (fp16) | 2 | 0.09998 | Older GPUs |
+| bf16 | 2 | 0.10010 | Most models today |
+
+**bf16** also has 16 bits. It gives up digits to cover the same range as the 32-bit format, so very large and very small
+numbers survive. Training meets both.
+
+Now you can work out any model file: weights times bytes. 4.21 billion × 2 bytes = 8.4 GB.
+
+## Quantisation rounds weights to a few levels
+
+**Quantisation** goes below 16 bits. Take four weights and allow 2 bits each:
+
+1. Find the lowest and the highest weight: -0.30 and 0.30.
+2. Put four levels between them at equal steps: -0.30, -0.10, 0.10 and 0.30. The step is 0.20.
+3. Replace each weight with the number of its nearest level.
+
+| Weight | -0.30 | -0.05 | 0.12 | 0.30 |
+|---|---:|---:|---:|---:|
+| Level number, 0 to 3 | 0 | 1 | 2 | 3 |
+| Value when read back | -0.30 | -0.10 | 0.10 | 0.30 |
+| Error | 0 | 0.05 | 0.02 | 0 |
+
+The file keeps the level numbers, the lowest value and the step. If one lowest value and one step served a whole model, a
+single very large weight would stretch the levels for all the others. So the weights are cut into **groups**, usually of
+64, and each group has its own two numbers. They cost two 16-bit numbers for 64 weights, which is half a bit each. That is why a
+6-bit file takes 6.5 bits a weight: 4.21 billion × 6.5 ÷ 8 = 3.42 GB.
+
+<Figure tryIt title="Round real weights" caption="These are the first 16 of a group of 64 weights from Qwen3-0.6B. The error is for all 64. This is the plain method. MLX also shifts the levels a little so that zero is stored exactly.">
+  <RoundWeights />
+</Figure>
+
+At 4 bits the typical error in this group is 10% of a typical weight. At 8 bits it is under 1%. A model survives the 4-bit
+error surprisingly well, because each result adds up thousands of weights and many of the errors cancel.
+
+## A fine-tune can be rounded away
+
+Go back to the weight 0.12, which was stored as 0.10. Suppose that training moves it to 0.121. It is still stored as 0.10.
+The file is the same as before, so what training did to this weight is gone.
+
+Real fine-tunes are that small. In our Gemma 4 E2B run, training changed the weights by about 0.8% of their size. Rounding
+to 4 bits moved them by about eight times that. We counted answers that matched the reference, out of 300:
+
+| Stored as | Matches |
+|---|---:|
+| 8 bits | 122 |
+| 6 bits | 120 |
+| 5 bits | 109 |
+| 4 bits | 85 |
+| Before training | 37 |
+
+You can see the cause on Qwen3-0.6B. We took one of its tables of 2 million weights and added a random change of 0.8%. At
+8 bits, 44% of the weights moved to another level. At 4 bits, 3% did.
+
+It does not happen to every model. Our Qwen3.5-2B lost nothing that we could measure at 4 bits. Our 4B lost 29 of 500 on a
+test of spoken corrections at 4 bits, and nothing at 6. You have to test the file.
+
+## What training adds
+
+To use a model, you need its weights and a little working space. To train it, you need four things at once:
+
+- **Frozen weights.** 2 bytes each in bf16.
+- **Trained numbers.** For each one, training usually holds the number, its gradient (which way to move it) and two
+  running averages for the Adam optimiser. At 4 bytes each, that is 16 bytes.
+- **Results kept for the way back.** The model computes the gradients from last layer to first, and it needs the result of
+  each layer to do so. These are the **activations**. They grow with the number of tokens on the GPU.
+- **Word scores.** For each token that it learns from, the model scores every entry in its vocabulary. Qwen3.5 has 248,320.
+
+Full fine-tuning of the 4B needs 4.21 billion × 16 bytes = 67 GB for the second item alone. LoRA freezes the weights and trains 61
+million numbers. That shrinks the gradients and the optimiser to under 1 GB. **QLoRA** also stores the frozen weights at 4 bits.
+LoRA does not shrink the last two items much.
+
+**Gradient checkpointing** shrinks the third. It keeps only some results and computes the rest again when they are needed.
+
+<Figure tryIt title="Will it fit?" caption="A rough estimate for an NVIDIA card. It leaves a tenth of the card free. Your trainer, and the lengths of your rows, will move it.">
+  <MemoryEstimate />
+</Figure>
+
+It assumes rank 32, 32-bit trained numbers and word scores for at most 1,024 tokens. We checked it against peaks from our own
+runs:
+
+| Run | Tokens at once, at most | Estimate | Measured |
+|---|---:|---:|---:|
+| 2B, LoRA, checkpointing | 1,024 | 7.3 GB | 7.5 GB |
+| 4B, QLoRA, checkpointing | 1,024 | 8.7 GB | 9.5 GB |
+| 4B, LoRA, checkpointing | 16,384 | 23 GB | 22 GB |
+| 4B, LoRA, checkpointing | 32,768 | 34 GB | 33 GB |
+| 4B, LoRA | 8,192 | 58 GB | 57 GB |
+| 4B, LoRA | 10,240 | 70 GB | 68 GB |
+
+We set the size of the third item from the last four runs, so only the first two are a fair test. The last two used a trainer
+tuned to save memory. A plainer one took 72 GB at 8,192 tokens, and another trainer, Unsloth, took 11.8. We have not measured
+full fine-tuning.
+
+:::note
+GPU tools count a GB as 1,073,741,824 bytes, and so do this tool and table. A file size counts 1 billion. The same 4B weights
+are an 8.4 GB file and 7.8 GB on a GPU.
+:::
+
+## What this means for you
+
+**To train**, start with LoRA in bf16. If it does not fit, put fewer tokens on the GPU at once, turn on checkpointing, and
+then use QLoRA.
+
+**To ship**, choose the bits like this:
+
+1. Start at 4 bits for a model of 2B or less and at 6 bits for a 4B. Those are the sizes that worked for us.
+2. Score the converted file on two different tests.
+3. Convert at the next size up and score that too. If it is better by more than luck, take it.
+4. Use 8 bits when 6 loses something and you have the memory.
+
+[Convert and run](/train/convert-and-run/) has the commands.
+
+## Check yourself
+
+<Check q="A model has 2 billion weights. How large is its file in bf16, and at 4 bits in groups of 64?">
+2 billion × 2 bytes = 4 GB. At 4 bits each weight takes 4.5 bits with its share of the group's two numbers, so 2 billion × 4.5 ÷ 8 = 1.1 GB.
+</Check>
+<Check q="Your LoRA run is out of memory by a little. Why would halving the rank help less than halving the batch?">
+The LoRA numbers take under 1 GB for a 4B at rank 32, so half the rank saves less than half a gigabyte. The batch sets how many tokens are on the GPU, and the results kept for them are often the largest part.
+</Check>
+<Check q="The model scored well right after training, and badly in the app. What do you check first?">
+Whether you scored the file that the app runs. If the app has a 4-bit file, score that file and an 8-bit one. If only the 4-bit file is bad, rounding removed part of the training.
+</Check>
+
+The model fits. Next, [train faster](/learn/faster-training/).

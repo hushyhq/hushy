@@ -1,0 +1,70 @@
+---
+// The fastest a model can write, from file size and memory speed, beside what we measured where we have a measurement.
+import { MACHINES, MEASURED, floorMs } from './fit-math';
+const size = 3.42, machine = MACHINES[1], best = floorMs(size, machine.speed), own = MEASURED[2];
+const rate = (ms: number) => Math.round(1000 / ms);
+---
+
+<div class="limit">
+	<label for="limit-size">Size of the model file: <output id="limit-size-now">{size.toFixed(2)} GB</output></label>
+	<input id="limit-size" type="range" min="0.30" max="16" step="0.01" value={size} aria-valuetext={`${size} GB`} />
+	<div class="controls" role="group" aria-label="Files that we measured">
+		{MEASURED.map((m) => <button type="button" data-size={m.size} aria-pressed={m.size === size ? 'true' : 'false'}>{m.name}</button>)}
+	</div>
+	<label for="limit-machine" class="pick">Machine
+		<select id="limit-machine">{MACHINES.map((m) => <option value={m.speed} selected={m.id === machine.id}>{m.name}: {m.speed.toLocaleString('en-US')} GB a second</option>)}</select>
+	</label>
+	<div class="out" aria-live="polite">
+		<p><span>Best possible</span><b id="limit-best">{best.toFixed(1)} ms a token, {rate(best)} tokens a second</b></p>
+		<div class="bar"><i class="best" id="limit-best-bar" style={`width:${(best / own.ms) * 100}%`}></i></div>
+		<p><span>What we measured</span><b id="limit-own">{own.ms} ms a token, {rate(own.ms)} tokens a second</b></p>
+		<div class="bar"><i class="own" id="limit-own-bar" style="width:100%"></i></div>
+		<p class="answer">An answer of 100 tokens takes at least <b id="limit-answer">{(best / 10).toFixed(1)} s</b> to write.</p>
+	</div>
+</div>
+
+<script>
+	import { MEASURED, floorMs } from './fit-math';
+	const root = document.querySelector<HTMLElement>('.limit');
+	if (root) {
+		const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+		const size = $<HTMLInputElement>('#limit-size'), machine = $<HTMLSelectElement>('#limit-machine');
+		const buttons = root.querySelectorAll<HTMLButtonElement>('[data-size]');
+		const say = (ms: number) => `${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms a token, ${Math.round(1000 / ms).toLocaleString('en-US')} tokens a second`;
+		const draw = () => {
+			const gb = Number(size.value), best = floorMs(gb, Number(machine.value));
+			const own = machine.value === '273' ? MEASURED.find((m) => m.size === gb) : undefined;
+			const longest = Math.max(best, own?.ms ?? 0);
+			$('#limit-size-now').textContent = `${gb.toFixed(2)} GB`;
+			size.setAttribute('aria-valuetext', `${gb} GB`);
+			$('#limit-best').textContent = say(best);
+			$('#limit-best-bar').style.width = `${(best / longest) * 100}%`;
+			$('#limit-own').textContent = own ? say(own.ms) : 'no measurement of this pair';
+			$('#limit-own-bar').style.width = own ? `${(own.ms / longest) * 100}%` : '0';
+			buttons.forEach((b) => { b.ariaPressed = String(own?.size === Number(b.dataset.size)); });
+			$('#limit-answer').textContent = `${(best / 10).toFixed(best < 5 ? 2 : 1)} s`;
+		};
+		buttons.forEach((b) => b.addEventListener('click', () => {
+			size.value = b.dataset.size!;
+			machine.value = '273';
+			draw();
+		}));
+		size.addEventListener('input', draw);
+		machine.addEventListener('input', draw);
+		draw();
+	}
+</script>
+
+<style>
+	label { color: var(--ink); font-weight: 600; }
+	.controls { margin-top: 0.4rem; }
+	.pick { display: block; margin-top: 1rem; }
+	select { display: block; width: 100%; max-width: 24rem; font: inherit; font-weight: 400; min-height: 2.5rem; padding: 0.3rem 0.6rem; margin-top: 0.25rem; border-radius: 0.375rem; border: 1px solid var(--line); background: var(--fill); color: var(--ink); }
+	.out { margin-top: 1rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+	.out p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin: 0.6rem 0 0.25rem; }
+	.out .answer { display: block; margin-top: 0.9rem; }
+	b { color: var(--ink); font-variant-numeric: tabular-nums; }
+	.bar { height: 0.9rem; background: var(--fill); border-radius: 2px; }
+	.bar i { display: block; height: 100%; border-radius: 2px; }
+	.best { background: var(--a); } .own { background: var(--b); }
+</style>

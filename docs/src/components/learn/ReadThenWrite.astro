@@ -1,0 +1,24 @@
+---
+// Our 2B on an M4 Pro, 15-word input, with and without the kept instructions. Same writing time in both.
+const all = 1848, kept = 214;
+---
+
+<div class="rw">
+	<p>Read everything: <b>1,848 ms</b></p>
+	<div class="bar"><i class="read" style={`width:${((all - kept) / all) * 100}%`}>instructions</i><i class="rest" style={`width:${(kept / all) * 100}%`}></i></div>
+	<p>Reuse the instructions: <b>214 ms</b></p>
+	<div class="bar"><i class="rest" style={`width:${(kept / all) * 100}%`}></i></div>
+	<p class="key"><span><i class="read"></i>reading about 2,000 tokens of instructions</span><span><i class="rest"></i>reading the sentence and writing the answer</span></p>
+</div>
+
+<style>
+	p { margin: 0.6rem 0 0.3rem; } b { color: var(--ink); }
+	.bar { display: flex; height: 1.7rem; }
+	.bar i { font-style: normal; font-weight: 600; line-height: 1.7rem; padding-inline: 0.5rem; box-sizing: border-box; overflow: hidden; border-radius: 2px; color: #fff; }
+	.bar .rest { padding: 0; }
+	.read { background: var(--a); } .rest { background: var(--b); }
+	:global([data-theme='dark']) .bar .read { color: #0b1626; }
+	.key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin-top: 0.8rem; }
+	.key span { display: flex; align-items: baseline; gap: 0.4rem; }
+	.key i { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 2px; }
+</style>
