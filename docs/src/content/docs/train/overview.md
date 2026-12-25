@@ -1,12 +1,12 @@
 ---
 title: Overview
-description: What you can train from this repository, what it needs, and what is not released.
+description: What you can train from this repository, what it needs, and which models are released.
 ---
 
 This repository holds the recipe for Hushy's two on-device language models and the tools that
 measure them. This section walks through the recipe with public data only.
 
-## What is and is not released
+## The released models
 
 The weights of the models Hushy ships are on Hugging Face under CC BY-NC 4.0, which allows
 non-commercial use only.
@@ -14,10 +14,6 @@ non-commercial use only.
 - [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
 - [HushyHq/hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
 - [HushyHq/hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
-
-The dataset those models were trained on is not published. Some of that data came from sources we
-cannot redistribute, and large language models wrote part of the training rows under terms we have
-not finished reviewing. [training/README.md](https://github.com/hushyhq/hushy/blob/main/training/README.md) has the details.
 
 To get a model that you can use commercially, train one yourself. The two public recipes below use
 only sources whose licences allow commercial training. A model you train this way is not one of the models we

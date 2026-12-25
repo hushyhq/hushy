@@ -54,8 +54,6 @@ Hushy's own language models are on Hugging Face under CC BY-NC 4.0, which allows
 Part of their training data is research-only, GPL-licensed, or has no stated licence. Read the
 licence section of each model card before you use the weights.
 
-The training dataset is not released. Some rows come from sources we cannot redistribute, and
-language models wrote part of the rows under terms we have not finished reviewing.
 [How we trained our models](https://docs.tryhushy.com/models/) explains the data, the recipe, and
 the results. [training/README.md](training/README.md) covers the public recipe.
 

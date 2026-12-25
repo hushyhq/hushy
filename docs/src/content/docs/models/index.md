@@ -1,6 +1,6 @@
 ---
 title: How we trained Hushy's models
-description: The language models Hushy runs on the Mac, how we trained and measured them, and what we did not release.
+description: The language models Hushy runs on the Mac, how we trained and measured them, and what we released.
 ---
 
 Hushy turns speech into text in two steps. The speech recogniser, NVIDIA's Parakeet, writes down what it heard. A
@@ -49,7 +49,7 @@ decisions and actions in a meeting. [Training history](/models/history/) describ
 To train a model of your own from public data, follow [Train your own models](/train/overview/). Those pages use the
 same scripts as these runs, with only commercially licensed sources.
 
-## What we release and what we do not
+## What we release
 
 The weights of both models and of the meeting adapter are on Hugging Face under CC BY-NC 4.0, which allows
 non-commercial use only.
@@ -64,16 +64,3 @@ stated licence. Each model card has a licence section with the details. Read it 
 
 The code that built, trained and measured these models is in this repository. It includes `scripts/finetune/`,
 `scripts/meeting-extract/`, the training configs and the `murmur-eval` tool.
-
-The training data is not released, for three reasons:
-
-- **Licences.** Some rows come from sources that are research-only, non-commercial, share-alike, GPL or have no
-  declared licence. Every row carries its source and licence, so we know which ones they are. In round 10, the data
-  behind the shipped 4B, rows that are research-only, GPL or without a declared licence made up 47% of the new rows.
-  [Training data](/models/data/) lists them.
-- **Teacher-written labels.** Large language models wrote part of most rows. Before round 10 they wrote most targets.
-  In round 10 they wrote the spoken input for 19,597 of the 35,849 new rows. The teachers were Claude (Anthropic),
-  Qwen3.8-27B (Alibaba), Gemini (Google) and a GPT model (OpenAI). We have not settled whether each provider's terms
-  allow us to redistribute that output as a dataset.
-- **Test sets.** Some of our test sets contain real dictations. Our sealed sets only stay useful if nobody trains on
-  them. We name them and give their sizes, and publish only their hashes in `Evals/sealed-sets.json`.
