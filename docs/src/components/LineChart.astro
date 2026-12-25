@@ -30,7 +30,7 @@ const lines = series.map((s, i) => ({
 
 <figure class="chart not-content">
 	<figcaption>{title}</figcaption>
-	<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${summary}`}>
+	<svg viewBox={`0 -8 ${W} ${H + 12}`} role="img" aria-label={`${title}. ${summary}`}>
 		{ticks(yMin, yTop, yStep).map((v) => (
 			<g><line class="grid" x1={L} x2={W - R} y1={py(v)} y2={py(v)} /><text class="tick" x={L - 8} y={py(v) + 4} text-anchor="end">{show(v)}</text></g>
 		))}
@@ -41,11 +41,12 @@ const lines = series.map((s, i) => ({
 			<g class={`s-${s.color}`}>
 				<path d={s.d} />
 				{s.mark !== undefined && s.points.filter((p) => p[0] === s.mark).map((p) => <circle cx={px(p[0])} cy={py(p[1])} r="5" />)}
-				<rect x={W - R + 8} y={s.end - 5} width="10" height="10" rx="2" />
-				<text x={W - R + 23} y={s.end + 4}>{s.name}</text>
+				<rect class="label" x={W - R + 8} y={s.end - 5} width="10" height="10" rx="2" />
+				<text class="label" x={W - R + 23} y={s.end + 4}>{s.name}</text>
 			</g>
 		))}
 	</svg>
+	<ul class="legend" aria-hidden="true">{lines.map((s) => <li class={`s-${s.color}`}><i></i>{s.name}</li>)}</ul>
 	<p>{summary}</p>
 	{table && (
 		<details>
@@ -73,6 +74,15 @@ const lines = series.map((s, i) => ({
 	.s-c path { stroke: var(--c); } .s-c rect, .s-c circle { fill: var(--c); }
 	circle { stroke: var(--sl-color-bg); stroke-width: 2; }
 	p, details { margin: 0.5rem 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+	.legend { display: none; list-style: none; margin: 0.25rem 0 0; padding: 0; gap: 0.25rem 1rem; flex-wrap: wrap; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+	.legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.4rem; }
+	.legend .s-a i { background: var(--a); } .legend .s-b i { background: var(--b); } .legend .s-c i { background: var(--c); }
+	@media (max-width: 40rem) {
+		.legend { display: flex; }
+		.label { display: none; }
+		.tick { font-size: 21px; }
+		path { stroke-width: 3.5; }
+	}
 	.scroll { max-height: 16rem; overflow: auto; }
 	table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 	th, td { text-align: left; padding: 0.2rem 0.6rem 0.2rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }

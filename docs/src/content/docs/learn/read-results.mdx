@@ -15,7 +15,7 @@ one changes a single setting. The score is the number of exact answers on a publ
 ## What a good run looks like
 
 <LineChart
-	title="A good run: both losses fall and stay together"
+	title="A good run: the validation loss falls to the end"
 	summary="Validation loss falls from 0.205 at step 109 to 0.115 at step 876 and is still edging down at the end. This model scored 234 of 300 and is the 2B that Hushy ships."
 	yMax={0.4}
 	series={[
@@ -28,11 +28,13 @@ Look for three things:
 
 1. **A steep fall, then a long flat part.** Most of the learning happens early. The first lesson went from 2.345 to 0.218
    in 100 steps.
-2. **Two lines that stay together.** The model does as well on rows it has not seen.
-3. **A validation line that is still falling, or flat, at the end.** This one was still falling, which suggests that the
-   model could take a little more training.
+2. **A validation line that never turns up.** The model is still getting better on rows that it has not seen. This line was
+   still falling at the last step, so the model could take a little more training.
+3. **A gap that opens in the second pass.** Around step 440 the training loss drops below the validation loss, because the
+   model now sees each row for the second time. A gap alone is normal. A gap with a rising validation loss is not.
 
-The training line is noisy, because each point covers only a few rows. Judge the trend.
+Your own training loss will jump up and down, because each point covers only a few rows. We smoothed ours over nine
+points. Judge the trend.
 
 ## What memorising looks like
 

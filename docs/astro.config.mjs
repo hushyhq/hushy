@@ -15,8 +15,8 @@ export default defineConfig({
       editLink: { baseUrl: `${repo}/edit/main/docs/` },
       lastUpdated: false,
       sidebar: [
-        { label: 'Start here', items: ['index', 'build/from-source'] },
-        { label: 'Using Hushy', items: ['using', 'using/privacy'] },
+        { label: 'Start here', items: [{ slug: 'index', label: 'Home' }, 'build/from-source'] },
+        { label: 'Using Hushy', items: [{ slug: 'using', label: 'Keys, tones and notes' }, 'using/privacy'] },
         {
           label: 'How it works',
           items: ['how-it-works/pipeline', 'how-it-works/cleanup-and-guards'],
@@ -24,7 +24,7 @@ export default defineConfig({
         {
           label: 'Learn to train a model',
           items: [
-            'learn',
+            { slug: 'learn', label: 'About the course' },
             'learn/first-model',
             'learn/how-it-works',
             'learn/read-results',
@@ -51,7 +51,7 @@ export default defineConfig({
         {
           label: 'How we trained our models',
           items: [
-            'models',
+            { slug: 'models', label: 'The story' },
             'models/data',
             'models/recipe',
             'models/measurement',
