@@ -10,7 +10,9 @@ The weights of those models are on Hugging Face under CC BY-NC 4.0, and the top-
 trained with these configs is not one of the shipped models.
 
 If you have never trained a model, start with [`first-model/`](first-model/) and its
-[lesson](https://docs.tryhushy.com/learn/first-model/). To train on a rented GPU, see [`modal/`](modal/).
+[lesson](https://docs.tryhushy.com/learn/first-model/). [`from-scratch/`](from-scratch/) has two tiny programs for the
+lesson on [how a model learns](https://docs.tryhushy.com/learn/how-a-model-learns/): a model with one number, and a language
+model that learns to spell in 20 seconds. To train on a rented GPU, see [`modal/`](modal/).
 
 ## Licence tags on every row
 

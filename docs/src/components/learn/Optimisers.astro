@@ -26,7 +26,8 @@ import Figure from './Figure.astro';
 	.p { fill: none; stroke-width: 2.5; stroke-linejoin: round; } .p.a { stroke: var(--a); } .p.b { stroke: var(--b); } .p.c { stroke: var(--c); }
 	.start { fill: var(--ink); }
 	.k { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; } .k.a { background: var(--a); } .k.b { background: var(--b); } .k.c { background: var(--c); }
-	.fig .opt button[aria-pressed='true'] { background: var(--fill); color: var(--ink); border-color: var(--ink); } .fig .opt button[aria-pressed='false'] { opacity: 0.55; }
+	:global(.fig) .opt button[aria-pressed='true'] { background: var(--fill); color: var(--ink); border-color: var(--ink); }
+	:global(.fig) .opt button[aria-pressed='false'] { opacity: 0.6; }
 	label { display: block; margin-top: 0.8rem; } .res { margin: 0.5rem 0 0; line-height: 1.6; }
 </style>
 

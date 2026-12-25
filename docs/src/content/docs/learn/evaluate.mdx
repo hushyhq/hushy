@@ -30,12 +30,12 @@ Start with the plainest score that fits the job:
 | Free rewriting | Checks first, then a person or a model judge on blind pairs |
 | Structured output | Does it parse, and is each field right |
 
-The first lesson uses exact match. Exact match is harsh: a good answer in other words counts as wrong. It is also
+The hands-on lesson uses exact match. Exact match is harsh: a good answer in other words counts as wrong. It is also
 cheap, and it gives the same result every time, so it is good for comparing two models.
 
 ## 3. Score three things before you train
 
-1. **Doing nothing.** Return the input as the answer. On the first lesson's data that scores 1 of 3,630,
+1. **Doing nothing.** Return the input as the answer. On the hands-on lesson's data that scores 1 of 3,630,
    because almost every question has something to fix. Where most inputs are already right, it can score very high.
 2. **The base model with your best prompt.** If it is already good enough, stop here.
 3. **A larger model with the same prompt.** It shows what is possible, and it may become your teacher.

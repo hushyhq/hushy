@@ -1,4 +1,4 @@
-# Lesson one: a small LoRA on a 4-bit Qwen3-0.6B, sized for a Mac.
+# The hands-on lesson: a small LoRA on a 4-bit Qwen3-0.6B, sized for a Mac.
 # https://docs.tryhushy.com/learn/first-model/ explains every line.
 model: mlx-community/Qwen3-0.6B-4bit
 data: .build/first-model/data

@@ -11,7 +11,7 @@ import ModelMap from "../../../components/learn/ModelMap.astro";
 <Lesson part="1, What training is" time="10 minutes">You will be able to follow a sentence through a model, say what attention does, and know which parts fine-tuning touches.</Lesson>
 
 You can train a model without opening it. But the words in this lesson are in every config and every error message, so it
-helps to have seen the inside once. We use the model from the first hands-on lesson, Qwen3-0.6B, and its real sizes.
+helps to have seen the inside once. We use the model from the hands-on lesson, Qwen3-0.6B, and its real sizes.
 
 ## 1. Text becomes tokens
 
@@ -43,7 +43,7 @@ The word *it* means nothing alone. Its list has to take in something from the wo
 that. For each token, it gives every earlier token a share, and the shares add up to 100%. Then it mixes the lists in those
 shares.
 
-Here is a real example. It is the sentence from the tool in the first lesson of this part, and the model is about to write
+Here is a real example. It is the sentence from the tool in [What a model is](/learn/what-is-a-model/), and the model is about to write
 the name of a country:
 
 <Attention />
@@ -65,7 +65,7 @@ the layers together could only do what a single multiplication can do.
 ## 4. The last list becomes a score for each word
 
 After 28 layers, the model compares the last list with every row of the vocabulary table and gets 151,936 scores. A step
-called **softmax** turns the scores into likelihoods that add up to 100%. That is the list you saw in the first lesson:
+called **softmax** turns the scores into likelihoods that add up to 100%. That is the list from [What a model is](/learn/what-is-a-model/):
 *coffee* 43%, *tea* 34%.
 
 ## Where the 596 million weights are
@@ -81,7 +81,7 @@ output projections. In code they are `q_proj`, `k_proj`, `v_proj` and `o_proj`. 
 This design is called a **transformer**. Many models change parts of it. Hushy's own models start from Qwen3.5, which
 replaces three of every four attention layers with a cheaper kind called *linear attention*. That kind keeps a running
 summary in place of looking back at each word. It makes long texts cheaper, and it needs special code to train fast. That is
-why our first hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design needed eight times the memory.
+why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design needed eight times the memory.
 
 ## What this means for you
 

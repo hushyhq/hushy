@@ -77,7 +77,7 @@ Public data sets copy each other. About 8% of one of our sources was also in a b
 training row with every test row, and drop any that share a run of eight words. Split related rows together. All the
 passages from one meeting belong on one side, or the model is tested on a voice and topic it has already seen.
 
-`prepare.py` in the first lesson does a small version. It drops the training rows whose answer is also in the test file.
+`prepare.py` in the hands-on lesson does a small version. It drops the training rows whose answer is also in the test file.
 
 ## 8. Record where each row came from
 
@@ -91,7 +91,7 @@ Start with a few hundred and train. If the model learns the job but misses one k
 kind. More rows of what it can already do change nothing, as
 [our own runs show](/learn/read-results/#more-rows-help-until-they-do-not).
 
-For scale: the first lesson uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
+For scale: the hands-on lesson uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
 does five kinds of rewriting, meeting notes and tool calls.
 
 ## Check yourself
