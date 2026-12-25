@@ -38,7 +38,7 @@ export default defineConfig({
               items: ['learn/memory', 'learn/faster-training', 'learn/faster-answers'],
             },
             { label: '4. Go further', items: ['learn/beyond-examples'] },
-            { label: '5. Put it together', items: ['learn/the-whole-machine', 'learn/by-hand', 'learn/run-logs', 'learn/interview'] },
+            { label: '5. Put it together', items: ['learn/the-whole-machine', 'learn/by-hand', 'learn/run-logs', 'learn/test-yourself'] },
             'learn/glossary',
           ],
         },

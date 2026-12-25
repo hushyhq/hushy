@@ -1,6 +1,6 @@
 ---
 // Practice cards. Everything is readable without JavaScript. With it, the page can deal one card at a time and remember which you know.
-import { questions, topics } from '../../data/interview';
+import { questions, topics } from '../../data/questions';
 const id = (i: number) => `q${i + 1}`;
 ---
 
@@ -8,7 +8,7 @@ const id = (i: number) => `q${i + 1}`;
 	<section class="deck" hidden aria-label="Practice">
 		<div class="top"><b>Practice</b><span data-count></span></div>
 		<p class="ask" data-ask tabindex="-1"></p>
-		<p class="hint">Answer out loud, in under a minute. Then look.</p>
+		<p class="hint">Say your answer out loud, in under a minute. Then look.</p>
 		<div class="reveal" data-reveal hidden></div>
 		<div class="btns"><button type="button" class="main" data-show>Show the answer</button><button type="button" data-know hidden>I knew it</button><button type="button" data-again hidden>Ask me again</button><button type="button" data-skip>Another question</button></div>
 		<label class="pick">Topic <select data-topic><option value="">All topics</option>{topics.map((t) => <option>{t}</option>)}</select></label>
@@ -23,9 +23,9 @@ const id = (i: number) => `q${i + 1}`;
 					<div class="body">
 						<p class="a">{item.a}</p>
 						<dl>
-							<dt>They may ask next</dt><dd><b>{item.next}</b> {item.nextA}</dd>
-							<dt>What gives people away</dt><dd>{item.trap}</dd>
-							<dt>Learn it</dt><dd><a href={item.read[1]}>{item.read[0]}</a></dd>
+							<dt>Go one step deeper</dt><dd><b>{item.next}</b> {item.nextA}</dd>
+							<dt>A common mistake</dt><dd>{item.trap}</dd>
+							<dt>Read it again</dt><dd><a href={item.read[1]}>{item.read[0]}</a></dd>
 						</dl>
 					</div>
 				</details>
@@ -61,7 +61,7 @@ const id = (i: number) => `q${i + 1}`;
 <script>
 	const el = document.querySelector<HTMLElement>('.iv');
 	if (el) {
-		const KEY = 'hushy-interview', deck = el.querySelector<HTMLElement>('.deck')!, cards = [...el.querySelectorAll<HTMLDetailsElement>('.card')];
+		const KEY = 'hushy-questions', deck = el.querySelector<HTMLElement>('.deck')!, cards = [...el.querySelectorAll<HTMLDetailsElement>('.card')];
 		const $ = <T extends HTMLElement>(s: string) => deck.querySelector<T>(s)!;
 		let known = new Set<string>(), now: HTMLDetailsElement | undefined;
 		try { known = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* private window */ }
@@ -73,7 +73,7 @@ const id = (i: number) => `q${i + 1}`;
 			$('[data-reveal]').hidden = true; $('[data-know]').hidden = $('[data-again]').hidden = true;
 			const from = left.length > 1 ? left.filter((c) => c !== now) : left;
 			now = from[Math.floor(Math.random() * from.length)];
-			$('[data-ask]').textContent = now ? now.querySelector('summary')!.textContent : 'You knew all of these. Now explain one to somebody else.';
+			$('[data-ask]').textContent = now ? now.querySelector('summary')!.textContent : 'You knew all of these. Now explain one to a friend.';
 			$('[data-show]').hidden = !now; $('[data-skip]').hidden = !now;
 			if (focus) $('[data-ask]').focus({ preventScroll: true });
 		};

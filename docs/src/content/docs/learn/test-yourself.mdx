@@ -1,0 +1,50 @@
+---
+title: Can you explain it?
+description: 45 questions that cover the whole course. Say each answer out loud, check it, and go one step deeper.
+tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 }
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Questions from "../../../components/learn/Questions.astro";
+
+<Lesson part="5, Put it together" time="As long as you like" needs="The course" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]}>You will find out what you really understand, and which lesson to read again.</Lesson>
+
+Reading an explanation feels like understanding. Giving one is the test. These questions cover the course from end to end. Each has an
+answer in plain words, a harder question behind it, and a mistake that is easy to make.
+
+## How to explain anything
+
+1. **Say what it is for** before what it is. *"LoRA makes fine-tuning cheap enough to run on one card."*
+2. **Say how it works** in one or two sentences, from the [nine stations](/learn/the-whole-machine/).
+3. **Give one number** that you worked out yourself.
+4. **Say what it costs.** Everything costs something.
+
+If you do not know a thing, find its station. Say what you would expect it to save there, and what it might cost. You will often be right,
+and you will know what to look up.
+
+## Start with the big one
+
+*How does training work?* Try it out loud, in about two minutes. Then compare.
+
+> A language model is a long formula with millions or billions of numbers in it, the weights. It takes some text and gives a probability
+> for every possible next token.
+>
+> To train it, I show it text where I know the next token. It guesses. The loss is minus the log of the probability it gave the right one,
+> so it is large when the model was sure and wrong. Backpropagation walks back through the formula once and gives the slope of the loss for
+> every weight. The optimiser, usually Adam, moves each weight a small step against its slope. Then the next batch comes. That is the whole
+> loop, and it is the same for a toy and for the largest models.
+>
+> Pre-training runs that loop over trillions of tokens, and the model learns language. Fine-tuning runs it over a few thousand examples of one
+> job, usually with LoRA, which freezes the weights and trains a small correction. I hold some rows back, so that I can see when it stops
+> learning and starts to memorise.
+>
+> Afterwards I merge the correction, round the weights to 4 or 6 bits, and score that exact file on a test that nobody tuned on.
+
+<Questions />
+
+## Then tell your own story
+
+You have trained a model now. Change the data of the [hands-on lesson](/learn/first-model/) to a job that you care about, and explain it in
+five sentences: the job, the test you made first, what you changed, the result with its luck measured, and what still fails.
+
+No list covers everything, and models change fast. The map does not. When something new comes along, find its station and start there.
