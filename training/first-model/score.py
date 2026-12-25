@@ -51,7 +51,8 @@ def main() -> None:
                         "match": plain(answer) == plain(clean), "unchanged": plain(answer) == plain(spoken)})
     seconds = time.time() - started
 
-    out = args.out or Path(".build/first-model") / ("answers-tuned.jsonl" if args.adapter else "answers-base.jsonl")
+    name = "tuned" if args.adapter else "base" if args.model == MODEL else Path(args.model).name
+    out = args.out or Path(".build/first-model") / f"answers-{name}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
 

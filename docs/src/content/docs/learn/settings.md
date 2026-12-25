@@ -39,7 +39,7 @@ Two of our models wanted opposite things from the same data. Doubling the learni
 raised it by about 10 points of 300. For the 4B, one extra epoch cost 8 to 12 points. A larger model learns the same
 rows faster, so give it less.
 
-[Read your results](/learn/read-results/#the-learning-rate-has-a-range-that-works) has the same recipe at three
+[Read your results](/learn/read-results/#the-learning-rate-has-a-range-that-works) has our 2B at three
 learning rates.
 
 ## Batch size and accumulation

@@ -178,8 +178,8 @@ did for Hushy was the same loop with more rows, larger models and harder tests.
 ## Where to go next
 
 - [How fine-tuning works](/learn/how-it-works/) explains what each step did.
-- [Read your results](/learn/read-results/) changes the learning rate, the number of rows and the seed, and shows what
-  each one does to this lesson.
+- [Read your results](/learn/read-results/) shows the loss curves and scores of our own runs, and how to tell a real
+  gain from a lucky one. When we ran this lesson again with another seed, it scored 329.
 
 :::caution
 We use Disfl-QA only to test Hushy's own models. If you train on it, do not compare your score on it with ours.

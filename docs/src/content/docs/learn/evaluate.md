@@ -45,7 +45,7 @@ Before you believe a gain:
   those counts are close, you have learned nothing yet.
 - Treat a gap smaller than your seed spread as no gap.
 
-[Read your results](/learn/read-results/) measures the seed spread of the first lesson.
+[Read your results](/learn/read-results/#measure-your-luck-before-you-trust-a-gain) shows a recipe that won by 16 points with one seed and lost with the next.
 
 ## 5. Keep one set for the end
 

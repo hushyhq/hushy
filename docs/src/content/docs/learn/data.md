@@ -82,9 +82,11 @@ the model. `scripts/finetune/licence_filter.py` keeps only the sources that you 
 
 ## How many rows
 
-Start with 200 to 500 and train. If more rows help, get more of the kind that failed. The table on
-[Read your results](/learn/read-results/#more-rows-help-until-they-do-not) shows the effect on the first lesson, from
-100 rows to 7,000. Our own 2B model used about 7,000 rows. Our 4B used 52,659, because it does five kinds of rewriting,
-meeting notes and tool calls.
+Start with a few hundred and train. If the model learns the job but misses one kind of case, write more rows of that
+kind. More rows of what it can already do change nothing, as
+[our own runs show](/learn/read-results/#more-rows-help-until-they-do-not).
+
+For scale: the first lesson uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
+does five kinds of rewriting, meeting notes and tool calls.
 
 [Training data](/models/data/) has the full record of ours. Next, [choose your settings](/learn/settings/).
