@@ -19,11 +19,11 @@ export default defineConfig({
       customCss: ['./src/styles/tokens.css', './src/styles/chrome.css', './src/styles/prose.css'],
       routeMiddleware: './src/sectionSidebar.ts',
       components: {
-        Head: './src/components/site/Head.astro',
-        Header: './src/components/site/Header.astro',
-        Hero: './src/components/site/Hero.astro',
-        PageTitle: './src/components/site/PageTitle.astro',
-        Sidebar: './src/components/site/Sidebar.astro',
+        Head: './src/components/layout/Head.astro',
+        Header: './src/components/layout/Header.astro',
+        Hero: './src/components/layout/Hero.astro',
+        PageTitle: './src/components/layout/PageTitle.astro',
+        Sidebar: './src/components/layout/Sidebar.astro',
       },
       expressiveCode: {
         themes: /** @type {any} */ (codeThemes),
