@@ -1,32 +1,39 @@
 ---
 title: Dictation cleanup
-description: Train a model that turns recogniser text into the text a person would have typed, from public corpora and a teacher you choose.
+description: Train a 4B model that turns recogniser text into typed text, with real speech as the input and a teacher model that you choose and pay for.
 ---
 
-This recipe trains the model that turns the recogniser's words into the text you would have typed.
-Its inputs are real spoken text from corpora with open licences. Its targets are written by a
-teacher model that you choose and pay for. Unlike the meeting recipe, it has no human-written
-targets, so the quality of your model depends on the teacher and on the checks below.
+You will train a model that takes messy speech and writes the message that the person meant. At the end you will have a model
+file for your Mac that does the same kind of job as Hushy's own.
 
-Run the commands in the order shown, from the repository root.
+The input is real speech from public meetings. The answers come from a **teacher**, which is a larger model that you pay to write
+them. So this recipe costs money, and your model will be as good as the teacher and the checks. If this is your first model,
+start with [Train your first model](/learn/first-model/) or [Meeting extract](/train/meeting-extract/). Both are free of API
+costs.
 
-## 1. Get a corpus
+:::note[What we have run]
+We ran steps 1 to 6 on a Mac on 25 December 2026. In step 4 we ran only the free dry run, and used placeholder answers after it. We
+have not trained this public config from start to end.
+:::
 
-`scripts/meeting-extract/download.sh` fetches the AMI annotations to `Evals/runs/public/ami/extracted`
-as its first step. If you already ran it for the meeting recipe, skip this step.
+## Before you start
+
+- [Set up](/train/setup/) the Mac.
+- Have an NVIDIA GPU with 12 GB or more, or [rent one](/train/modal/).
+- Have an Anthropic API key for the teacher step. Read your provider's terms on training a model from its outputs before you spend
+  anything.
+
+Run every command from the repository root.
+
+## 1. Get the speech
 
 ```bash
 HUSHY_MEETING_PUBLIC=1 scripts/meeting-extract/download.sh
 ```
 
-The ICSI reader needs a different download, the original ICSI transcripts as a folder of `.mrt`
-files. No script in this repository fetches them, so the walkthrough uses AMI only.
+The recipe uses AMI, a public set of meeting transcripts under CC BY 4.0. If you already did the meeting recipe, skip this step.
 
-## 2. Cut passages
-
-`scripts/retrain_longform.py stretches` cuts each speaker's unbroken speech into passages of 100 to
-300 words, shaped like recogniser output. It rejects a passage when words are missing, when it is
-mostly very short clauses, or when it repeats text found in another file.
+## 2. Cut it into passages
 
 ```bash
 mkdir -p .build/public-data/cleanup-work
@@ -34,15 +41,21 @@ python3 scripts/retrain_longform.py stretches --source ami \
   --input Evals/runs/public/ami/extracted --out .build/public-data/cleanup-work/passages.jsonl
 ```
 
-It took about five seconds and printed a count of passages by length band. On 14 November 2026 it
-kept 860 AMI passages and rejected 369 for missing words and 23 for short clauses. Each output
-line has an `id`, a `source`, a `licence`, a `meeting`, a `series`, the word count and the `spoken`
-text.
+A person in a meeting often talks for a minute without a break. This finds those parts and cuts them into passages of 100 to 300
+words. The text looks like the output of a speech recogniser, in lowercase with no punctuation. It throws a passage away when words
+are missing or when it is mostly "yeah" and "okay".
 
-The other `--source` values are `icsi`, `earnings21` and `earnings22`. The Earnings sources are not
-in the licence table, so step 5 drops them.
+It takes about four seconds and prints counts by length. You should have 860 passages. It rejects 369 for missing words and 23
+for short clauses. Read a few before you go on.
 
-## 3. Hold out whole meetings
+```bash
+head -3 .build/public-data/cleanup-work/passages.jsonl
+```
+
+The script can also read `icsi`, `earnings21` and `earnings22`. ICSI needs the original transcripts, which no script here fetches.
+Step 5 drops the two Earnings sources, because they are not in the licence table.
+
+## 3. Hold some meetings back
 
 ```bash
 python3 scripts/retrain_longform.py split \
@@ -51,57 +64,75 @@ python3 scripts/retrain_longform.py split \
   --held-back .build/public-data/cleanup-work/valid-passages.jsonl
 ```
 
-A stable hash of the meeting decides which meetings are held back, so no meeting is in both
-files. The command prints the held meetings. On 14 November 2026 it held back 31 meetings and
-split the 860 passages into 691 for training and 169 held back.
+The split is by meeting, so no meeting is on both sides. You should have 691 passages to train on, and 169 passages from 31 meetings
+held back.
 
-This held-back set is your validation set. It is AMI text, so it is not a fair test of a model
-trained on AMI. Test on other public sets, as [Measure accuracy](/measure/accuracy/) describes.
+Keep the held-back file to look at your model's answers on speech that it has not seen. It is not a fair final test, because it is
+the same kind of meeting. Use another public set for that, as [Measure accuracy](/measure/accuracy/) describes.
 
-## 4. Write the targets
+## 4. Have a teacher write the answers
 
-`scripts/retrain_writer.py` asks a teacher model to write the typed version of each passage, then
-runs automatic checks on the answers. It reads your own Anthropic API key from
-`~/.config/hushy/anthropic_api_key` at the first live call and never earlier. Read your provider's
-terms on training a model from its outputs before you spend anything.
+The teacher reads a passage and writes the typed version. Its instructions are in
+[`TYPED-WRITER-INSTRUCTIONS.md`](https://github.com/hushyhq/hushy/blob/main/Evals/judge/TYPED-WRITER-INSTRUCTIONS.md). Read them now. They
+are the real definition of what your model will do, and changing them is the most useful thing that you can do in this recipe.
 
-The tool reads and writes only inside `Evals/` or a folder you name with `--scratch-dir`. Name your
-work folder.
+### Ask for the price first
 
-Run a dry run first. It sends nothing and does not open the key file.
+A dry run sends nothing and does not open your key file.
 
 ```bash
 python3 scripts/retrain_writer.py write \
   --passages .build/public-data/cleanup-work/train-passages.jsonl \
   --out .build/public-data/cleanup-work/written \
   --scratch-dir .build/public-data/cleanup-work \
-  --invented-or-public --dry-run --assume 20 500 3000
+  --invented-or-public --dry-run
 ```
 
-It prints the number of calls and a cost estimate. For the 691 training passages above, it
-printed a typical cost of $33.80 and a worst case of $123.94 on 14 November 2026, using the price
-table dated 8 October 2026. Those prices change, so run the dry run yourself.
+For 691 passages it printed a typical cost of $33.80 and a worst case of $123.94. It uses a price table from 8 October 2026, so check
+your provider's prices.
 
-When the estimate is acceptable, run a small live batch, then the rest. `--max-dollars` is
-required for a live run.
+### Try 20, and read them
+
+Put your key in `~/.config/hushy/anthropic_api_key`. The script reads it at the first live call. `--max-dollars` is required, and the
+script stops before it goes over.
 
 ```bash
 python3 scripts/retrain_writer.py write \
   --passages .build/public-data/cleanup-work/train-passages.jsonl \
-  --out .build/public-data/cleanup-work/written \
+  --out .build/public-data/cleanup-work/pilot \
   --scratch-dir .build/public-data/cleanup-work \
   --invented-or-public --limit 20 --max-dollars 3
 ```
 
-The tool writes five files next to the `--out` prefix. `written.accepted.jsonl` holds the rows that
-passed. `written.quarantine.jsonl` holds every row that looked wrong, with the reasons. The tool
-drops nothing silently and repairs nothing. Read the quarantine file before you train. We ran the
-dry run only, so we have not seen the accepted-row counts of a live run.
+Each answer goes through automatic checks. They compare the numbers, dates, names and negations with the speech, and look for added
+words and leftover fillers. The script writes five files.
 
-## 5. Filter by licence
+| File | What is in it |
+|---|---|
+| `pilot.accepted.jsonl` | Answers that passed. Only these train |
+| `pilot.quarantine.jsonl` | Answers that look wrong, each with the reasons |
+| `pilot.not_typed.jsonl` | Faithful answers to speech that was too garbled |
+| `pilot.failed.jsonl` | Calls that gave no valid answer |
+| `pilot.report.json` | Counts for each check, and the cost |
 
-Each accepted row keeps its passage fields under `meta`, including `source`. The filter reads the
-source from there.
+Read all 20, in both files. If the quarantine file holds good answers, a check is too strict. If the accepted file holds bad ones, fix
+the instructions. We once trusted a teacher without this step, and [18% of its rows were
+unusable](/models/data/#when-the-teacher-writes-bad-rows).
+
+### Then run the rest
+
+```bash
+python3 scripts/retrain_writer.py write \
+  --passages .build/public-data/cleanup-work/train-passages.jsonl \
+  --out .build/public-data/cleanup-work/written \
+  --scratch-dir .build/public-data/cleanup-work \
+  --invented-or-public --max-dollars 51
+```
+
+The dry run suggested 50.70 as the limit for this file. The script keeps finished answers, so the first 20 are not paid for twice. If it
+stops, run the same command again.
+
+## 5. Keep only the licences you can use
 
 ```bash
 python3 scripts/finetune/licence_filter.py \
@@ -111,49 +142,78 @@ python3 scripts/finetune/licence_filter.py \
   --report .build/public-data/cleanup-work/licence-report.json
 ```
 
-The filter keeps a row only when its source is in the table with `commercial_safe` true. It prints
-a report that counts kept and dropped rows per source and lists the attributions your model card
-owes. For the AMI passages it kept all 860 and listed one attribution. The command exits with 1
-when no row is kept.
+The filter keeps a row only when its source is in the table and allows commercial use. It drops everything else, including a row with no
+source. The report counts both and lists the credits that your model card owes. With AMI alone, it keeps every row and lists one credit.
+
+If you add your own source, add it to the table in the same step.
 
 ## 6. Make the training files
-
-`training/chat_rows.py` turns the rows into the chat rows the trainer reads and splits them into
-`train.jsonl` and `valid.jsonl`. It builds the system message from the app's own prompt in
-`Sources/MurmurCore/Cleanup/IntentCleanupPrompt.swift`, so training and the app cannot drift apart.
-Rows from one meeting stay on one side of the split.
 
 ```bash
 python3 training/chat_rows.py .build/public-data/cleanup-work/kept.jsonl \
   .build/public-data/cleanup-public --valid-fraction 0.1
 ```
 
-Each output line is `{"messages": [system, user, assistant]}`. The user turn is
-`Transcript: <spoken>` and `Output:`, and the assistant answer is `{"text": "<typed>"}`. A row
-without both text fields stops the run and names the line.
+This writes `train.jsonl` and `valid.jsonl`. Every row is a short chat.
 
-We checked these two steps on 60 AMI passages that we gave placeholder targets. The run produced
-54 training rows and 6 validation rows. That checks the plumbing, not the quality of a real model.
+```json
+{"messages": [
+  {"role": "system", "content": "Write what the speaker meant, as they would have typed it. [...]"},
+  {"role": "user", "content": "Transcript: um send it to marta by tuesday no wait thursday\nOutput:"},
+  {"role": "assistant", "content": "{\"text\":\"Send it to Marta by Thursday.\"}"}]}
+```
+
+The system message is the app's own prompt, read from
+`Sources/MurmurCore/Cleanup/IntentCleanupPrompt.swift`. The model must get the same prompt when it runs. If all 691 passages had passed
+step 4, you would get 618 training rows and 73 for validation. You will have fewer.
 
 ## 7. Train
 
-Copy `.build/public-data/cleanup-public/` to the CUDA machine, then run the trainer from the
-repository root.
+Copy the `scripts/`, `training/` and `.build/public-data/cleanup-public/` folders to the GPU machine with the same relative paths. Run
+this from the top folder there:
 
 ```bash
 python scripts/finetune/cuda/train_cuda.py --config training/configs/cleanup-public.yaml
 ```
 
-The config trains a rank-32 LoRA adapter on `Qwen/Qwen3.5-4B` in 4-bit for two epochs with
-sequences up to 1024 tokens. The config comments say it fits a 12 GB GPU. The run writes `adapter/`
-and `train_summary.json` to `.build/runs/cleanup-public-qwen3.5-4b/`, as the meeting recipe does.
+The first run downloads `Qwen/Qwen3.5-4B`. The config trains a LoRA adapter of rank 32 on the 4B in 4-bit form, for two epochs at most.
+Before it starts, the trainer prints how many rows it skipped:
+
+```text
+train.jsonl: 597 rows (21 over 1024 tokens skipped)
+```
+
+That is our estimate for all 618 rows. A few long passages go over the limit of 1,024 tokens. If you see many, raise `max_seq_length` and expect to need more memory.
+
+We have not timed this config. As a guide, our own 4B run on a 12 GB RTX 4070 SUPER took 122 minutes for 7,002 rows, with nearly the same
+settings. A tenth of the rows should take a small part of that.
+
+The adapter and `train_summary.json` land in `.build/runs/cleanup-public-qwen3.5-4b/`. Draw the loss with this:
+
+```bash
+python3 scripts/finetune/plot_loss_svg.py .build/runs .build/charts cleanup-public-qwen3.5-4b
+```
 
 Next, [convert and run the model](/train/convert-and-run/).
 
-## What this recipe leaves out
+## Make it better
 
-`scripts/retrain_public_rows.py assemble` builds training sets from a base set that is not in this
-repository, so it is not part of the public recipe. That means there is no automatic check that
-removes training rows that overlap a benchmark. Keep your test sets separate from your sources
-yourself. `retrain_public_rows.py benchmark-index` builds a hash index of a benchmark's text
-and is there if you want to write your own filter.
+About 600 rows of meeting talk is a small start. Our 2B used about 7,000 rows. These are the changes that we would make first.
+
+1. **Add short messages.** Every passage here has 100 words or more, and most dictations are short. Write some, or ask a model to.
+2. **Add corrections that change a value.** [Training data](/models/data/#step-3-add-the-skill-you-want-to-test) has the code.
+3. **Add rows that need no change,** so that the model learns to leave good text alone. Keep them a minority.
+4. **Screen for overlap.** This recipe has no automatic check against benchmarks.
+   [Training data](/models/data/#keep-the-test-out-of-the-training-rows) has a short function that does it.
+
+## When something goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `pass --invented-or-public to state...` | The script wants you to confirm that no private text is sent | Add the flag, if it is true |
+| `live runs require --max-dollars` | No spending limit | Add one |
+| `outside the repository Evals/ folder and every --scratch-dir` | The script reads and writes only in folders that you name | Pass the work folder with `--scratch-dir` |
+| Many rows in the quarantine file | Often one check, such as numbers | Read the counts in `report.json` first |
+| The licence filter exits with 1 | No row was kept | The `source` on the rows is not in the table |
+| `need rows from at least two groups` | All rows come from one meeting | Use more passages |
+| `CUDA out of memory` | The batch does not fit | Set `batch_size: 1` and `grad_accumulation_steps: 16`. Each update still sees 16 rows |

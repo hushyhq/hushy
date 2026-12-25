@@ -1,145 +1,182 @@
 ---
 title: Training recipe
-description: Why we fine-tuned a small open model, the settings of each run, the machines, the reinforcement-learning runs, and the conversion to MLX.
+description: Why we fine-tuned a small open model, the settings that mattered and the ones that did not, how to read the loss, and what conversion to 4 or 6 bits costs.
 ---
 
-This page is the recipe as we ran it. The configs for the September and early October runs are in
-`scripts/finetune/cuda/configs/`. The configs for round 5 arm D, round 9 and round 10d are not in this repository.
-Their settings are given below.
+You have rows. Which model do you train, with which settings, and how do you know when to stop?
 
-## Why a small open model, fine-tuned
+There are dozens of settings, and most of them did nothing for us. This page shows which few mattered, with the runs
+that say so. [Choose your settings](/learn/settings/) gives starting values for your own run.
 
-We had three options: pre-train a model, run an open model as it comes, or fine-tune an open model. Pre-training was
-never realistic. NVIDIA's own Parakeet fine-tune used about 7,500 hours of human-transcribed audio, and we had none.
+## Decide what would make you train at all
 
-We set a rule before measuring. If an open model met the latency budget and matched Apple's on-device model on quality,
-we would ship it as it came. If it met the budget but trailed on quality by a bounded gap, we would fine-tune it. On
-27 September 2026, Qwen3.5-2B scored 4 points below Apple's model on our development set, so we fine-tuned.
+Training costs weeks, mostly spent on data. So we wrote the rule down before we measured anything.
 
-Speed decided the runtime. Hushy runs models through MLX, which lets the app cache the fixed instructions at the start
-of every prompt. Apple's framework does not expose that cache. On an M4 Pro, caching the prefix took a 15-word cleanup
-from 1,848 ms to 214 ms at the median for Qwen3.5-2B. Apple's model took 1,838 ms in the same session.
+- If an open model is fast enough and as good as what we have, ship it as it comes.
+- If it is fast enough and worse by a small gap, fine-tune it.
+- If every model is too slow, do not start.
 
-We compared these bases:
+The model to beat was Apple's on-device model. On 27 September 2026, Qwen3.5-2B passed 60 of our 68 cases and Apple's
+passed 64. It was also much faster, so we fine-tuned.
 
-| Model | Parameters | Licence | What happened |
-|---|---|---|---|
-| Qwen3.5-0.8B | 0.8B | Apache-2.0 | Tried in September as a smaller option |
-| Qwen3.5-2B | 2B | Apache-2.0 | The September models and today's 2B |
-| Qwen3.5-4B | 4B | Apache-2.0 | Today's 4B |
-| Qwen3-1.7B | 1.7B | Apache-2.0 | Tried in September. Needed a fix to convert to MLX |
-| Gemma 4 E2B | 2.3B effective | Apache-2.0 | Learned at 8-bit, lost most of it at 4-bit |
-| Gemma 4 E4B | 4.5B effective | Apache-2.0 | Did not fit the 12 GB training GPU |
+Speed was not only a question of size. The app sends the same long instructions with every request. MLX, Apple's open
+machine learning library, lets the app process them once and keep the result. On an M4 Pro that took a 15-word cleanup
+from 1,848 ms to 214 ms with the 2B. Apple's model took 1,838 ms in the same session.
 
-On 11 October 2026 we chose Qwen3.5-4B. Gemma 4 E2B learned the task at 8-bit, but the fine-tune is about 0.8% of the
-weights' size and 4-bit rounding is about eight times that. On 300 public cases its output matched the reference on 122
-at 8-bit and on 85 after merging and converting to 4-bit. Qwen also shares a tokenizer with the Qwen3.8-27B teacher.
+We never planned to train a model from nothing. NVIDIA's own fine-tune of its recogniser used about 7,500 hours of
+audio with human transcripts, and we had none.
 
-## Supervised fine-tuning settings
+## Pick the base model on the file you will ship
 
-Every run trained a LoRA adapter with Hugging Face PEFT through `scripts/finetune/cuda/train_cuda.py`. The adapter
-covers the attention, linear-attention and MLP projections of the language model, not the vision tower.
+We compared these bases.
+
+| Model | Parameters | What happened |
+|---|---|---|
+| Qwen3.5-0.8B | 0.8B | Tried in September as a smaller option |
+| Qwen3-1.7B | 1.7B | Tried in September. Needed a fix to convert to MLX |
+| Qwen3.5-2B | 2B | The September models and today's 2B |
+| Qwen3.5-4B | 4B | Today's 4B |
+| Gemma 4 E2B | 2.3B effective | Learned at 8-bit, lost most of it at 4-bit |
+| Gemma 4 E4B | 4.5B effective | Did not fit the 12 GB training GPU |
+
+All six are Apache-2.0. The choice came down to one table. We stored the same Gemma fine-tune at different sizes and
+counted matching answers out of 300.
+
+| Stored as | Gemma 4 E2B | Qwen3.5-2B |
+|---|---:|---:|
+| 8 bits | 122 | 123 |
+| 6 bits | 120 | 118 |
+| 5 bits | 109 | |
+| 4 bits, adapter merged in | 85 | 122 |
+| No fine-tune | 37 | |
+
+A fine-tune is a small change on top of a large model. In Gemma's case the change was about 0.8% of the size of the
+weights, and rounding to 4 bits moves each weight by about eight times that. Most of the training was rounded away. Qwen
+kept its training at 4 bits. We chose Qwen3.5-4B on 11 October 2026.
+
+If we had scored only the full-size file, we could have picked the wrong model.
+
+## The settings we used
+
+Every run trained a LoRA adapter. LoRA freezes the original weights and trains small added matrices, which is why it fits
+on one GPU. [How fine-tuning works](/learn/how-it-works/) explains it. Our adapter covers the attention,
+linear-attention and MLP layers of the language model and leaves the vision part alone. The trainer is
+[`train_cuda.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/train_cuda.py).
 
 | Setting | v5.4 (September 2B) | Round 4 arm D (4B) | Round 5 arm D (today's 2B) | Round 10d (today's 4B) |
 |---|---|---|---|---|
 | Base | Qwen3.5-2B | Qwen3.5-4B | Qwen3.5-2B | Qwen3.5-4B |
-| Precision | bf16 LoRA | 4-bit QLoRA | bf16 LoRA | bf16 LoRA |
-| Rank, alpha, dropout | 32, 64, 0.05 | 32, 64, 0.05 | 32, 64 | Dropout 0 |
+| Precision | bf16 | 4-bit base (QLoRA) | bf16 | bf16 |
+| Rank, alpha, dropout | 32, 64, 0.05 | 32, 64, 0.05 | 32, 64, 0.05 | 32, 64, 0 |
 | Learning rate | 1e-4 | 1e-4 | 2e-4 | 1e-4 |
-| Epochs | 2 | 2 | 2 | Up to 2, early stop |
-| Batch | 2, 8 accumulation steps | 1, 16 accumulation steps | | 10,240-token packs |
-| Longest row | 512 tokens | 1,024 tokens | | 6,144 tokens |
-| Training rows | 6,975 | 7,002 | 7,002 | 52,659 |
+| Epochs, at most | 2 | 2 | 2 | 1 |
+| Rows per weight update | 2 × 8 = 16 | 1 × 16 = 16 | 1 × 16 = 16 | 2 packs of 10,240 tokens |
+| Longest row | 512 tokens | 1,024 tokens | 1,024 tokens | 6,144 tokens |
+| Rows that trained | 6,975 | 7,002 | 7,002 | 52,659 |
+| GPU | RTX 4070 SUPER, 12 GB | RTX 4070 SUPER, 12 GB | RTX 4070 SUPER, 12 GB | H100, 80 GB, rented |
 
-Every run used early stopping, which ends training after three evaluations without improvement.
+Every run used early stopping. It ends the run when the validation loss has not improved for three checks, and it keeps
+the best checkpoint. The trainer skips rows that are longer than the limit, which is why 7,002 of 7,009 rows trained in
+the middle columns.
 
-The 2B and the 4B wanted different amounts of training. Doubling the 2B's update, either with four epochs or with twice
-the learning rate, lifted it about 10 points on the public test, from 217 or 220 to 233 or 234. The 4B went the other
-way. A third epoch cost it 8 to 12 points. Rank 64 changed nothing beyond the noise between seeds.
+## What moved the score, and what did not
 
-These are the loss curves we recorded. Evaluation loss is comparable only within one run, because the validation sets
-differ.
+In October we changed one setting at a time on the 2B, with the same 7,009 rows. Each number is exact matches out of 300
+at 4 bits. The second seed is the same run with a different random order.
 
-| Run | Base | Rows | Steps | Minutes | Best evaluation loss (step) | Peak memory |
-|---|---|---:|---:|---:|---|---:|
-| Round 9 | 4B bf16 LoRA | 19,978 | 1,800 | 82.6 | 0.373 (1,200) | 33.2 GB |
-| Round 7 | 2B | 7,956 | 996 | 72.1 | 0.118 (744) | 7.5 GB |
-| Round 5 arm D | 2B | 7,002 | 876 | 62.9 | 0.115 (876) | 7.5 GB |
-| Round 4 arm D | 4B 4-bit QLoRA | 7,002 | 763 | 121.7 | 0.109 (436) | 9.5 GB |
-| v5.4 | 2B | 6,975 | 872 | 37.6 | 0.012 (545) | 7.4 GB |
+| What we changed | First seed | Second seed |
+|---|---:|---:|
+| Nothing: 2 epochs, learning rate 1e-4, rank 32 | 217 | 220 |
+| Rank 64 | 222 | |
+| 3 epochs | 225 | 226 |
+| 3 epochs and rank 64 | 227 | |
+| 4 epochs | 233 | 215 |
+| 5 epochs | 225 | |
+| **Learning rate 2e-4** | **234** | **229** |
+| Learning rate 3e-4 | 229 | |
+| Learning rate 2e-4 and 3 epochs | 225 | |
 
-The v5.4 loss of 0.012 looks excellent and was not. Most of its rows asked the model to copy, which is easy to predict.
-The same model later scored 137 of 300 on the public test. In round 9 the evaluation loss rose in the second epoch while
-the training loss fell from about 0.24 to 0.11. Round 10 stopped at step 2,700, with its best evaluation loss of 0.5229
-at step 1,800.
+Read the second column before you trust the first. Four epochs looked like the best run of the month, and the next seed
+gave 215. A learning rate of 2e-4 held up twice. It also took half the time of four epochs, so it became the model that
+ships.
 
-## Reinforcement learning (November, not shipped)
+The 2B needed more training than we gave it. The 4B did not. A third epoch gave the 4B 222 and 218 at 6 bits, against 230
+for two epochs. A larger model learns the same rows faster and starts to memorise them sooner.
 
-In November we tried to improve the 4B with reinforcement learning, starting from round 10d. The runs used GRPO from
-TRL 1.17.1, with vLLM generating the samples, on one H100. Each step took 16 inputs and 8 tries per input, and trained a
-rank-16 LoRA adapter.
+Three things did nothing that we could measure. A higher rank, 335 more rows of patterns that the model already handled,
+and averaging the weights of several seeds all stayed inside the noise.
 
-The reward ran in this order:
+## Read the loss, and then do not trust it
 
-1. Code checks. Days, times, numbers, names, negations, questions and list items must survive. A lost fact gives a
-   reward of 0, and no judge is called.
-2. A meaning judge. Claude Sonnet 5.5 scores whether the rewrite keeps the meaning, with the rubric `meaning-v2`.
-3. A register judge, with the rubric `register-v2`, scores whether the rewrite has the requested tone.
-4. A match score, the word similarity to a human reference, where one exists.
+Loss measures how surprised the model is by the right answer. Validation loss is the same measure on rows that it does not
+train on. It tells you when to stop.
 
-From rl-v5 on, the rewards were combined with GDPO (arXiv 2601.05242). GDPO normalises each reward separately within the
-group of 8 tries and then adds them with weights. rl-v9 used meaning 2, register 1 and match 1. The register reward
-counted only when the meaning score was at least 0.5.
+| Run | Base | Steps | Minutes | Best validation loss (at step) | What it told us |
+|---|---|---:|---:|---|---|
+| v5.4 | 2B | 872 | 37.6 | 0.012 (545) | Nothing good. See below |
+| Round 4 arm D | 4B, 4-bit base | 763 | 121.7 | 0.109 (436) | The 4B had learned what it could by the middle |
+| Round 5 arm D | 2B | 876 | 62.9 | 0.115 (876) | Still falling at the last step, so not overtrained |
+| Round 7 | 2B | 996 | 72.1 | 0.118 (744) | Little more to gain |
+| Round 9 | 4B | 1,800 | 82.6 | 0.373 (1,200) | The second epoch was memorising |
+| Round 10 | 4B | 2,700 | 61 | 0.523 (1,800) | The first epoch was enough |
 
-The inputs were 2,000 simulated spoken rows and 1,492 public rows from GYAFC, ParaDetox and the dictation-to-text set.
-We held 353 of them out for evaluation. Round 10d then tried each of the rest four times. We dropped the 758 inputs it
-always got right, because they teach nothing, and trained on the 2,381 it sometimes got wrong.
+In round 9 the validation loss rose from step 1,200 while the training loss fell from about 0.24 to 0.11. That gap is what
+memorising looks like. Round 10 did the same after its first epoch, so round 10d ran for one.
 
-None of the ten RL runs shipped. [Training history](/models/history/) has the results of each.
+Loss cannot tell you if the model is good. v5.4 had the lowest loss of any run, 0.012, and scored 137 of 300. Most of its
+rows asked it to copy, and copying is easy to predict. The 2B that ships has a loss about ten times higher, on a harder job. Compare loss inside one run only, because each round had different validation rows.
 
-## Machines
+Check what is in your validation rows too. In one October round, none of the 255 rows was a rewrite. The loss looked fine
+and said nothing about the job.
 
-From 25 September to 24 October 2026 we trained on one PC with an NVIDIA RTX 4070 SUPER (12 GB) under WSL2. A 2B step
-took 4.3 s and a 4B round took about two hours. The 2B used about 7.5 GB at peak and the 4-bit 4B about 9.5 GB.
+## Convert, and score every size
 
-From 25 October we rented single H100 (80 GB) GPUs from a cloud service. One H100 trained the 4B in bf16 at 1.5 s per step. It
-also served the Qwen3.8-27B teacher in FP8 (about 31 GB) with vLLM. An A100 and an L40S
-were slower for the same work, and our kernels were built for the H100 only.
+The trainer leaves an adapter. Three steps turn it into a file for the Mac.
 
-Round 9 trained at 6,060 real tokens per second, which is 8.8% of the H100's peak. 15% of every batch was padding. These
-changes took round 10 to 15,770 tokens per second, 2.6 times faster:
+1. `merge.py` adds the adapter to the original bf16 weights.
+2. `convert_mlx.sh` rounds the weights to 4, 5, 6 or 8 bits in MLX format.
+3. The evaluator scores that exact file.
 
-- Sequence packing into 10,240-token packs, checked to give exactly the loss of each row trained alone.
-- FlashAttention 3, Liger fused kernels and no gradient checkpointing.
-- LoRA dropout 0 and a LoRA forward pass without float32 casts.
-- Padding widths to multiples of 256 and grouping rows by length, so that Triton stopped recompiling for every new
-  input width.
+The two models needed different sizes. The 2B lost nothing at 4 bits. It scored 228 at bf16, 234 at 4 bits, 226 at 5
+and 6 bits, and 227 at 8 bits. Over six checkpoints, 4 bits changed the score by +6, +2, -6, -9, +1 and +2, which is noise.
 
-These did not help. Compiling the MLPs with `torch.compile` gave 15,205 tokens per second. An FP8 frozen base gave
-15,936, but a packed row and the same row alone differed by 0.08 nats, so we dropped it. Two processes on one GPU gave
-13,648 combined. Unsloth gave 13,861, 10% slower than our setup, at a fifth of the memory. An L40S gave 4,564.
+The 4B lost something real. This is round 10b, the round before the one that ships.
 
-If you train Qwen3.5 on an H100 yourself, check two things. The flash-linear-attention backward pass needs Triton 3.7.1
-or later on Hopper GPUs. The Triton 3.6.0 that the PyTorch pin brings gives wrong gradients there. And one of our
-packages quietly downgraded Triton, so check the version after every install.
+| Stored as | Public 300 | Disfl-QA, of 500 |
+|---|---:|---:|
+| bf16 | 225 | 250 |
+| 6 bits | 224 | 251 |
+| 4 bits | 221 | 221 |
 
-A Mac with an M4 Pro (24 GB) converted every model, ran the app tests and measured speed.
+The first test barely moved. The second lost 29. If we had tested on public 300 alone, we would have shipped the 4-bit
+file and lost spoken corrections. The 4B ships at 6 bits.
 
-## Conversion to MLX
+The app does not load an adapter for cleanup. It runs the merged and converted model. The model registry pins the SHA-256
+of every file, so the app runs the files that we measured. [Convert and run](/train/convert-and-run/) has the commands.
 
-`scripts/finetune/cuda/merge.py` folds the adapter into bf16 weights. For a 4-bit QLoRA run it loads the bf16 base.
-`scripts/finetune/convert_mlx.sh <merged> <out> <bits>` then runs `mlx_lm convert` with affine quantisation and a group
-size of 64. It keeps only the text model, patches `rope_theta` into `config.json`, copies `chat_template.jinja` and
-`tokenizer_config.json` next to the weights, and writes `SHA256SUMS`. The app does not load adapters for cleanup. It
-runs the merged, quantised model.
+## The machines
 
-We scored every candidate at the bit width it would ship at and at bf16. The two models ended up at different widths.
+Until 24 October we trained on one PC with a 12 GB RTX 4070 SUPER. A round took one to two hours. The 2B peaked at 7.5 GB
+and the 4B, on its 4-bit base, at 9.5 GB. From 25 October we rented one H100 at a time. It trained the 4B in bf16, and it
+could also run the 27B teacher. A Mac with an M4 Pro converted every model and ran the app tests.
 
-- **The 2B ships at 4-bit.** Round 5 arm D scored 228 of 300 at bf16, 234 at 4-bit, 226 at 5-bit, 226 at 6-bit and 227 at
-  8-bit. Over six checkpoints the 4-bit change against bf16 was +6, +2, -6, -9, +1 and +2, which is noise (sign test
-  p of about 0.76).
-- **The 4B ships at 6-bit, about 3.2 GB.** At 4-bit, round 10d lost 29 of 500 on Disfl-QA and 6 of 50 on our Prompt test.
-  At 6-bit and 8-bit it kept its bf16 quality.
+Round 9 used the H100 badly, at 6,060 tokens per second. Changes to the trainer took round 10 to 15,770. [Make training
+faster](/train/speed/) lists each change with its measurement. [Rent a GPU](/train/modal/) has the setup and the costs.
 
-The registry pins each model's repository revision and the SHA-256 of every file, so the app runs exactly the files we
-measured.
+## Reinforcement learning
+
+Reinforcement learning shows the model an input without an answer. The model writes several, a reward scores them, and
+training favours the better ones. We tried it in November on top of round 10d, because tone has no single right answer.
+Ten runs changed the reward in different ways, and none shipped. [Training history](/models/history/) has their scores.
+[Reinforcement learning](/train/reinforcement/) has the method, the rewards and the commands.
+
+## Do this in your own project
+
+1. Write down what result would make you fine-tune, and what result would make you stop. Do it before you measure.
+2. Take two or three open base models. Run each through your whole route, with conversion, on a few hundred rows.
+3. Start with rank 32, a learning rate of 1e-4 or 2e-4, two epochs and early stopping.
+4. Change one setting at a time, and repeat the winner with a second seed.
+5. Put every kind of row that you care about in the validation file.
+6. Stop on the validation loss, and choose between models on the test score.
+7. Score the converted file on more than one test before you pick a size.
+8. If more rows or more settings stop helping, look at the answers it gets wrong. They tell you which rows to write next.
