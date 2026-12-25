@@ -1,0 +1,66 @@
+---
+// Tokens a second in, teraflops, share of the peak and cost out. The formulas show the reader's own numbers.
+import { GPUS, OPS, dollarsPerMillion, perToken, teraflops } from './flops-math';
+const start = { speed: 15770, weights: 3.57, method: 'lora' as const, gpu: GPUS[0] };
+const tf = teraflops(start.speed, start.weights, start.method);
+---
+
+<div class="flops">
+	<div class="inputs">
+		<label>Tokens a second<input id="flops-speed" type="number" inputmode="decimal" min="1" step="any" value={start.speed} /></label>
+		<label>Weights in the layers, in billions<input id="flops-weights" type="number" inputmode="decimal" min="0.001" step="any" value={start.weights} /></label>
+		<label>Method<select id="flops-method"><option value="lora">LoRA: {OPS.lora} for each weight</option><option value="full">Full fine-tuning: {OPS.full} for each weight</option></select></label>
+		<label>GPU<select id="flops-gpu">{GPUS.map((g) => <option value={g.id}>{g.name}: {g.peak} teraflops</option>)}</select></label>
+		<label>Dollars an hour<input id="flops-hour" type="number" inputmode="decimal" min="0" step="any" value={start.gpu.hour} /></label>
+	</div>
+	<ol aria-live="polite">
+		<li><span>Work for one token</span><code id="flops-token">{start.weights} × {OPS.lora} = {perToken(start.weights, start.method).toFixed(1)} billion operations</code></li>
+		<li><span>Teraflops</span><code id="flops-tf">{start.speed.toLocaleString('en-US')} × {perToken(start.weights, start.method).toFixed(1)} billion = {tf.toFixed(0)} trillion a second</code></li>
+		<li><span>Share of the peak</span><code id="flops-share">{tf.toFixed(0)} ÷ {start.gpu.peak} = {((tf / start.gpu.peak) * 100).toFixed(1)}%</code></li>
+		<li><span>A million tokens</span><code id="flops-cost">${start.gpu.hour} ÷ 3,600 ÷ {start.speed.toLocaleString('en-US')} × 1,000,000 = ${dollarsPerMillion(start.speed, start.gpu.hour).toFixed(3)}</code></li>
+	</ol>
+	<div class="bar" aria-hidden="true"><i id="flops-bar" style={`width:${(tf / start.gpu.peak) * 100}%`}></i></div>
+	<p id="flops-note" aria-live="polite"></p>
+</div>
+
+<script>
+	import { GPUS, OPS, dollarsPerMillion, perToken, teraflops, type Method } from './flops-math';
+	const root = document.querySelector<HTMLElement>('.flops');
+	if (root) {
+		const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#flops-${id}`)!;
+		const speed = $<HTMLInputElement>('speed'), weights = $<HTMLInputElement>('weights'), hour = $<HTMLInputElement>('hour');
+		const method = $<HTMLSelectElement>('method'), gpu = $<HTMLSelectElement>('gpu');
+		const say = (v: number) => (v >= 100 ? Math.round(v) : Number(v.toPrecision(3))).toLocaleString('en-US', { maximumFractionDigits: 6 });
+		const draw = () => {
+			const tokens = Number(speed.value), size = Number(weights.value), price = Number(hour.value), how = method.value as Method;
+			const card = GPUS.find((g) => g.id === gpu.value)!;
+			if (!(tokens > 0 && size > 0 && price >= 0)) {
+				$('note').textContent = 'Enter a speed and a size above zero.';
+				return;
+			}
+			const work = perToken(size, how), tf = teraflops(tokens, size, how), share = tf / card.peak;
+			$('token').textContent = `${size} × ${OPS[how]} = ${say(work)} billion operations`;
+			$('tf').textContent = `${tokens.toLocaleString('en-US')} × ${say(work)} billion = ${say(tf)} trillion a second`;
+			$('share').textContent = `${say(tf)} ÷ ${card.peak} = ${(share * 100).toFixed(1)}%`;
+			$('cost').textContent = `$${price} ÷ 3,600 ÷ ${tokens.toLocaleString('en-US')} × 1,000,000 = $${dollarsPerMillion(tokens, price).toFixed(3)}`;
+			$('bar').style.width = `${Math.min(share, 1) * 100}%`;
+			$('note').textContent = share > 1 ? 'That is more than the GPU can do. Check the speed. Does it count padding, or tokens that were skipped?' : '';
+		};
+		gpu.addEventListener('input', () => { hour.value = String(GPUS.find((g) => g.id === gpu.value)!.hour); });
+		[speed, weights, method, gpu, hour].forEach((el) => el.addEventListener('input', draw));
+		draw();
+	}
+</script>
+
+<style>
+	.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.8rem 1.2rem; align-items: end; }
+	label { color: var(--ink); font-weight: 600; }
+	input, select { display: block; width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; min-height: 2.75rem; padding: 0.3rem 0.6rem; margin-top: 0.25rem; border-radius: 0.375rem; border: 1px solid var(--mute); background: var(--fill); color: var(--ink); font-variant-numeric: tabular-nums; }
+	ol { list-style: none; margin: 1.1rem 0 0; padding: 0; }
+	li { display: grid; grid-template-columns: minmax(0, 10rem) 1fr; gap: 0.1rem 1rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+	code { color: var(--ink); font-size: 0.95em; overflow-wrap: anywhere; }
+	.bar { height: 1.1rem; margin-top: 0.4rem; background: var(--fill); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+	.bar i { display: block; height: 100%; background: var(--b); }
+	#flops-note { margin: 0.5rem 0 0; color: var(--ink); } #flops-note:empty { display: none; }
+	@media (max-width: 40rem) { li { grid-template-columns: 1fr; } }
+</style>
