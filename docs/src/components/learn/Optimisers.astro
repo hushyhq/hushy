@@ -1,0 +1,72 @@
+---
+// Three ways to walk down the same valley. A simulation of two weights, computed in the page.
+import Figure from './Figure.astro';
+---
+
+<Figure title="Three ways down the same valley" tryIt caption="A simulation with two weights. The valley is steep from top to bottom and shallow from left to right, which is normal in real models. The cross marks the best answer. Every method takes 60 steps.">
+	<div class="opt">
+		<svg viewBox="0 0 640 300" role="img" aria-label="Contour lines of a long narrow valley, with the path that each method takes to the lowest point.">
+			<g class="rings">{[0.12, 0.3, 0.55, 0.85, 1.2].map((k) => <ellipse cx="470" cy="150" rx={330 * k} ry={104 * k} />)}</g>
+			<path d="M462 142l16 16M478 142l-16 16" class="cross" />
+			<path data-path="sgd" class="p a" /><path data-path="mom" class="p c" /><path data-path="adam" class="p b" />
+			<circle cx="80" cy="60" r="6" class="start" /><text x="80" y="42" text-anchor="middle">start</text>
+		</svg>
+		<div class="controls" role="group" aria-label="Methods to show">
+			<button type="button" data-show="sgd" aria-pressed="true"><i class="k a"></i>Plain steps</button>
+			<button type="button" data-show="mom" aria-pressed="true"><i class="k c"></i>With momentum</button>
+			<button type="button" data-show="adam" aria-pressed="true"><i class="k b"></i>Adam</button>
+		</div>
+		<label>Step size: <output data-size>normal</output><input type="range" min="0.25" max="1.75" step="0.25" value="1" aria-label="Step size" /></label>
+		<p class="res" aria-live="polite" data-res></p>
+	</div>
+</Figure>
+
+<style>
+	.rings ellipse { fill: none; stroke: var(--line); stroke-width: 1.5; } .cross { stroke: var(--ink); stroke-width: 3; }
+	.p { fill: none; stroke-width: 2.5; stroke-linejoin: round; } .p.a { stroke: var(--a); } .p.b { stroke: var(--b); } .p.c { stroke: var(--c); }
+	.start { fill: var(--ink); }
+	.k { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.45rem; } .k.a { background: var(--a); } .k.b { background: var(--b); } .k.c { background: var(--c); }
+	.fig .opt button[aria-pressed='true'] { background: var(--fill); color: var(--ink); border-color: var(--ink); } .fig .opt button[aria-pressed='false'] { opacity: 0.55; }
+	label { display: block; margin-top: 0.8rem; } .res { margin: 0.5rem 0 0; line-height: 1.6; }
+</style>
+
+<script>
+	// Loss = 0.5 * (flat * x^2 + steep * y^2), measured from the best answer. Start at (-390, -90) in drawing units.
+	const FLAT = 0.02, STEEP = 1, N = 60;
+	type P = [number, number];
+	const slope = ([x, y]: P): P => [FLAT * x, STEEP * y];
+	const walk = (kind: string, size: number): P[] => {
+		let p: P = [-390, -90]; const out: P[] = [[...p]]; let m: P = [0, 0], v: P = [0, 0];
+		for (let t = 1; t <= N; t++) {
+			const g = slope(p);
+			for (const i of [0, 1] as const) {
+				if (kind === 'sgd') p[i] -= 1.2 * size * g[i];
+				else if (kind === 'mom') { m[i] = 0.85 * m[i] + g[i]; p[i] -= 0.35 * size * m[i]; }
+				else { m[i] = 0.9 * m[i] + 0.1 * g[i]; v[i] = 0.99 * v[i] + 0.01 * g[i] ** 2; p[i] -= (14 * size * (m[i] / (1 - 0.9 ** t))) / (Math.sqrt(v[i] / (1 - 0.99 ** t)) + 1e-8) * (1 - t / (N + 1)); }
+			}
+			out.push([...p]);
+		}
+		return out;
+	};
+	const names: Record<string, string> = { sgd: 'Plain steps', mom: 'Momentum', adam: 'Adam' };
+	for (const el of document.querySelectorAll<HTMLElement>('.opt')) {
+		const slider = el.querySelector('input')!, on = new Set(['sgd', 'mom', 'adam']);
+		const draw = () => {
+			const size = +slider.value, left: string[] = [];
+			el.querySelector('[data-size]')!.textContent = size === 1 ? 'normal' : `${size} times normal`;
+			for (const k of ['sgd', 'mom', 'adam']) {
+				const path = walk(k, size), line = el.querySelector<SVGPathElement>(`[data-path="${k}"]`)!;
+				line.setAttribute('d', path.map(([x, y], i) => `${i ? 'L' : 'M'}${(470 + Math.max(-600, Math.min(300, x))).toFixed(1)} ${(150 + Math.max(-300, Math.min(300, y))).toFixed(1)}`).join(''));
+				line.style.display = on.has(k) ? '' : 'none';
+				const [x, y] = path[N], far = Math.hypot(x, y) / Math.hypot(390, 90);
+				if (on.has(k)) left.push(`${names[k]}: ${far > 1 ? 'ran away' : `${Math.round(far * 100)}% of the way still to go`}`);
+			}
+			el.querySelector('[data-res]')!.textContent = left.join('. ') + (left.length ? '.' : '');
+		};
+		slider.addEventListener('input', draw);
+		el.querySelectorAll<HTMLButtonElement>('[data-show]').forEach((b) => b.addEventListener('click', () => {
+			const k = b.dataset.show!; on.has(k) ? on.delete(k) : on.add(k); b.setAttribute('aria-pressed', String(on.has(k))); draw();
+		}));
+		draw();
+	}
+</script>

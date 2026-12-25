@@ -1,0 +1,28 @@
+---
+// Weight counts of Qwen3-0.6B, from its config: 151,936 tokens, width 1,024, 28 layers, MLP width 3,072.
+import Figure from './Figure.astro';
+const table = 151_936 * 1024;
+const attention = 28 * (2 * 1024 * 2048 + 2 * 1024 * 1024), network = 28 * 3 * 1024 * 3072;
+const all = table + attention + network;
+const parts = [
+	{ name: 'Vocabulary table', n: table, c: 'c', say: 'one row for each token' },
+	{ name: 'Attention', n: attention, c: 'a', say: '28 layers' },
+	{ name: 'Networks', n: network, c: 'b', say: '28 layers' },
+];
+---
+
+<Figure title="The weights of Qwen3-0.6B, by part" caption="About three quarters of the model is in its layers. The table is counted once, because the model uses the same one to read tokens and to score them.">
+	<div class="map" role="img" aria-label={parts.map((p) => `${p.name}, ${Math.round((p.n / all) * 100)} percent`).join('. ')}>
+		{parts.map((p) => <i class={p.c} style={`flex-grow:${p.n}`}></i>)}
+	</div>
+	<ul class="parts">
+		{parts.map((p) => <li><i class={p.c}></i><b>{p.name}</b> <span class="num">{Math.round(p.n / 1e6)} million</span>, {Math.round((p.n / all) * 100)}%, {p.say}</li>)}
+	</ul>
+</Figure>
+
+<style>
+	.map { display: flex; gap: 3px; height: 2.6rem; } .map i { display: block; border-radius: 0.2rem; }
+	.a { background: var(--a); } .b { background: var(--b); } .c { background: var(--c); }
+	.parts { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.35rem; } .parts b { color: var(--ink); }
+	.parts i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; margin-right: 0.5rem; }
+</style>

@@ -3,8 +3,12 @@ title: Read your results
 description: Tell learning from memorising and a real gain from luck, with loss curves and scores from the runs behind Hushy's own models.
 ---
 
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
 import LineChart from '../../../components/LineChart.astro';
 import runs from '../../../data/hushy-runs.json';
+
+<Lesson part="2, Fine-tune a model" time="11 minutes">You will be able to look at a loss curve and say if a model is learning or memorising, and to tell a real gain from a lucky one.</Lesson>
 
 A training run gives you two kinds of number. The **loss** tells you how the run went. The **score** on your test tells
 you whether the model is better. This page shows both, from the runs behind Hushy's own 2B model.
@@ -125,6 +129,14 @@ place of invented sentences. The same size of model went from 137 to over 200.
 
 So read the misses first, as in [the first lesson](/learn/first-model/#7-read-what-it-still-gets-wrong). Then add rows
 for a mistake that you can see.
+
+## Check yourself
+
+<Check q="Training loss falls to 0.03 and validation loss rises from 0.12 to 0.16. What happened, and which checkpoint do you keep?">The model is memorising its rows. Keep the checkpoint from before the validation loss turned up.</Check>
+
+<Check q="Your change gave 226 of 300 and the old recipe gave 220. Do you keep the change?">Not yet. Our seeds alone moved this score by more than that. Run both again with another seed, or compare them row by row.</Check>
+
+<Check q="Run A has a loss of 0.05 and run B has 0.30, on different data. Which model is better?">You cannot say. Loss compares only on the same validation rows. Score both on the same test.</Check>
 
 ## A checklist for every run
 

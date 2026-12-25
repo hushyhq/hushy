@@ -1,0 +1,40 @@
+---
+const parts = [
+	{ n: 1, name: 'What training is', say: 'The ideas, from nothing. No code needed.', items: [
+		['what-is-a-model', 'What a model is'], ['how-a-model-learns', 'How a model learns'], ['optimisers', 'Optimisers and the learning rate'],
+		['inside-a-language-model', 'Inside a language model'], ['where-models-come-from', 'Where models come from']] },
+	{ n: 2, name: 'Fine-tune a model', say: 'Train one, then learn to do it well.', items: [
+		['first-model', 'Train your first model'], ['how-it-works', 'What fine-tuning does'], ['lora', 'LoRA and QLoRA'], ['read-results', 'Read your results'],
+		['evaluate', 'Build a test before you train'], ['data', 'Make good training data'], ['settings', 'Choose your settings']] },
+	{ n: 3, name: 'Make it fit, make it fast', say: 'Memory, precision and speed.', items: [
+		['memory', 'Fit a model in memory'], ['faster-training', 'Train faster'], ['faster-answers', 'Make answers faster']] },
+	{ n: 4, name: 'Go further', say: 'When examples are not enough.', items: [['beyond-examples', 'Beyond examples']] },
+];
+const count = parts.flatMap((p) => p.items).length;
+let i = 0;
+---
+
+<nav class="course not-content" aria-label={`Course, ${count} lessons`}>
+	{parts.map((p) => (
+		<section>
+			<h3>Part {p.n}. {p.name}</h3>
+			<p>{p.say}</p>
+			<ol start={i + 1}>
+				{p.items.map(([slug, title]) => { i++; return <li><a href={`/learn/${slug}/`}><span>{i}</span>{title}{slug === 'first-model' && <em>hands on</em>}</a></li>; })}
+			</ol>
+		</section>
+	))}
+</nav>
+
+<style>
+	.course { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem 2.5rem; margin: 2rem 0; }
+	section { border-top: 2px solid var(--sl-color-accent); padding-top: 0.8rem; }
+	h3 { margin: 0; font-size: var(--sl-text-lg); color: var(--sl-color-white); }
+	p { margin: 0.15rem 0 0.6rem; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+	ol { list-style: none; margin: 0; padding: 0; }
+	a { display: flex; gap: 0.7rem; align-items: baseline; padding: 0.45rem 0.5rem; margin: 0 -0.5rem; border-radius: 0.3rem; color: var(--sl-color-white); text-decoration: none; }
+	a:hover { background: var(--sl-color-gray-6); text-decoration: underline; text-underline-offset: 3px; }
+	a:focus-visible { outline: 2px solid var(--sl-color-accent-high); }
+	span { min-width: 1.4rem; color: var(--sl-color-text-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+	em { font-style: normal; font-size: 0.72rem; font-weight: 700; margin-left: auto; padding: 0.1rem 0.5rem; border-radius: 1rem; border: 1px solid var(--sl-color-accent); color: var(--sl-color-text-accent); }
+</style>

@@ -1,0 +1,124 @@
+---
+title: LoRA and QLoRA
+description: Why you can train 1.7% of a model and still change what it does, worked through with a table small enough to check by hand.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import LoraSize from "../../../components/learn/LoraSize.astro";
+
+<Lesson part="2, Fine-tune a model" time="11 minutes">You will be able to explain LoRA with a small table, choose a rank, and say what alpha, merging and QLoRA are.</Lesson>
+
+## The problem: training everything is expensive
+
+You could let every weight of a model move. That is **full fine-tuning**. For a model with 4 billion weights you then
+need room for the weights, for one slope for each weight, and for the two extra numbers that Adam keeps for each weight. In
+usual formats that is 30 to 50 GB before the model reads a single row. You also get a complete new copy of the model for every job.
+
+**LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used for every model
+we ship.
+
+## The idea: keep the table, learn a small correction
+
+The weights are stored in tables. One of them in Qwen3-0.6B has 2,048 rows and 1,024 columns, which is 2,097,152 numbers.
+
+Fine-tuning would change this table a little everywhere. Call the changes a second table of the same size. Then:
+
+```text
+new table = original table + changes
+```
+
+LoRA rests on one observation. For fine-tuning, the table of changes does not need 2 million independent numbers. It has a
+simple pattern, and a simple pattern can be written in a short way.
+
+### A table you can check by hand
+
+Here is a table of changes with 16 numbers:
+
+| | | | |
+|---:|---:|---:|---:|
+| 2 | 4 | 0 | 6 |
+| 1 | 2 | 0 | 3 |
+| 0 | 0 | 0 | 0 |
+| 3 | 6 | 0 | 9 |
+
+Look at the rows. Each one is the row *1 2 0 3*, times something: times 2, times 1, times 0 and times 3. So you can store
+two short lists in place of the table:
+
+```text
+B = 2, 1, 0, 3        how much of the pattern each row gets
+A = 1, 2, 0, 3        the pattern
+```
+
+To get any number back, multiply its row in B by its column in A. Row 4, column 2 is 3 × 2 = 6. Check it in the table.
+
+That is 8 numbers in place of 16. For our real table it is 2,048 + 1,024 = 3,072 in place of 2,097,152.
+
+One pattern may be too simple. Then use two pairs of lists and add up the two tables, or 16 pairs. The number of pairs is the
+**rank**.
+
+<LoraSize />
+
+## What happens in training
+
+1. The original weights are **frozen**. They are used for every guess and never change.
+2. A gets small random numbers and B gets zeros. Zero times anything is zero, so the model starts exactly as it was.
+3. Each step moves A and B, and nothing else.
+4. At the end you save A and B for every table. That file is the **adapter**. In the first lesson it is 40 MB, for a model of
+   335 MB.
+
+You choose which tables get a pair. The names from [Inside a language model](/learn/inside-a-language-model/) are what you
+write in the config: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj`, `gate_proj` and `down_proj`. Training all seven is a
+good default.
+
+## The settings
+
+- **Rank (`r`)** is how complicated the change may be. Start with 16 or 32. We compared 32 with 64 on the same rows, twice,
+  and the difference was smaller than the luck of the seed.
+- **Alpha** sets how loud the correction is. The product of A and B is multiplied by alpha ÷ rank before it is added. We used
+  rank 32 and alpha 64, so by 2. Keep that ratio when you change the rank, and you can leave the learning rate alone. Some
+  tools ask for the result directly and call it `scale`.
+- **Dropout** switches off a random part of the correction in each step, which makes memorising harder. 0.05 is common. With a
+  lot of data, 0 is fine and faster.
+- **Learning rate** can be higher than for full fine-tuning. 1e-4 to 2e-4 worked for us.
+
+## After training: keep it apart or merge it
+
+**Keep the adapter apart**, and one base model can serve many jobs. Hushy loads one 4B, and adds a 240 MB adapter when it
+writes meeting notes. The alternative was a second model of 3.4 GB.
+
+**Merge it**, and the correction is added into the original tables for good. You get one ordinary model that needs no special
+support and has no extra work to do. Our cleanup models are merged.
+
+## QLoRA: freeze a smaller copy
+
+The frozen weights are only read. So they can be stored in a rougher and smaller form, with 4 bits for each number and not
+16. The adapter itself is still trained with 16 or 32 bits. That is **QLoRA**. The Q stands for *quantised*.
+
+It is how we trained a 4B model on a graphics card with 12 GB. It peaked at 9.5 GB. The full-precision base alone would have
+taken about 8 GB, and left too little room to train.
+
+There is a price. The model trains against rounded weights, and it runs somewhat slower. When we had a larger card, we
+used plain LoRA.
+
+[Fit a model in memory](/learn/memory/) explains what 4 bits and 16 bits mean.
+
+## When LoRA is not enough
+
+- **Teaching a new language or a new field.** That can need more change than a low rank holds. People then use a high rank, or
+  full fine-tuning.
+- **Pre-training.** There is no good original to correct.
+
+You will also meet relatives of LoRA with other names, such as DoRA. They change details. Get your data right first.
+
+## Check yourself
+
+<Check q="A table has 3,000 rows and 1,000 columns. How many numbers does LoRA train for it at rank 8?">(3,000 + 1,000) × 8 = 32,000, in place of 3,000,000. That is about 1%.</Check>
+
+<Check q="Why does B start at zero?">So that the correction is zero at the start. The model begins as the original, and the first steps improve on it. If both A and B were random, training would begin by repairing the damage.</Check>
+
+<Check q="You raise the rank from 16 to 64 and the score stays the same. What does that tell you?">The change that your data asks for was already simple enough for rank 16. More room does not help. Look at the rows that the model gets wrong.</Check>
+
+<Check q="You have one model and five customers who each want their own style. Merge or keep apart?">Keep apart. Store the base model once and five small adapters, and load the one you need.</Check>
+
+Next, read what a run is telling you.

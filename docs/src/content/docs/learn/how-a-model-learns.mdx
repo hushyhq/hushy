@@ -1,0 +1,142 @@
+---
+title: How a model learns
+description: Guess, measure the mistake, move the numbers a little, repeat. You will do it by hand with one number and then watch a tiny language model learn to spell.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import OneWeight from "../../../components/learn/OneWeight.astro";
+
+<Lesson part="1, What training is" time="12 minutes" needs="Python, if you want to run the two small programs">You will be able to explain loss, slope and learning rate with one worked example, and say why the same loop trains a model of any size.</Lesson>
+
+## The job
+
+Take the smallest model from the last lesson:
+
+```text
+miles = weight × kilometres
+```
+
+We want it to give 6.2 miles for 10 kilometres. We do not tell it the rule. We give it one example and a bad starting
+weight of 0.2, and it has to find its own way.
+
+## One round of learning, by hand
+
+**1. Guess.** 0.2 × 10 = 2. The model says 2 miles.
+
+**2. Measure the mistake.** The right answer is 6.2, so the guess is 4.2 too low. We square that to get one number for
+"how wrong": 4.2 × 4.2 = 17.64. This number is the **loss**. Squaring makes every mistake count as positive, and it makes
+a large mistake count for much more than a small one.
+
+**3. Find the direction.** Would a larger weight make the loss smaller, or a smaller one? Here you can see that the guess
+was too low, so the weight should go up. For a large model you cannot see it, so you calculate it. The result is called
+the **gradient**. It is the slope of the loss: which way is uphill, and how steep it is. For this example it is
+2 × (2 − 6.2) × 10 = −84. The minus sign says that the loss falls when the weight rises.
+
+**4. Move a little.** Go against the slope, by a small part of it. The part is the **learning rate**. With a learning rate
+of 0.002, the weight moves by 0.002 × 84 = 0.168, from 0.2 to 0.368.
+
+Now guess again. 0.368 × 10 = 3.68. That is still wrong, and less wrong. The loss fell from 17.64 to 6.35.
+
+That is training. Everything else in this course makes these four steps work better, faster, or on more numbers.
+
+## Do it yourself
+
+<OneWeight />
+
+With a small rate the dot creeps. With 0.005 it lands in one step. At 0.010 it jumps from one side to the other for ever,
+because each step goes exactly as far past the bottom as it started. At 0.012 each jump is larger than the last, and the
+model gets worse with every step. When people say that a training run *diverged*, this is what happened.
+
+The same thing is a short program with no packages to install:
+
+```bash
+python3 training/from-scratch/one_number.py
+```
+
+```text
+step  weight  answer   loss
+   0   0.200    2.00  17.640
+   1   0.368    3.68   6.350
+   2   0.469    4.69   2.286
+   3   0.529    5.29   0.823
+   ...
+  12   0.619    6.19   0.000
+```
+
+## The same loop with millions of numbers
+
+A language model learns with the same four steps:
+
+| Step | One weight | A language model |
+|---|---|---|
+| Guess | miles for 10 km | a likelihood for every possible next word |
+| Measure the mistake | the difference, squared | how unlikely it thought the right word was |
+| Find the direction | one slope | one slope for each weight, found in one pass backwards through the formula |
+| Move a little | one weight | every weight, each by its own small amount |
+
+The third step sounds expensive. For millions of weights you might expect millions of separate calculations. A method
+called **backpropagation** gets all the slopes in one sweep, from the last operation back to the first. It takes about
+two times as long as making the guess. Every training library does it for you.
+
+### How wrong is a wrong word?
+
+A language model gives likelihoods, so its mistake is measured from the likelihood that it gave the right word. The loss
+is minus the logarithm of that number. You do not need to calculate it. You need a feeling for the scale:
+
+| Likelihood given to the right word | Loss |
+|---:|---:|
+| 100% | 0 |
+| 97% | 0.04 |
+| 50% | 0.69 |
+| 10% | 2.30 |
+| 1% | 4.61 |
+
+In the last lesson, the model gave *Portugal* 1.2% before training and 96.5% after. Its loss on that one word fell from
+4.41 to 0.04. The loss that a trainer prints is the average over all the words in the batch.
+
+## Watch a model learn to spell
+
+This program builds a small language model with 628,697 weights and fills them with random numbers. Then it reads 7,000
+questions, one letter at a time, and learns to guess the next letter. It takes 20 seconds on an M4 Pro.
+
+```bash
+PY="$(scripts/finetune/venv.sh)"
+"$PY" training/first-model/prepare.py
+"$PY" training/from-scratch/tiny_model.py
+```
+
+Every so often it writes something. This is what ours wrote:
+
+| Step | Loss | What it writes |
+|---:|---:|---|
+| 0 | 4.55 | `Woó%8Y=holiué$>NPWeGmkuB8hNW8uYDyp?sD` |
+| 100 | 2.48 | `Wat ascr s, Fe tabupomeerat pandes pathico athe t as o in t` |
+| 500 | 2.16 | `Whate prord of mage wive of duban pan wa marlie thord?` |
+| 1,000 | 1.79 | `What typer of the is the The Scont Coders for the plivies year` |
+| 2,000 | 1.35 | `What did the name from had? / How many petiment in primes` |
+
+First it learns which letters are common. Then it learns the length of a word. Then it learns that a question begins with
+*What* or *How* and ends with a question mark. Nobody told it any of that. Each of those facts made the next letter
+easier to guess, so the loss pulled the weights towards it.
+
+It will never make sense, because it is thousands of times too small and has read far too little. But you have now seen
+the thing that trained every large model you have used.
+
+## What this means for you
+
+- **The loss is a number to push down, and not a goal in itself.** It says how well the model guesses the examples you
+  gave it. If the examples are wrong, it gets better at being wrong.
+- **The learning rate is the first thing to suspect** when a run explodes or goes nowhere.
+- **The model only learns what makes the next word easier to guess.** If a skill is not needed to guess your examples, the
+  model will not learn it.
+
+## Check yourself
+
+<Check q="The loss goes 17.6, 34.6, 67.8, 132.8. What is happening, and what do you change?">Each step jumps past the best point and lands further away. The learning rate is too high. Make it smaller.</Check>
+
+<Check q="In the hand example, why did the second step move the weight less than the first, although the learning rate was the same?">The step is the learning rate times the slope. Near the bottom of the bowl the slope is less steep, so the steps shrink by themselves.</Check>
+
+<Check q="A model has a loss of 0.04 on the word “Portugal”. Is the word a fact?">No. It means that the model expected that word there. It is a fact only if your examples were right.</Check>
+
+One learning rate for every weight worked for one number. Next you will see why it is not enough for millions.

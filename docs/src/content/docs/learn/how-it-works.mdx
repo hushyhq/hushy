@@ -1,0 +1,120 @@
+---
+title: What fine-tuning does
+description: Follow one real training row, from the text of a chat to a loss and a changed model, and see what is learned, what is ignored and what can be lost.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import Figure from "../../../components/learn/Figure.astro";
+
+<Lesson part="2, Fine-tune a model" time="9 minutes">You will be able to say what a training row looks like to the model, which part of it is learned, and what can go wrong with the rest.</Lesson>
+
+You have trained a model, or you are about to. This lesson looks at what happened to one row on the way.
+
+## A row is a chat
+
+Our training file has 2,000 lines, and each one is a short conversation:
+
+```json
+{"messages": [
+  {"role": "system", "content": "Rewrite the spoken question as the speaker meant it. [...]"},
+  {"role": "user", "content": "How is income inequality generally viewed by organizations no sorry how is it viewed by workers?"},
+  {"role": "assistant", "content": "How is income inequality generally viewed by workers?"}
+]}
+```
+
+- **system** is the standing instruction. It is the same in every row.
+- **user** is the input.
+- **assistant** is the answer that you want.
+
+A model does not know about JSON or roles. It reads one line of text. So a **chat template** joins the three with special
+tokens that mark who speaks. Each model family has its own:
+
+```text
+<|im_start|>system
+Rewrite the spoken question as the speaker meant it. [...]<|im_end|>
+<|im_start|>user
+How is income inequality [...] by workers?<|im_end|>
+<|im_start|>assistant
+```
+
+The text ends where the model has to start writing. When you use the model later, the text must be put together in exactly
+the same way. A model that seems broken after training has very often been given another template or another instruction.
+
+## Only the answer is learned
+
+The model could learn to guess every token of that text. But there is no use in learning to write the instruction, or to
+write what users say. So the loss counts only the answer:
+
+<Figure title="What the trainer looks at in one row" caption="This is called masking the prompt. The model reads all three parts. Only its guesses on the answer make a loss, so only the answer moves the weights.">
+	<div class="mask">
+		<span class="off">instruction</span><span class="off long">what was said</span><span class="on">the answer you want</span>
+	</div>
+	<div class="mask lab"><span>read, not learned</span><span class="long">read, not learned</span><span>read and learned</span></div>
+</Figure>
+
+<style>{`
+.mask { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 3px; text-align: center; }
+.mask span { padding: 0.7rem 0.4rem; border-radius: 0.2rem; }
+.mask .off { background: var(--fill); color: var(--soft); border: 1px dashed var(--mute); }
+.mask .on { background: var(--b); color: #fff; font-weight: 700; } [data-theme='dark'] .mask .on { color: #17181c; }
+.mask.lab span { padding: 0.35rem 0.2rem 0; font-size: 0.85em; }
+`}</style>
+
+In the config of the first lesson, this is the line `mask_prompt: true`. Without it, most of the loss would come from
+text that is the same in every row, and it would look very low while the model learned little.
+
+## Where the learning happens in this row
+
+Put your finger on each word of the answer and ask how hard it is to guess.
+
+*How is income inequality generally viewed by* is easy. Those words are in the input, in that order. The model gets them
+right before any training, so their loss is almost zero, and they move almost nothing.
+
+Then comes the next word. The input offers two: *organizations* and *workers*. Before training the model prefers the one
+that was said first. The loss on this one word is large, so it moves the weights.
+
+So nearly everything this row teaches is in one place. That has a practical meaning. If most of your rows have no such
+place, because the answer is a copy of the input, they teach the model to copy. Our first model was trained like that, and
+[it is the mistake we would most like you to skip](/models/lessons/).
+
+## What can be lost
+
+Moving weights for one job can damage another. A model that learned to rewrite questions may get worse at answering them.
+This is called **catastrophic forgetting**, and the name is more dramatic than the usual case. It gets worse with:
+
+- a high learning rate
+- many passes over few rows
+- training every weight, in place of a small add-on
+
+For a model with one job, it often does not matter. For a model with several, put rows of every job into the training file,
+and test every job afterwards. Our 4B does cleanup, tones, meeting notes and tool calls, and each has its rows and its test.
+
+## The other thing that goes wrong: memorising
+
+A model can also push its loss down by remembering your 2,000 rows. The loss on those rows looks wonderful, and new
+sentences come out no better than before. This is **overfitting**.
+
+You cannot see it in the training loss. You see it by keeping some rows out of training and checking the loss on those:
+
+- **Training rows** move the weights.
+- **Validation rows** are checked during the run. When their loss stops falling, stop.
+- **Test rows** are used once, at the end, to count right answers.
+
+[Read your results](/learn/read-results/) shows a run where the model starts to memorise, at the exact step.
+
+## What this means for you
+
+- Look at your rows as the model sees them. Ask which words are hard to guess, because only those teach.
+- Use the same template and the same instruction when you train and when you run.
+- Keep validation and test rows apart from the first day.
+
+## Check yourself
+
+<Check q="Your validation loss is very low before you have trained at all. What is a likely reason?">Most of the counted tokens are easy to guess. Either the prompt is not masked, or the answers are nearly copies of the inputs.</Check>
+
+<Check q="You trained with the instruction “Rewrite the spoken question”. In your app you send “Clean up this text”. What do you expect?">Worse answers. The model learned the job together with that instruction. Use the same words in both places.</Check>
+
+<Check q="A row's answer is the same as its input. What does it teach?">To copy. A few such rows are useful, because they show the model when to leave text alone. Too many teach it to leave everything alone.</Check>
+
+Next, how to train without touching the original weights.

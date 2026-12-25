@@ -24,13 +24,20 @@ export default defineConfig({
         {
           label: 'Learn to train a model',
           items: [
-            { slug: 'learn', label: 'About the course' },
-            'learn/first-model',
-            'learn/how-it-works',
-            'learn/read-results',
-            'learn/evaluate',
-            'learn/data',
-            'learn/settings',
+            { slug: 'learn', label: 'Course overview' },
+            {
+              label: '1. What training is',
+              items: ['learn/what-is-a-model', 'learn/how-a-model-learns', 'learn/optimisers', 'learn/inside-a-language-model', 'learn/where-models-come-from'],
+            },
+            {
+              label: '2. Fine-tune a model',
+              items: ['learn/first-model', 'learn/how-it-works', 'learn/lora', 'learn/read-results', 'learn/evaluate', 'learn/data', 'learn/settings'],
+            },
+            {
+              label: '3. Make it fit, make it fast',
+              items: ['learn/memory', 'learn/faster-training', 'learn/faster-answers'],
+            },
+            { label: '4. Go further', items: ['learn/beyond-examples'] },
             'learn/glossary',
           ],
         },

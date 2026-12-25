@@ -1,0 +1,68 @@
+---
+// One weight, one example (10 km is 6.2 miles), and the same arithmetic as training/from-scratch/one_number.py.
+import Figure from './Figure.astro';
+const W = 640, H = 260, lo = -0.4, hi = 1.64, top = 110;
+const x = (w: number) => 30 + ((w - lo) / (hi - lo)) * (W - 50);
+const y = (l: number) => 20 + (1 - Math.min(l, top) / top) * (H - 60);
+const loss = (w: number) => (10 * w - 6.2) ** 2;
+const curve = Array.from({ length: 103 }, (_, i) => lo + i * 0.02).map((w, i) => `${i ? 'L' : 'M'}${x(w).toFixed(1)} ${y(loss(w)).toFixed(1)}`).join('');
+---
+
+<Figure title="Roll the weight downhill" tryIt caption="The curve shows how wrong every possible weight would be. Training cannot see the curve. It feels only the slope under the dot. Try a rate of 0.005, then 0.010, then 0.012.">
+	<div class="one-weight">
+		<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="A bowl-shaped curve. The lowest point is at a weight of 0.62. A dot marks the current weight.">
+			<path d={curve} class="curve" />
+			<line x1={x(0.62)} x2={x(0.62)} y1={y(0)} y2={H - 30} class="goal" />
+			<text x={x(0.62)} y={H - 12} text-anchor="middle">0.62</text>
+			<text x="30" y={H - 12}>weight</text><text x="30" y="16">how wrong (loss)</text>
+			<g class="trail"></g>
+			<circle r="9" cx={x(0.2)} cy={y(loss(0.2))} class="ball" />
+		</svg>
+		<div class="read" aria-live="polite">Step <output data-n>0</output>. Weight <output data-w>0.200</output>. It says 10 km is <output data-a>2.00</output> miles. Loss <output data-l>17.64</output>.</div>
+		<label>Learning rate: <output data-r>0.002</output><input type="range" min="0.0005" max="0.012" step="0.0005" value="0.002" /></label>
+		<div class="controls"><button type="button" class="primary" data-go>One step</button><button type="button" data-run>Ten steps</button><button type="button" data-reset>Start again</button></div>
+	</div>
+</Figure>
+
+<style>
+	.curve { fill: none; stroke: var(--mute); stroke-width: 2.5; }
+	.goal { stroke: var(--c); stroke-width: 2; stroke-dasharray: 4 4; }
+	.ball { fill: var(--b); stroke: var(--sl-color-bg); stroke-width: 2; }
+	.trail :global(circle) { fill: var(--b); opacity: 0.35; }
+	.trail :global(line) { stroke: var(--b); opacity: 0.35; stroke-width: 1.5; }
+	.read { margin: 0.6rem 0; line-height: 1.6; }
+</style>
+
+<script>
+	const W = 640, H = 260, lo = -0.4, hi = 1.64, top = 110, NS = 'http://www.w3.org/2000/svg';
+	const x = (w: number) => 30 + ((Math.max(lo, Math.min(hi, w)) - lo) / (hi - lo)) * (W - 50);
+	const loss = (w: number) => (10 * w - 6.2) ** 2;
+	const y = (l: number) => 20 + (1 - Math.min(l, top) / top) * (H - 60);
+	for (const el of document.querySelectorAll<HTMLElement>('.one-weight')) {
+		const $ = <T extends Element>(s: string) => el.querySelector<T>(s)!;
+		const slider = $<HTMLInputElement>('input'), trail = $<SVGGElement>('.trail'), ball = $<SVGCircleElement>('.ball');
+		let w = 0.2, n = 0, timer = 0;
+		const draw = () => {
+			ball.setAttribute('cx', String(x(w))); ball.setAttribute('cy', String(y(loss(w))));
+			$('[data-n]').textContent = String(n); $('[data-w]').textContent = Math.abs(w) > 99 ? 'huge' : w.toFixed(3);
+			$('[data-a]').textContent = Math.abs(w) > 99 ? 'huge' : (10 * w).toFixed(2); $('[data-l]').textContent = loss(w) > 9999 ? 'over 9,999' : loss(w).toFixed(2);
+			$('[data-r]').textContent = (+slider.value).toFixed(4).replace(/0$/, '');
+		};
+		const step = () => {
+			const from = [x(w), y(loss(w))];
+			w -= +slider.value * 2 * (10 * w - 6.2) * 10; n++;
+			const c = document.createElementNS(NS, 'circle'), l = document.createElementNS(NS, 'line');
+			c.setAttribute('cx', String(from[0])); c.setAttribute('cy', String(from[1])); c.setAttribute('r', '5');
+			l.setAttribute('x1', String(from[0])); l.setAttribute('y1', String(from[1])); l.setAttribute('x2', String(x(w))); l.setAttribute('y2', String(y(loss(w))));
+			trail.append(l, c); draw();
+		};
+		const reset = () => { clearInterval(timer); w = 0.2; n = 0; trail.replaceChildren(); draw(); };
+		$('[data-go]').addEventListener('click', step);
+		$('[data-run]').addEventListener('click', () => {
+			clearInterval(timer); let left = 10;
+			if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (left--) step(); return; }
+			timer = window.setInterval(() => { step(); if (!--left) clearInterval(timer); }, 180);
+		});
+		$('[data-reset]').addEventListener('click', reset); slider.addEventListener('input', reset); draw();
+	}
+</script>

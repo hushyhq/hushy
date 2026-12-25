@@ -1,0 +1,81 @@
+---
+title: Beyond examples
+description: Teach a small model from a large one, teach with preferences, teach with a score, and combine models, with what each one did for us.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+
+<Lesson part="4, Go further" time="9 minutes" needs="Parts 1 and 2">You will be able to say what distillation, preference tuning and reinforcement learning are, and which problem each one fits.</Lesson>
+
+Everything so far used one kind of teaching: here is the input, here is the right answer. It is called **supervised
+fine-tuning**, or SFT. It should be your first try. This lesson is about what people do next, and when.
+
+## You have inputs but no answers: distillation
+
+Writing 5,000 good answers by hand takes weeks. A large model can write them in an hour. You then train a small model on
+them. The large one is the **teacher**, the small one is the **student**, and the method is **distillation**.
+
+It works because the small model does not need the teacher's general ability. It only needs to copy it on your job.
+
+The student also copies the teacher's faults. We rented a GPU and had an open 27B model write thousands of rows. When a
+judge read 400 of them, 18% were not usable. For one kind of row it was half. We now read 50 rows of each kind before we use
+a teacher for anything.
+
+**Use it when** you have real inputs, and a large model does the job well with a good prompt. [Rent a
+GPU](/train/modal/#let-an-open-model-write-targets) shows how to run an open teacher.
+
+## You know better when you see it: preference tuning
+
+For some jobs there is no single right answer. Five polite emails can all be fine. But when you see two, you know which you
+prefer.
+
+**Preference tuning** learns from pairs: the same input, a better answer and a worse one. The model is trained to make the
+better one more likely than the worse one. The best-known method is called
+[DPO](https://arxiv.org/abs/2305.18290).
+
+**Use it when** the model already does the job, and you want to move its style or stop one habit. The worse answers can come
+from your own model. Its real mistakes make good examples.
+
+We have not used it for a model that we ship, so we have no numbers of our own to show you.
+
+## You can score an answer: reinforcement learning
+
+Suppose a program can say how good an answer is. A maths answer is right or wrong. Code passes its tests or fails. Then you do
+not need examples of good answers. The model writes several, the program scores them, and training makes the higher ones more
+likely. This is **reinforcement learning**, or RL, and the score is the **reward**.
+
+The model will find the cheapest way to a high score. We once rewarded ours for keeping the meaning of a sentence. It learned
+to copy the sentence. That keeps the meaning perfectly, and it was no use to us.
+
+**Use it when** examples have stopped helping, and you trust the score enough to have the model chase it. We did ten runs and
+shipped none. [Reinforcement learning](/train/reinforcement/) tells you what each one taught us.
+
+## You have several models: combine them
+
+Two fine-tunes of the same base model can be averaged, number by number, and the result often works. It is called **weight
+averaging**, or a *soup*. We averaged several seeds of one recipe. The averages scored 229 and 231 of 300, close to our best
+single run at 234 and steadier than picking the luckiest seed.
+
+**Use it when** you have trained several seeds anyway.
+
+## Which one first?
+
+| What you have | Start with |
+|---|---|
+| A few hundred good pairs | Supervised fine-tuning |
+| Inputs, and a large model that does the job well | Distillation, then supervised fine-tuning |
+| A model that works and has one bad habit | More rows that show the right behaviour, then preference tuning |
+| A trustworthy score and a model that is right some of the time | Reinforcement learning |
+
+Each row is more work than the one above it, and its mistakes are harder to find. In six weeks of runs, better examples
+helped us more than any other method.
+
+## Check yourself
+
+<Check q="You want to reward a summary for being short. What will the model learn?">To write very short summaries, and in the end empty ones. A reward needs a part that the lazy answer fails, such as a check that the main facts are still there.</Check>
+
+<Check q="The teacher is right 90% of the time. How good can the student get?">About as good as the teacher on this job, and it will learn some of the wrong 10% as if it were right. Filtering the teacher's rows is worth more than adding rows.</Check>
+
+You have finished the course. Pick a [full recipe](/train/overview/), or read [how we trained Hushy's models](/models/) with
+new eyes.

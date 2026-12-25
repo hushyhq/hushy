@@ -3,6 +3,11 @@ title: Choose your settings
 description: The six settings worth your attention, a starting value for each, and what changing them did in our own runs.
 ---
 
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+
+<Lesson part="2, Fine-tune a model" time="7 minutes" needs="Optimisers and LoRA, from the lessons before">You will be able to write a first config for your own job and know which line to change when it goes wrong.</Lesson>
+
 A training config has dozens of settings. Six of them deserve thought. Leave the rest at their defaults until something
 goes wrong.
 
@@ -44,8 +49,8 @@ learning rates.
 
 ## Batch size and accumulation
 
-The batch size is how many rows go through the model at once, and memory limits it. Gradient accumulation adds up
-several batches before one update. A batch of 1 with 16 accumulation steps gives the same update as a batch of 16. It
+The batch size is how many rows go through the model at once, and memory limits it.
+[Gradient accumulation](/learn/optimisers/) adds up several batches before one update. A batch of 1 with 16 accumulation steps gives the same update as a batch of 16. It
 takes longer.
 
 ## Rank
@@ -65,6 +70,12 @@ the data and the learning rate together, we could not tell which one had helped,
 
 Keep a journal with one line per run: the date, what changed, the score and what you decided.
 [Training history](/models/history/) is ours.
+
+## Check yourself
+
+<Check q="The loss jumps up and down wildly and ends higher than it started. What do you change first?">The learning rate. Halve it, or divide it by four.</Check>
+
+<Check q="You moved from a 2B to a 4B with the same rows, and the score went down in the second epoch. Why?">The larger model learns the same rows faster and has started to memorise them. Give it fewer passes, or a lower rate.</Check>
 
 The full settings of the models we ship are in [Training recipe](/models/recipe/). When a run finishes,
 [read your results](/learn/read-results/).

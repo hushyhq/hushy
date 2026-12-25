@@ -13,7 +13,7 @@ The app, its models and the way we trained them are open. This site covers all t
 | You want to | Start here |
 |---|---|
 | Use the app | [Using Hushy](/using/) covers the keys, the tones, and notes and meetings |
-| Train a model and have never done it | [Learn to train a model](/learn/). The first lesson takes about 15 minutes on a Mac |
+| Learn what training is, from zero | [Learn to train a model](/learn/), a free course. You train a real model on your Mac in 15 minutes |
 | Train a larger model on a GPU | [Train a larger model](/train/overview/), on your own card or [a rented one](/train/modal/) |
 | See how we trained ours | [How we trained Hushy's models](/models/), with the data, the scores and the mistakes |
 | Understand the app | [How it works](/how-it-works/pipeline/) follows your voice from the microphone to the pasted text |

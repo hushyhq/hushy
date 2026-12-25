@@ -1,0 +1,34 @@
+---
+// Real attention weights of one head (layer 20, head 6, of 28 x 16) for the last token, before and after lesson one.
+import Figure from './Figure.astro';
+const words = ['What', 'is', 'the', 'capital', 'of', 'Spain', 'no', 'sorry', 'of', 'Portugal', '?'];
+const rows = [
+	{ name: 'Before training', next: 'Spain', w: [0.003, 0.006, 0.011, 0.015, 0.014, 0.586, 0.014, 0.005, 0.008, 0.1, 0.013] },
+	{ name: 'After training', next: 'Portugal', w: [0, 0, 0, 0, 0, 0.001, 0, 0, 0.005, 0.994, 0] },
+];
+---
+
+<Figure title="Where one part of the model looks before it writes the next word" caption="The model has written “What is the capital of”. Darker means more attention. Before training, the other 23% goes to words outside this sentence. This is one of 448 attention heads. We picked it because it shows the change most clearly. Most heads do something harder to name.">
+	<div class="att">
+		{rows.map((r) => (
+			<div class="line">
+				<b>{r.name}</b>
+				<div class="words">
+					{words.map((word, i) => (
+						<span style={`--w:${r.w[i]}`} class:list={{ strong: r.w[i] > 0.5 }}>{word}{r.w[i] >= 0.1 && <small>{Math.round(r.w[i] * 100)}%</small>}</span>
+					))}
+				</div>
+				<p>It then writes <b>{r.next}</b>.</p>
+			</div>
+		))}
+	</div>
+</Figure>
+
+<style>
+	.att { display: grid; gap: 1rem; } .line > b { color: var(--ink); }
+	.words { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.4rem 0 0.3rem; }
+	.words span { padding: 0.35rem 0.5rem; border-radius: 0.25rem; color: var(--ink); background: color-mix(in srgb, var(--b) calc(var(--w) * 100%), var(--fill)); }
+	.words .strong { color: #fff; font-weight: 700; } [data-theme='dark'] .words .strong { color: #17181c; }
+	small { margin-left: 0.35rem; font-variant-numeric: tabular-nums; font-size: 0.8em; }
+	p { margin: 0; } p b { color: var(--ink); }
+</style>

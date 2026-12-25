@@ -1,0 +1,123 @@
+---
+title: Optimisers and the learning rate
+description: Why plain steps are not enough, what momentum and Adam add, and what batches, warm-up and schedules are for.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import Optimisers from "../../../components/learn/Optimisers.astro";
+import LineChart from "../../../components/LineChart.astro";
+
+export const plan = Array.from({ length: 41 }, (_, i) => {
+	const s = i * 25, warm = 50, all = 1000;
+	return [s, s < warm ? (2 * s) / warm : 1 + Math.cos((Math.PI * (s - warm)) / (all - warm))];
+});
+
+<Lesson part="1, What training is" time="10 minutes">You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
+
+The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In the last
+lesson it was one line: subtract the learning rate times the slope. That is called **gradient descent**. This lesson shows
+what goes wrong with it and what people do about it.
+
+## Problem 1: the ground is not equally steep
+
+Picture two weights. A tiny change in the first one changes the loss a lot. The second one hardly matters unless you move
+it far. The loss is then a long, narrow valley.
+
+One learning rate has to serve both. If it is large enough for the flat direction, it bounces off the steep walls. If it
+is small enough for the walls, it crawls along the floor.
+
+<Optimisers />
+
+Raise the step size to 1.75 and plain steps run away, while the other two still arrive. This is what the other two do:
+
+- **Momentum** remembers where it was going. Steps that keep pointing the same way add up, and steps that jump from side
+  to side cancel out.
+- **Adam** also keeps a separate step size for every weight. It divides each slope by the usual size of that weight's
+  slopes. A weight with small slopes takes bigger steps than plain descent would give it, and a weight with large slopes
+  takes smaller ones.
+
+Nearly every language model is trained with Adam or a close relative. **AdamW** is Adam with a tidier form of *weight
+decay*, which pulls weights gently towards zero so that none grows without need. Our own runs used AdamW with the decay
+set to 0, because LoRA already limits how much can change.
+
+Adam has a price. It stores two extra numbers for each weight that it trains. For a full model that is a lot of memory,
+and it is one reason to train with [LoRA](/learn/lora/).
+
+## Problem 2: you cannot read everything before each step
+
+The exact slope would need every row of your data. For 50,000 rows that is far too slow for one small step. So the trainer
+takes a few rows, works out the slope for those, and moves. That group is a **batch**.
+
+The slope from a batch is an estimate. Another batch would give a slightly different one, so the loss goes up and down on
+its way down. In lesson one the loss on the training rows went 0.218, 0.171, 0.256, 0.209 over four reports, and nothing
+was wrong.
+
+| | Small batch | Large batch |
+|---|---|---|
+| Slope | Rough | Closer to the true one |
+| Memory | Little | A lot |
+| Steps in one pass over the data | Many | Few |
+
+A batch of 8 to 32 rows is a normal start for fine-tuning. If your memory holds only 2, use **gradient accumulation**: work
+out the slopes for 2 rows, keep them, do that 8 times, add them up, and take one step. The step is the same as for a
+batch of 16. It takes longer and needs only the memory of 2.
+
+## Problem 3: the right step size changes during the run
+
+At the start, the model's mistakes are large and the slopes are steep. Our 4B logged a slope size of 5.6 at step 10 and
+0.9 at step 20. A full-size step on the first batch can throw away what the model already knows.
+
+At the end, the model is close to a good point. Large steps now jump around it.
+
+So the learning rate follows a plan, called a **schedule**:
+
+<LineChart
+	title="The plan our runs used: warm up, then fade out"
+	summary="Drawn for a run of 1,000 steps and a learning rate of 2e-4. It climbs from zero over the first 5% of the steps and then follows a cosine curve down to zero."
+	y="Learning rate, in units of 1e-4"
+	table={false}
+	series={[{ name: 'Learning rate', points: plan }]}
+/>
+
+- **Warm-up** starts near zero and climbs, so that the first rough slopes do little harm.
+- **Decay** brings the rate down again, so that the model can settle.
+
+The learning rate in a config file is the top of this curve.
+
+One more guard is common. **Gradient clipping** shrinks a slope that is larger than a limit, so that one strange batch
+cannot take one huge step.
+
+## Read a config
+
+You can now read this part of a real one. It is from
+[`first-job-2b.yaml`](https://github.com/hushyhq/hushy/blob/main/training/modal/configs/first-job-2b.yaml):
+
+```yaml
+epochs: 2                   # read all the rows twice
+learning_rate: 2.0e-4       # the top of the schedule: 0.0002
+batch_size: 16              # rows for one estimate of the slope
+grad_accumulation_steps: 1  # estimates that are added up before one step
+eval_steps: 50              # check the loss on held-out rows every 50 steps
+patience: 3                 # stop after three checks without a better result
+seed: 7                     # fixes the order of the rows
+```
+
+How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for two.
+
+## What this means for you
+
+- Use AdamW, warm-up and a cosine decay. They are the defaults in most trainers, and they are rarely what is wrong.
+- Spend your time on two numbers: the learning rate and how many passes you make. [Choose your
+  settings](/learn/settings/) has starting values.
+- When you halve the batch to save memory, double the accumulation. Then the step stays the same.
+
+## Check yourself
+
+<Check q="You have memory for 4 rows and want the effect of a batch of 32. What do you set?">A batch size of 4 and 8 accumulation steps, because 4 × 8 = 32.</Check>
+
+<Check q="10,000 rows, batch size 8, 2 accumulation steps, 3 epochs. How many times do the weights move?">Each update uses 8 × 2 = 16 rows. One pass is 10,000 ÷ 16 = 625 updates, and three passes are 1,875.</Check>
+
+<Check q="Your training loss was 0.21 and is now 0.24. Should you stop the run?">Not for that. Each report covers only a few rows, so it moves up and down. Look at the trend, and at the loss on the validation rows.</Check>
+
+You know how the weights move. Next, what they are for.
