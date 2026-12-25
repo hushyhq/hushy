@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Hushy',
-      description: 'On-device dictation and meeting notes for the Mac: how to use it, how it works, and how to train its models.',
+      description: 'On-device dictation and meeting notes for the Mac: how to use it, how it works, and how to train a model like the ones it runs.',
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/docs/` },
       lastUpdated: false,
@@ -22,16 +22,32 @@ export default defineConfig({
           items: ['how-it-works/pipeline', 'how-it-works/cleanup-and-guards'],
         },
         {
-          label: 'Train your own models',
+          label: 'Learn to train a model',
+          items: [
+            'learn',
+            'learn/first-model',
+            'learn/how-it-works',
+            'learn/read-results',
+            'learn/evaluate',
+            'learn/data',
+            'learn/settings',
+            'learn/glossary',
+          ],
+        },
+        {
+          label: 'Train a larger model',
           items: [
             'train/overview',
             'train/setup',
+            'train/modal',
             'train/meeting-extract',
             'train/cleanup',
             'train/convert-and-run',
+            'measure/accuracy',
+            'train/speed',
+            'train/reinforcement',
           ],
         },
-        { label: 'Measure accuracy', items: ['measure/accuracy'] },
         {
           label: 'How we trained our models',
           items: [

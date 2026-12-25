@@ -1,0 +1,79 @@
+---
+// A small static line chart for training logs. Points come from src/data/*.json, which hold real runs.
+interface Series { name: string; points: [number, number][]; color?: 'a' | 'b' | 'c'; mark?: number }
+interface Props { title: string; summary: string; series: Series[]; x?: string; y?: string; yMax?: number; yMin?: number; table?: boolean }
+const { title, summary, series, x = 'Training step', y = 'Loss', yMin = 0, table = true } = Astro.props;
+const W = 720, H = 320, L = 52, R = 140, T = 16, B = 44;
+const all = series.flatMap((s) => s.points);
+const xMax = Math.max(...all.map((p) => p[0]));
+const top = Astro.props.yMax ?? Math.max(...all.map((p) => p[1]));
+const nice = (span: number, n: number) => {
+	const raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+	return ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag;
+};
+const yStep = nice(top - yMin, 4), xStep = nice(xMax, 5);
+const yTop = Math.ceil((top - yMin) / yStep - 1e-9) * yStep + yMin;
+const px = (v: number) => L + (v / xMax) * (W - L - R);
+const py = (v: number) => T + (1 - (Math.min(v, yTop) - yMin) / (yTop - yMin)) * (H - T - B);
+const ticks = (from: number, to: number, step: number) =>
+	Array.from({ length: Math.floor((to - from) / step + 1e-9) + 1 }, (_, i) => from + i * step);
+const show = (v: number) => (v >= 1000 ? v.toLocaleString('en-US') : String(+v.toFixed(3)));
+const colors = ['a', 'b', 'c'] as const;
+const lines = series.map((s, i) => ({
+	...s, color: s.color ?? colors[i % 3],
+	d: s.points.map((p, j) => `${j ? 'L' : 'M'}${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join(''),
+	end: py(s.points[s.points.length - 1][1]),
+}));
+// Keep the labels at the line ends at least 16 px apart.
+[...lines].sort((p, q) => p.end - q.end).forEach((s, i, order) => { if (i && s.end - order[i - 1].end < 16) s.end = order[i - 1].end + 16; });
+---
+
+<figure class="chart not-content">
+	<figcaption>{title}</figcaption>
+	<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${summary}`}>
+		{ticks(yMin, yTop, yStep).map((v) => (
+			<g><line class="grid" x1={L} x2={W - R} y1={py(v)} y2={py(v)} /><text class="tick" x={L - 8} y={py(v) + 4} text-anchor="end">{show(v)}</text></g>
+		))}
+		{ticks(0, xMax, xStep).map((v) => <text class="tick" x={px(v)} y={H - B + 18} text-anchor="middle">{show(v)}</text>)}
+		<text class="tick" x={(L + W - R) / 2} y={H - 6} text-anchor="middle">{x}</text>
+		<text class="tick" x={L} y={T - 4} text-anchor="start">{y}</text>
+		{lines.map((s) => (
+			<g class={`s-${s.color}`}>
+				<path d={s.d} />
+				{s.mark !== undefined && s.points.filter((p) => p[0] === s.mark).map((p) => <circle cx={px(p[0])} cy={py(p[1])} r="5" />)}
+				<rect x={W - R + 8} y={s.end - 5} width="10" height="10" rx="2" />
+				<text x={W - R + 23} y={s.end + 4}>{s.name}</text>
+			</g>
+		))}
+	</svg>
+	<p>{summary}</p>
+	{table && (
+		<details>
+			<summary>The numbers</summary>
+			<div class="scroll"><table>
+				<thead><tr><th>Run</th><th>{x}</th><th>{y}</th></tr></thead>
+				<tbody>{series.flatMap((s) => s.points.filter((_, i) => i % Math.ceil(s.points.length / 16) === 0 || i === s.points.length - 1)
+					.map((p) => <tr><td>{s.name}</td><td>{show(p[0])}</td><td>{show(p[1])}</td></tr>))}</tbody>
+			</table></div>
+		</details>
+	)}
+</figure>
+
+<style>
+	.chart { --a: #2a78d6; --b: #c9501c; --c: #5b8a3a; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; }
+	:global([data-theme='dark']) .chart { --a: #5a9ff0; --b: #ee7f4d; --c: #8fbf6a; }
+	figcaption { font-weight: 600; margin-bottom: 0.5rem; color: var(--sl-color-white); }
+	svg { width: 100%; height: auto; display: block; font-size: 12px; font-variant-numeric: tabular-nums; }
+	text { fill: var(--sl-color-gray-2); }
+	.tick { fill: var(--sl-color-gray-3); font-size: 11px; }
+	.grid { stroke: var(--sl-color-gray-5); stroke-width: 1; }
+	path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+	.s-a path { stroke: var(--a); } .s-a rect, .s-a circle { fill: var(--a); }
+	.s-b path { stroke: var(--b); } .s-b rect, .s-b circle { fill: var(--b); }
+	.s-c path { stroke: var(--c); } .s-c rect, .s-c circle { fill: var(--c); }
+	circle { stroke: var(--sl-color-bg); stroke-width: 2; }
+	p, details { margin: 0.5rem 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+	.scroll { max-height: 16rem; overflow: auto; }
+	table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+	th, td { text-align: left; padding: 0.2rem 0.6rem 0.2rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+</style>

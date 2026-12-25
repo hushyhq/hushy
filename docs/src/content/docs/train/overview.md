@@ -1,72 +1,70 @@
 ---
-title: Overview
-description: What you can train from this repository, what it needs, and which models are released.
+title: Choose what to train
+description: The two public recipes, the three places you can train, and the order of the steps from data to a model on your Mac.
 ---
 
-This repository holds the recipe for Hushy's two on-device language models and the tools that
-measure them. This section walks through the recipe with public data only.
-
-## The released models
-
-The weights of the models Hushy ships are on Hugging Face under CC BY-NC 4.0, which allows
-non-commercial use only.
-
-- [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
-- [HushyHq/hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
-- [HushyHq/hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
-
-To get a model that you can use commercially, train one yourself. The two public recipes below use
-only sources whose licences allow commercial training. A model you train this way is not one of the models we
-ship, and it is probably weaker, because it has less data.
-
-The public configs were written for this release. We ran every data step on a Mac, but we have not
-run the training step end to end from a fresh checkout. Training needs a CUDA machine that we did
-not use for these two configs. If a step fails, open an issue.
-
-[How we trained Hushy's models](/models/) is the record of how the shipped models were trained and measured,
-including the runs that failed.
+These guides train the kind of model that Hushy runs, with public data and the scripts in this repository. If you have
+never trained a model, do [the first lesson](/learn/first-model/) before you start. It takes a few minutes, it is free,
+and the ideas are the same.
 
 ## The two recipes
 
-| Recipe | What the model does | Targets come from |
+| | [Meeting extract](/train/meeting-extract/) | [Dictation cleanup](/train/cleanup/) |
 |---|---|---|
-| [Meeting extract](/train/meeting-extract/) | Reads a chunk of a meeting transcript and lists decisions, actions, open questions and changes | The human annotators' own linked records in AMI and ICSI |
-| [Dictation cleanup](/train/cleanup/) | Turns the recogniser's text into the text a person would have typed | A teacher model that you choose and pay for |
+| What the model does | Reads part of a meeting transcript and lists decisions, actions, open questions and changes | Turns what the recogniser heard into the text a person would have typed |
+| Where the answers come from | People marked them in the AMI and ICSI corpora | A teacher model that you choose |
+| API key | Not needed | Needed, unless you [run an open teacher yourself](/train/modal/) |
+| Rows in our build | 404 for training, 56 for validation | 691 passages for training, 169 held back |
+| GPU memory | About 24 GB | 12 GB |
 
-Both start from `Qwen/Qwen3.5-4B` and train a LoRA adapter with 4-bit quantisation (QLoRA).
+Start with meeting extract. It has no teacher to pay for, and its answers are human.
 
-## What you need
+Both recipes begin with `Qwen/Qwen3.5-4B` and train a LoRA adapter on a base stored at 4 bits.
 
-- A Mac with Apple silicon for building data, converting the model and measuring it.
-  [Build from source](/build/from-source/) lists the requirements.
-- A Linux machine with an NVIDIA GPU for training. The config comments say the cleanup recipe fits
-  a 12 GB GPU, and the meeting-extract recipe needs about 24 GB.
-- Disk for the corpora. The meeting-extract data folder was about 520 MB in our run.
-- For the cleanup recipe only, an API key for the teacher model and money to spend. The tool
-  prints an estimate first, and you set a spend cap.
+## Where to train
 
-We did not time training for these configs. The trainer writes `train_summary.json` to the output
-folder, which records the minutes, the peak GPU memory and the final validation loss, so you will
-have your own numbers after one run.
+| Place | Good for | Guide |
+|---|---|---|
+| A Mac with Apple silicon | Building data, small models, converting and testing | [The first lesson](/learn/first-model/) |
+| Your own NVIDIA card under Linux or WSL2 | Many runs, 2B models, 4B models at 4 bits | [Set up](/train/setup/) |
+| A rented H100, billed by the second | 4B models at full precision, large sets, a teacher model | [Rent a GPU](/train/modal/) |
 
-## Licence tags on every row
-
-Every training row says where it came from, so you can check a model's licence row by row.
-
-- The meeting builders write `source`, `licence` and `commercial_safe` on each row. The values come
-  from `Evals/meeting-extract/LICENSES.md`.
-- `scripts/finetune/licence_filter.py` keeps a cleanup row only when its source is in the source
-  table with `commercial_safe` set to true. It drops every other row, including rows with no
-  source. The licence comes from the table and never from the row. The report it writes lists the
-  attributions your model card owes.
-
-The table is the maintainers' reading of each source's published terms. It is not legal advice.
-Read the terms again before you train or publish a model.
+We used all three. We trained on a 12 GB RTX 4070 SUPER for a month, and then rented H100s.
 
 ## The steps
 
-1. [Set up](/train/setup/) the Mac and the training machine.
-2. Build the data and train, following [Meeting extract](/train/meeting-extract/) or
-   [Dictation cleanup](/train/cleanup/).
-3. [Convert and run](/train/convert-and-run/) the model on the Mac.
-4. [Measure accuracy](/measure/accuracy/).
+1. [Set up](/train/setup/) the Mac and the machine that trains.
+2. [Build a test](/learn/evaluate/) for your job, and score the base model on it.
+3. Build the data and train, with one of the two recipes.
+4. [Convert and run](/train/convert-and-run/) the model on the Mac.
+5. [Measure it](/measure/accuracy/) against the base model on the same rows.
+
+:::note[What has been tested]
+We ran every data step of both recipes on a Mac. We have not run the training step of the two public configs from a
+fresh checkout. The trainer itself, `scripts/finetune/cuda/train_cuda.py`, trained the models we ship. If a step fails,
+[open an issue](https://github.com/hushyhq/hushy/issues).
+:::
+
+## The licence of what you train
+
+Every row in these recipes says where it came from.
+
+- The meeting builders write `source`, `licence` and `commercial_safe` on each row. The values come from
+  `Evals/meeting-extract/LICENSES.md`.
+- `scripts/finetune/licence_filter.py` keeps a cleanup row only when its source is listed with `commercial_safe` set to
+  true. It drops every other row and prints the attributions that your model card owes.
+
+Both public recipes use only sources whose licences allow commercial training. The table is our reading of each
+source's terms, and it is not legal advice. Read the terms yourself before you publish a model.
+
+## The models Hushy ships
+
+You can also start from ours, or compare yours with them. They are on Hugging Face under CC BY-NC 4.0, which allows
+non-commercial use only.
+
+- [hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
+- [hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
+- [hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
+
+A model that you train from the public recipes is not one of these. It has less data, so expect it to be weaker.
+[How we trained Hushy's models](/models/) tells their story.
