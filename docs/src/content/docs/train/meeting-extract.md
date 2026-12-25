@@ -207,7 +207,7 @@ Tune on `--set dev`. Run `--set test` when you have finished.
 | 604 training rows instead of 404 | Step 2 was skipped, so the test meetings are in training | Run step 2, then step 3 again |
 | `CUDA out of memory` | The rows run to 6,144 tokens | Use a larger GPU, or lower `max_seq_length` and accept that longer rows are skipped |
 | The model writes no records | Almost half of the rows teach an empty list | Check the loss curve, then try with fewer empty rows |
-| `Received 2 parameters not in model` | You loaded one of our hosted models in Python. They store one large tensor in two parts | Join it first with `scripts/meeting-extract/unsplit_hosted.py <hosted> <out>` |
+| `Received 2 parameters not in model` | You loaded the copy that the app downloads. It stores one large tensor in two parts | Use the copy on [Hugging Face](https://huggingface.co/HushyHq), or join the parts with `scripts/meeting-extract/unsplit_hosted.py <hosted> <out>` |
 
 ## What this model is not
 

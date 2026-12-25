@@ -2,7 +2,7 @@
 
 Read 2026-11-06 from primary sources (licence pages, dataset cards, papers, the dataset's own repository). This is a reading of the published terms, not legal advice. Every row in the data carries `source`, `licence` and `commercial_safe`; this file is where those values come from.
 
-Founder rule: public data before teachers; research-only licences are fine for now, but every row is tagged so a commercial release can drop them. `commercial_safe: false` rows must not reach the weights of a shipped model without a decision.
+Project rule: public data before teachers; research-only licences are fine for now, but every row is tagged so a commercial release can drop them. `commercial_safe: false` rows must not reach the weights of a shipped model without a decision.
 
 ## Summary
 

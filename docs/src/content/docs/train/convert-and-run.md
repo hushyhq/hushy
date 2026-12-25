@@ -141,4 +141,4 @@ app. We have not tried this with a model from the public configs, so expect to r
 | `Failed to load the default metallib` | The GPU code is missing | Run `scripts/build-mlx-metallib.sh` |
 | `has no '--- system turn ---' section` | The prompt file has another layout | Write it with `chat_rows.py --write-prompt-file` |
 | Good answers from the merged model, bad ones after conversion | Too few bits for this model | Convert at 6 or 8 bits and compare |
-| `Received 2 parameters not in model` | You loaded one of our hosted models in Python | Join its split tensor with `scripts/meeting-extract/unsplit_hosted.py <hosted> <out>` |
+| `Received 2 parameters not in model` | You loaded the copy that the app downloads. It stores one large tensor in two parts | Use the copy on [Hugging Face](https://huggingface.co/HushyHq), or join the parts with `scripts/meeting-extract/unsplit_hosted.py <hosted> <out>` |

@@ -130,8 +130,8 @@ method. These are the ways that we paid for the wrong thing.
 - **A full disk looked like a crash.** The training PC stopped five times in two days. We blamed a closed window, and then
   memory. The drive had 0.04 GB free, because 37 runs had each left 4 to 10 GB of merged copies. Delete merged copies after
   you score them, and check free space before each heavy step.
-- **A rented GPU waited for its processor.** The default container had an eighth of a CPU core. Steps took 20 to 40 seconds
-  instead of 1.5. [Rent a GPU](/train/modal/) has the settings.
+- **A rented GPU waited.** Our first run on an H100 averaged 41.6 seconds a step, ten times slower than our own PC. It had
+  too few CPU cores, and it compiled its code again for each new row length. [Rent a GPU](/train/modal/) has the settings.
 - **We misread our own speed.** A profiler ran inside the timed part and made it 30% to 40% slower. A GPU that we thought was a
   quarter busy was at 8.8% of its peak. [Make training faster](/train/speed/) has the method that we trust now.
 - **We stopped the wrong job.** That stopped round 10d at step 600. It went on from its last checkpoint.

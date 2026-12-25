@@ -203,7 +203,7 @@ modal deploy -m kit.teacher
 python -m kit fetch --teacher
 ```
 
-Turn the passages from [step 3 of the cleanup recipe](/train/cleanup/#3-hold-out-whole-meetings) into prompts, and send
+Turn the passages from [step 3 of the cleanup recipe](/train/cleanup/#3-hold-some-meetings-back) into prompts, and send
 them. Start with 20 rows and read the answers before you pay for all of them.
 
 ```bash
@@ -221,7 +221,7 @@ python teacher_rows.py join $WORK/sample.jsonl $WORK/answers.jsonl $WORK/written
 ```
 
 `join` prints how many answers were missing, cut off or in the wrong format. Go on with
-[step 5, the licence filter](/train/cleanup/#5-filter-by-licence). If you run `teach` again with the same file name, it
+[step 5, the licence filter](/train/cleanup/#5-keep-only-the-licences-you-can-use). If you run `teach` again with the same file name, it
 skips the rows that have an answer.
 
 :::caution[Judge the teacher before you train on it]
