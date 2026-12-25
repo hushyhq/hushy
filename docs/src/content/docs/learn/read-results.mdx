@@ -78,33 +78,41 @@ we shipped reached 0.115 and scored 234.
 
 The **seed** decides random things, such as the order of the rows. It should not matter, and it does.
 
-| Recipe for the 2B | Seed 7 | Seed 11 |
-|---|---:|---:|
-| Learning rate 1e-4, 2 epochs | 217 | 220 |
-| Learning rate 1e-4, 3 epochs | 225 | 226 |
-| Learning rate 1e-4, 4 epochs | **233** | 215 |
-| Learning rate 2e-4, 2 epochs | **234** | 229 |
+| Recipe for the 2B | Seed 7 | Seed 11 | Seed 23 | Average |
+|---|---:|---:|---:|---:|
+| Learning rate 1e-4, 2 epochs | 217 | 220 | | 218.5 |
+| Learning rate 1e-4, 3 epochs | 225 | 226 | | 225.5 |
+| Learning rate 1e-4, 4 epochs | **233** | 215 | | 224 |
+| Learning rate 2e-4, 2 epochs | **234** | 229 | 220 | 227.7 |
 
-The third row is the lesson. Its first run scored 233, our best 2B at that time. The same recipe with another seed
-scored 215, below where we had started. The fourth row held up on both seeds, so that recipe became the model we ship.
+Look at the third row. Its first run scored 233, our best 2B at that time. The same recipe with another seed scored 215, below
+where we had started.
+
+The fourth row looks better, and we shipped its first run. But its third seed scored 220, no better than the old recipe. The
+honest claim is that the new rate is probably better, by about 9 points, and that the 234 we shipped was also a lucky draw.
 
 One run is an anecdote. Before you keep a change, train it again with another seed. Use the worse of the two scores when
 you decide.
 
 ## The learning rate has a range that works
 
-| Learning rate for the 2B, 2 epochs | Score of 300 |
-|---|---:|
-| 1e-4 | 217 |
-| 2e-4 | **234** |
+| Learning rate for the 2B, 2 epochs | Scores of 300, one for each seed |
+|---|---|
+| 1e-4 | 217, 220 |
+| 2e-4 | 234, 229, 220 |
 | 3e-4 | 229 |
 
-Going from 1e-4 to 2e-4 helped, and the second seed agreed. 2e-4 and 3e-4 are too close to separate with one run each. A third
-epoch at 2e-4 gave 225, so more training did not help either.
+Going from 1e-4 to 2e-4 probably helped. 2e-4 and 3e-4 are too close to separate. The larger 4B did not gain from more
+training: at full size it scored 229 and 226 when we asked for two epochs, and 223 and 217 when we asked for three. Do not copy settings
+from one size to another without a test.
 
-The 4B wanted less training from the same rows. With 2 epochs at 1e-4, two seeds
-scored 230 and 219. With 3 epochs they scored 222 and 218, so the extra epoch gave nothing. The 2B did gain from more
-training. Do not copy settings from one size to another without a test.
+### "More epochs" can mean something else
+
+Every run above kept a model from its first two epochs, even the ones that asked for four. Early stopping threw the rest away. So
+why did they score higher? The learning rate falls over all the steps that you ask for. Ask for more epochs, and the rate stays
+higher during the first two. We had changed the learning rate without knowing it.
+
+[The lab](/learn/run-logs/) lets you find this in the logs yourself.
 
 ## Rank did not matter
 

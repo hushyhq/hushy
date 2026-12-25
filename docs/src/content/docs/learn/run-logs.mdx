@@ -1,0 +1,366 @@
+---
+title: "Lab: read 74 real runs"
+description: Open the full logs of 74 fine-tuning runs, answer nine questions from the numbers, and write the run report that you would show your team.
+---
+
+import Lesson from '../../../components/learn/Lesson.astro';
+import Check from '../../../components/learn/Check.astro';
+import Reveal from '../../../components/learn/Reveal.astro';
+import Figure from '../../../components/learn/Figure.astro';
+import RunExplorer from '../../../components/learn/RunExplorer.astro';
+
+<Lesson part="5, Put it together" time="45 minutes, hands on" needs="Read your results, and Python 3.9 or later" here={['loss', 'update']}>
+Take a folder of training logs that you have never seen, find what happened in it, and say which of its numbers you do not trust.
+</Lesson>
+
+Most courses show you one clean curve. These are the logs of 74 of our own runs, from 27 September to 25 October
+2026, with the lucky ones, the beaten ones and two records that are wrong. You have met every idea that you need. Now you
+find them yourself.
+
+## Get the files
+
+If you did [Train your first model](/learn/first-model/), your copy may have them already. If the folder is missing, run
+`git pull` first.
+
+```bash
+git clone https://github.com/hushyhq/hushy.git   # skip this if you have it
+cd hushy/training/runs
+python3 explore.py list
+```
+
+There are two files. `runs.csv` has one row for each run: its settings, its time and its scores. `history.csv` has one row
+for each step that the trainer logged: loss, learning rate and gradient. Both open in a spreadsheet, and `explore.py` reads
+them in the terminal. The [README](https://github.com/hushyhq/hushy/tree/main/training/runs) explains each column.
+
+The score is the number of exact answers on a public test of 300 dictations. It has a column for each size that the weights
+were stored in. **bf16** is the full size that we trained, and **4 bits** is the rounded file that a small Mac runs.
+
+## The same files, drawn
+
+You can answer many of the questions with this tool too. It holds all 74 runs.
+
+<Figure tryIt title="Compare any of the 74 runs" caption="Validation loss and learning rate are as logged, with some learning-rate points left out. Each training-loss point is an average of neighbours, so the line is smoother than the log.">
+  <RunExplorer />
+</Figure>
+
+Try each question for a few minutes before you open the hint.
+
+## Can you trust the log?
+
+### 1. Two of the clocks are wrong. Which two?
+
+Before you use a number, check that it is possible. The `minutes` column is wrong for two runs. Find them without any help
+from the `note` column.
+
+<Reveal label="Hint">
+
+Runs with the same model size and the same kind of rows should do about the same number of steps in a minute.
+
+```bash
+python3 explore.py list --sort steps_per_minute --desc \
+  --columns run,base_model,max_row_tokens,minutes,steps_per_minute
+```
+
+</Reveal>
+
+<Reveal label="Answer">
+
+`sep-v4-2b` shows 88.5 steps a minute. The other 2B runs with short rows show 23. `act-v1` shows 42.6, and the three
+other voice-action runs show about 9.
+
+Both runs were interrupted and started again from a checkpoint, and the trainer's clock started again too. `sep-v4-2b`
+restarted at step 516 of 690, so its 7.8 minutes cover the last 174 steps and not the whole run. The 0.8B runs are also
+fast, at about 38, but a smaller model should be.
+
+</Reveal>
+
+### 2. What does the learning rate do?
+
+Follow the `learning_rate` of `2b-lr2e-4-s7`. Where is the peak, how long does it take to get there, and what is the rate at
+the end?
+
+<Reveal label="Hint">
+
+```bash
+python3 explore.py compare 2b-lr2e-4-s7 --measure learning_rate
+grep "^2b-lr2e-4-s7," history.csv | head -5
+```
+
+The run has 876 steps, and the second command prints the first five logged ones.
+
+</Reveal>
+
+<Reveal label="Answer">
+
+It climbs in a straight line: 0.00004 at step 10, 0.00009 at step 20, 0.00013 at step 30, 0.00018 at step 40. It reaches
+0.0002 at about step 44, which is 5% of 876. Then it falls along a curve, to 0.00000003 at step 870.
+
+This is the warm-up and the cosine from [the optimiser lesson](/learn/optimisers/). The same formula gives the logged rate
+at every step of all the runs. The fall depends on the number of steps that you **asked** for. Remember that for question 4.
+
+</Reveal>
+
+## What do the curves show?
+
+### 3. Which run memorised its rows, and when?
+
+Compare the good run `2b-lr2e-4-s7` with `2b-4ep-s7`. At which check does the validation loss of the second one turn, and
+what does its training loss do at that moment? Then find out if it is the only one.
+
+<Reveal label="Hint">
+
+```bash
+python3 explore.py curve 2b-4ep-s7
+python3 explore.py list --sort epochs_run --desc --columns run,epochs_asked,epochs_run,best_epoch
+```
+
+Look at the `epoch` column where the loss jumps. Then look at the other runs that went past epoch 2.
+
+</Reveal>
+
+<Reveal label="Answer">
+
+At step 872 the validation loss is 0.118. At the next check, step 981, it is 0.161, which is 36% higher. The training
+loss falls from 0.072 to 0.034 between the same two checks. Better on known rows and worse on new ones is memorising.
+
+The turn comes at epoch 2, when the model starts to see each row for the third time. It is not the only one. Eight runs
+went into a third epoch. In all eight the next check was worse, by 14% to 36%.
+
+</Reveal>
+
+### 4. What did asking for more epochs change?
+
+`2b-3ep-s7`, `2b-4ep-s7` and `2b-5ep` asked for three, four and five passes over the rows. They scored higher than
+`2b-base-s7`, which asked for two. How many passes had the model that we kept and scored?
+
+<Reveal label="Hint">
+
+The trainer keeps the checkpoint with the lowest validation loss. Its place is in `best_epoch`.
+
+```bash
+python3 explore.py list --sort best_epoch --desc --columns run,epochs_asked,best_epoch,public300_bf16
+python3 explore.py compare 2b-base-s7 2b-3ep-s7 2b-4ep-s7 2b-5ep --measure learning_rate
+```
+
+</Reveal>
+
+<Reveal label="Answer">
+
+Two or fewer. No run in the file kept a checkpoint from after epoch 2, whatever it asked for. The training after that was
+thrown away.
+
+What changed was the learning rate. The fall is stretched over all the steps that you ask for, so at step 870 the four runs
+had these rates:
+
+| Epochs asked | Learning rate at step 870 |
+|---|---:|
+| 2 | 0.00000002 |
+| 3 | 0.000028 |
+| 4 | 0.000055 |
+| 5 | 0.000071 |
+
+So "more epochs" gave the kept model larger updates and no third reading. That fits question 7, where a higher rate with two
+epochs did the same in less time. The file supports this reading and does not prove it. A test would change the rate and
+hold everything else.
+
+</Reveal>
+
+### 5. Does the loss pick the best model?
+
+First, take the 48 runs that have a score. Which has the lowest validation loss, and how good is it? Then ask the fair
+version: among 2B runs that were checked on the **same** validation rows, does a lower loss mean a higher score?
+
+<Reveal label="Hint">
+
+```bash
+python3 explore.py list --sort best_valid_loss
+python3 explore.py loss-vs-score --where base_model=Qwen3.5-2B
+```
+
+The second command compares two orders. An agreement of 1 means that the loss and the score put the runs in the same order,
+and 0 means that the orders are unrelated.
+
+</Reveal>
+
+<Reveal label="Answer">
+
+The lowest loss with a score is `sep-v54-2b`, at 0.012. It scored 137 of 300 at 4 bits, and our October 2B runs average
+about 225 at that size. Its rows were a simpler job. In 40% of them the answer was a copy of the input, which is easy to predict. Its
+validation rows were different too, so the two losses cannot be compared at all.
+
+On the same 255 validation rows, 26 of the 2B runs have a bf16 score. The agreement is 0.26, which is weak. The two best
+scores, 235 and 235, belong to the runs in places 11 and 21 by loss. If you had shipped the lowest loss, you would have
+shipped a 229.
+
+One reason is in our own notes. None of those 255 rows has the rewrite instruction, which is the job that the test
+measures. Loss told us when to stop. It could not tell us which model to keep.
+
+</Reveal>
+
+## What do the scores show?
+
+### 6. How large is luck?
+
+Seven runs, `2b-r6-s7` to `2b-r6-s71`, have the same rows and settings. Only the seed differs. How far apart are their
+scores? How large must a gap between two single runs be before you believe it?
+
+<Reveal label="Hint">
+
+```bash
+python3 explore.py seeds
+python3 explore.py seeds --score public300_bf16
+```
+
+The **standard deviation** is the typical distance of a run from the average. The gap between two runs varies about 1.4 times as
+much as one run does. A gap of twice that is rare by luck alone.
+
+</Reveal>
+
+<Reveal label="Answer">
+
+At 4 bits the seven scores are 220, 234, 231, 226, 222, 230 and 219. The range is 15, the average is 226 and the standard
+deviation is 5.9. The largest range in the file is 18, from only two seeds of `2b-4ep`: 233 and 215.
+
+For two single runs, 5.9 × 1.4 × 2 is about 17. So a gap under about 17 of 300 between one run of A and one run of B could be luck.
+
+Look at the group above it too. `2b-lr2e-4` has three seeds at bf16: 228, 227 and 226. That looks very steady. With
+three runs, a small range can also be luck, so use the spread from the group of seven.
+
+</Reveal>
+
+### 7. What did doubling the learning rate do?
+
+`2b-base` ran at 0.0001 and `2b-lr2e-4` at 0.0002, on the same rows. Compare the two recipes, with every seed that you can
+find, at 4 bits and at bf16.
+
+<Reveal label="Hint">
+
+```bash
+python3 explore.py list --where train_set=r4d --where base_model=Qwen3.5-2B --where epochs_asked=2 \
+  --where lora_rank=32 --sort learning_rate \
+  --columns run,learning_rate,seed,best_valid_loss,public300_4bit,public300_bf16
+```
+
+</Reveal>
+
+<Reveal label="Answer">
+
+| Learning rate | 4 bits, by seed | Average | bf16, by seed | Average |
+|---|---|---:|---|---:|
+| 0.0001 | 217, 220 | 218.5 | 215, 222 | 218.5 |
+| 0.0002 | 234, 229, 220 | 227.7 | 228, 227, 226 | 227.0 |
+
+It raised the average by about 9 at both sizes. At bf16 every run at the new rate beat every run at the old one. At 4 bits
+the third seed scored 220, no better than the old recipe.
+
+An honest summary is "probably better, by about 9". Five runs are few. Rounding also adds luck of its own:
+over the 26 runs of the 2B with both scores, 4 bits moved the score up 13 times and down 13 times, by as much as 9.
+
+The loss would not have told you this. With seed 11, the run at the new rate had the higher loss, 0.116 against 0.114.
+
+</Reveal>
+
+## What did it cost?
+
+### 8. How much time did early stopping save, and what does a run cost?
+
+Early stopping ends a run after three checks without a better loss. Work out how long the steps that never ran would have taken.
+Then price the one run on a rented GPU, `4b-r9`. An H100 cost $0.001097 a second at that time.
+
+<Reveal label="Hint">
+
+`steps_left` is the planned steps minus the steps done, and `minutes_saved` turns that into time at the run's own speed. A few runs
+stopped 2 to 6 steps early. Ignore those.
+
+```bash
+python3 explore.py list --sort minutes_saved --desc \
+  --columns run,steps_planned,steps_run,minutes,minutes_saved
+python3 explore.py show 4b-r9
+```
+
+</Reveal>
+
+<Reveal label="Answer">
+
+It ended 29 runs early and saved about 11 hours. The file records 84 hours of training in total. The largest saving was
+92 minutes, on `4b-3ep-s11`, which stopped at step 763 of 1,314.
+
+The wait has a price too. `4b-r9` had its lowest loss at step 1,200 and trained to step 1,800 to be sure. A third of that
+run was the cost of finding out.
+
+`4b-r9` took 82.6 minutes, so 82.6 × 60 × $0.001097 = $5.44 of GPU time. The bill for the whole job was
+[$6.65 for 87 minutes](/train/modal/#what-our-jobs-cost), because a job does more than train. The other runs used our own PC. We did not
+record its electricity, so the file has no price for them.
+
+</Reveal>
+
+## What can the file not tell you?
+
+### 9. Which of our four data changes was best?
+
+In round 4 we changed the training rows in four steps, `4b-r4a`, `4b-r4b`, `4b-r4c` and `4b-r4d-s7`. Each step built on the
+one before. Rank them, then decide if you believe your ranking.
+
+<Reveal label="Hint">
+
+Look at the scores at 4 bits. Then find runs of the 4B that differ only in the seed.
+
+```bash
+python3 explore.py list --where base_model=Qwen3.5-4B --columns run,seed,train_rows,public300_4bit
+python3 explore.py seeds --where base_model=Qwen3.5-4B
+```
+
+</Reveal>
+
+<Reveal label="Answer">
+
+The scores are 213, 216, 210 and 218. The best and the worst are 8 apart. Round 3, which came before them, has two seeds at
+4 bits: 232 and 221, which are 11 apart. The gaps between the steps are smaller than one change of seed.
+
+So the file cannot rank them. Three of the four have one seed only. "We cannot tell from this" is the correct
+answer, and it is a useful one. It tells you to spend the next GPU hours on seeds and not on a fifth change.
+
+The file leaves two more questions open. It does not say if rank 64 beats rank 32, because each rank 64 run has one seed and
+is only 1 to 5 points from the same recipe at rank 32. It does not say why a score moved, because the answers are not in it. For that you
+read the misses.
+
+</Reveal>
+
+## Write the run report
+
+A result that is not written down is lost in a month. Write the one paragraph that you would show your team about question 7.
+Give the reason, the one change, the result with its spread, the cost, what you do not know and the decision. Use 150 words
+at most, and no number that you cannot point to in the file.
+
+<Reveal label="A model report">
+
+"We thought that our 2B was not training enough, so we doubled the learning rate from 1e-4 to 2e-4. Everything else stayed
+the same: 7,002 rows, two epochs, rank 32. We ran two seeds of the old recipe and three of the new one. On 300 public
+dictations at bf16, the old recipe scored 215 and 222, and the new one 226, 227 and 228. At 4 bits the averages were 218.5
+and 227.7, but one new seed scored 220, so do not quote a single 4-bit score. Validation loss did not separate the recipes.
+The change cost nothing: about an hour a run on a 12 GB card, as before. Five runs are few, and all the scores are from one
+test. We kept the new rate. Next, we check it on a second test."
+
+The report gives the bad seed, says that the loss disagreed, and keeps the claim small. A reader can repeat the work and
+knows what is still open.
+
+</Reveal>
+
+Now write one for a run of your own, or for any pair in the explorer.
+
+## What this means for you
+
+- Keep a log like this from your first run. Settings, seed, time, the loss history and the score at each size are enough.
+- Check the log before you read it. Two of our 74 clocks were wrong, and the log did not say so.
+- Write down which checkpoint you kept. "Trained for five epochs" described a model that had seen its rows twice.
+- When your gaps are smaller than your luck, run more seeds before you try more ideas.
+
+## Check yourself
+
+<Check q="Your log says that a run took 8 minutes, and an identical one took 25. What do you check first?">Check if the short run was interrupted and resumed. Divide steps by minutes for both, and look for a restart in the trainer's output.</Check>
+
+<Check q="A teammate asked for five epochs, and the lowest validation loss was at epoch 1.9. What do you write in the report?">The kept model saw its rows about twice, on a learning-rate plan made for five epochs. Anyone who repeats the run needs both facts.</Check>
+
+<Check q="One run of recipe A scored 230 and one run of B scored 221. Which do you ship?">You do not know yet. A gap of 9 is within the luck of one seed here. Run each again with two more seeds, or compare the two row by row.</Check>
+
+Next, find out if [you can explain it](/learn/test-yourself/) without the page in front of you.

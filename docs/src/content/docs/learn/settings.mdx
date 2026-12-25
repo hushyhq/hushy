@@ -41,8 +41,11 @@ These two decide how far the model moves from where it started. Too little and i
 memorises.
 
 Two of our models wanted different things from the same data. Doubling the learning rate for the 2B, from 1e-4 to 2e-4,
-raised it by 9 and 17 points of 300 on two seeds. For the 4B, an extra epoch gave nothing. A larger model often needs less
+raised its average by about 9 points of 300. Asking the 4B for a third epoch gave nothing. A larger model often needs less
 training on the same rows, so start it lower.
+
+These two settings also hide inside each other. The learning rate falls over all the steps that you ask for, so asking for more
+epochs keeps it higher for longer.
 
 [Read your results](/learn/read-results/#the-learning-rate-has-a-range-that-works) has our 2B at three
 learning rates.

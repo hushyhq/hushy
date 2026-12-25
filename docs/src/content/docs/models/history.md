@@ -70,7 +70,7 @@ what you want.
 
 ### 19 October. The fix was a setting, for once
 
-Adding 335 new rows had left the 2B at 220. Doubling its learning rate gave 234, and 229 with a second seed. It shipped on
+Adding 335 new rows had left the 2B at 220. Doubling its learning rate gave 234, and 229 and 220 with two more seeds. It shipped on
 22 October, and the app still uses it on every Mac that the 4B does not fit.
 
 **What it teaches.** Check that the model has trained enough before you write more rows.

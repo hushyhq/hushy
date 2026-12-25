@@ -84,24 +84,27 @@ the middle columns.
 In October we changed one setting at a time on the 2B, with the same 7,009 rows. Each number is exact matches out of 300
 at 4 bits. The second seed is the same run with a different random order.
 
-| What we changed | First seed | Second seed |
-|---|---:|---:|
-| Nothing: 2 epochs, learning rate 1e-4, rank 32 | 217 | 220 |
-| Rank 64 | 222 | |
-| 3 epochs | 225 | 226 |
-| 3 epochs and rank 64 | 227 | |
-| 4 epochs | 233 | 215 |
-| 5 epochs | 225 | |
-| **Learning rate 2e-4** | **234** | **229** |
-| Learning rate 3e-4 | 229 | |
-| Learning rate 2e-4 and 3 epochs | 225 | |
+| What we changed | First seed | Second seed | Third seed |
+|---|---:|---:|---:|
+| Nothing: 2 epochs, learning rate 1e-4, rank 32 | 217 | 220 | |
+| Rank 64 | 222 | | |
+| 3 epochs asked for | 225 | 226 | |
+| 3 epochs and rank 64 | 227 | | |
+| 4 epochs asked for | 233 | 215 | |
+| 5 epochs asked for | 225 | | |
+| **Learning rate 2e-4** | **234** | 229 | 220 |
+| Learning rate 3e-4 | 229 | | |
+| Learning rate 2e-4 and 3 epochs | 225 | | |
 
-Read the second column before you trust the first. Four epochs looked like the best run of the month, and the next seed
-gave 215. A learning rate of 2e-4 held up twice. It also took half the time of four epochs, so it became the model that
-ships.
+Read across before you trust the first column. Four epochs looked like the best run of the month, and the next seed gave 215.
+A learning rate of 2e-4 averaged 227.7 against 218.5, so it became the recipe that ships. Its third seed scored 220, so the 234
+that we shipped was partly luck.
 
-The 2B needed more training than we gave it. The 4B did not. With a third epoch, two seeds of the 4B scored 222 and 218 at 6
-bits. With two epochs they scored 230 and 219. The extra epoch gave nothing, and its validation loss was already rising.
+"More epochs" was not what it seems. Every run kept a model from its first two epochs, because the validation loss rose after
+that. But the learning rate falls over all the steps that you ask for. Asking for four epochs kept it higher during the first
+two. So these rows and the learning-rate rows test nearly the same thing.
+
+The 4B did not gain. At bf16, two seeds scored 229 and 226 with two epochs asked for, and 223 and 217 with three.
 
 Three things did nothing that we could measure. A higher rank, 335 more rows of patterns that the model already handled,
 and averaging the weights of several seeds all stayed inside the noise.

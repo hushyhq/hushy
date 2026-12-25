@@ -1,0 +1,136 @@
+---
+// Choose up to four of the 74 published runs and see their curves together, with the score beside the loss.
+// The data comes from training/runs/*.csv when the site is built, so the page and the files cannot differ.
+import runsCsv from '../../../../training/runs/runs.csv?raw';
+import historyCsv from '../../../../training/runs/history.csv?raw';
+import { MEASURES, SLOTS, draw, numbers, toRuns, type Measure } from './run-logs';
+
+const runs = toRuns(runsCsv, historyCsv);
+const groups = [...Map.groupBy(runs, (r) => r.group)];
+const SETS: { label: string; runs: string[]; measure: Measure }[] = [
+	{ label: 'Good run, memorising run', runs: ['2b-lr2e-4-s7', '2b-4ep-s7'], measure: 'valid' },
+	{ label: 'One recipe, four seeds', runs: ['2b-r6-s11', '2b-r6-s31', '2b-r6-s7', '2b-r6-s71'], measure: 'valid' },
+	{ label: 'Low loss, low score', runs: ['2b-lr2e-4-s7', 'sep-v54-2b'], measure: 'valid' },
+	{ label: 'Learning-rate plans', runs: ['2b-base-s7', '2b-lr2e-4-s7', '2b-lr3e-4', '2b-4ep-s7'], measure: 'rate' },
+];
+const start = SETS[0]!, step = 872;
+const chosen = SLOTS.map((_, i) => runs.find((r) => r.id === start.runs[i]) ?? null);
+const last = Math.max(...chosen.map((r) => r?.steps ?? 0));
+---
+
+<div class="explorer">
+	<script type="application/json" set:html={JSON.stringify(runs).replaceAll('<', '\\u003c')} />
+	<div class="controls" role="group" aria-label="Ready-made comparisons">
+		{SETS.map((s, i) => <button type="button" data-set={s.runs.join(' ')} data-measure={s.measure} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}
+	</div>
+	<div class="slots">
+		{SLOTS.map((slot, i) => (
+			<label><span><i class={`key s${i}`} aria-hidden="true"></i>Run {slot}</span>
+				<select data-slot={i}>
+					<option value="">None</option>
+					{groups.map(([group, list]) => <optgroup label={group[0]!.toUpperCase() + group.slice(1)}>{list.map((r) => <option value={r.id} selected={r.id === chosen[i]?.id}>{r.name}</option>)}</optgroup>)}
+				</select>
+			</label>
+		))}
+	</div>
+	<fieldset>
+		<legend>Show</legend>
+		{Object.entries(MEASURES).map(([id, label]) => <label><input type="radio" name="run-measure" value={id} checked={id === start.measure} />{label}</label>)}
+	</fieldset>
+	<div class="plot" set:html={draw(chosen, start.measure, step)} />
+	<p class="ringed">The ring marks the checkpoint that the trainer kept. It has the lowest validation loss.</p>
+	<label class="step">Read the curves at step <output>{step}</output><input type="range" min="10" max={last} value={step} /></label>
+	<div class="scroll" tabindex="0" role="region" aria-label="The chosen runs in numbers">
+		<table>
+			<thead><tr><th scope="col">Run</th><th scope="col" class="now">At step {step}</th><th scope="col">Lowest loss</th><th scope="col">Score, 4 bits</th><th scope="col">Score, bf16</th></tr></thead>
+			<tbody>
+				{chosen.flatMap((r, i) => r ? [<tr><th scope="row"><i class={`key s${i}`}></i>{SLOTS[i]}. {r.name}</th>{numbers(r, start.measure, step).map((n) => <td>{n}</td>)}</tr>] : [])}
+			</tbody>
+		</table>
+	</div>
+	<p class="warn" hidden>These runs were checked on different validation rows. Compare the shapes, not the heights.</p>
+</div>
+
+<script>
+	import { SLOTS, draw, numbers, reading, type Measure, type Run } from './run-logs';
+	const root = document.querySelector<HTMLElement>('.explorer');
+	if (root) {
+		const runs = new Map((JSON.parse(root.querySelector('script[type="application/json"]')!.textContent!) as Run[]).map((r) => [r.id, r]));
+		const one = <T extends Element>(q: string) => root.querySelector<T>(q)!, all = <T extends Element>(q: string) => [...root.querySelectorAll<T>(q)];
+		const selects = all<HTMLSelectElement>('select'), radios = all<HTMLInputElement>('input[type=radio]'), sets = all<HTMLButtonElement>('[data-set]');
+		const plot = one<HTMLElement>('.plot'), slider = one<HTMLInputElement>('input[type=range]'), body = one<HTMLElement>('tbody');
+		const cell = (tag: 'td' | 'th', text: string) => Object.assign(document.createElement(tag), { textContent: text });
+		const row = (r: Run, slot: number, measure: Measure, step: number) => {
+			const tr = document.createElement('tr'), name = cell('th', `${SLOTS[slot]}. ${r.name}`), key = document.createElement('i');
+			(name as HTMLTableCellElement).scope = 'row';
+			key.className = `key s${slot}`;
+			name.prepend(key);
+			tr.append(name, ...numbers(r, measure, step).map((n) => cell('td', n)));
+			return tr;
+		};
+		const render = () => {
+			const chosen = selects.map((s) => runs.get(s.value) ?? null), present = chosen.filter((r) => r !== null);
+			const measure = radios.find((r) => r.checked)!.value as Measure;
+			slider.max = String(Math.max(10, ...present.map((r) => r.steps)));
+			const step = Number(slider.value);
+			one('output').textContent = step.toLocaleString('en-US');
+			plot.innerHTML = draw(chosen, measure, step, Math.max(300, plot.clientWidth));
+			slider.setAttribute('aria-valuetext', `Step ${step}. ${chosen.flatMap((r, i) => (r ? [`${SLOTS[i]} ${reading(r, measure, step)}`] : [])).join(', ')}`);
+			body.replaceChildren(...chosen.flatMap((r, slot) => (r ? [row(r, slot, measure, step)] : [])));
+			one<HTMLElement>('.warn').hidden = measure !== 'valid' || new Set(present.map((r) => r.rows)).size < 2;
+			one<HTMLElement>('.ringed').hidden = measure !== 'valid';
+			one('.now').textContent = `At step ${step.toLocaleString('en-US')}`;
+			const ids = present.map((r) => r.id).join(' ');
+			sets.forEach((b) => { b.ariaPressed = String(b.dataset.set === ids && b.dataset.measure === measure); });
+		};
+		sets.forEach((b) => b.addEventListener('click', () => {
+			const ids = b.dataset.set!.split(' ');
+			selects.forEach((s, i) => { s.value = ids[i] ?? ''; });
+			radios.forEach((r) => { r.checked = r.value === b.dataset.measure; });
+			render();
+		}));
+		[...selects, ...radios].forEach((el) => el.addEventListener('change', render));
+		slider.addEventListener('input', render);
+		root.classList.add('live');
+		let width = 0;
+		new ResizeObserver(() => { if (plot.clientWidth !== width) { width = plot.clientWidth; render(); } }).observe(plot);
+	}
+</script>
+
+<style>
+	.explorer { --k0: var(--a); --k1: var(--b); --k2: var(--ink); --k3: var(--c); }
+	.explorer .controls { margin-top: 0; }
+	.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem 1rem; margin-top: 1rem; }
+	.slots label { min-width: 0; color: var(--ink); font-weight: 600; }
+	.slots span { display: flex; align-items: center; }
+	select { display: block; width: 100%; font: inherit; font-weight: 400; min-height: 2.5rem; padding: 0.3rem 0.5rem; margin-top: 0.2rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--fill); color: var(--ink); text-overflow: ellipsis; }
+	fieldset { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 1rem 0 0.6rem; padding: 0; border: 0; }
+	legend { float: left; margin-inline-end: 0.2rem; color: var(--ink); font-weight: 600; line-height: 2rem; }
+	fieldset label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; cursor: pointer; }
+	input[type='radio'] { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--sl-color-accent); }
+	.explorer :global(.grid) { stroke: var(--line); }
+	.explorer :global(.ruler) { stroke: var(--mute); stroke-dasharray: 2 3; }
+	.explorer :global(.run polyline) { fill: none; stroke: var(--k); stroke-width: 2; stroke-linejoin: round; }
+	.explorer :global(.run) { fill: var(--k); }
+	.explorer :global(.kept) { fill: none; stroke: var(--k); stroke-width: 2; }
+	.explorer :global(.s0) { --k: var(--k0); } .explorer :global(.s1) { --k: var(--k1); } .explorer :global(.s2) { --k: var(--k2); } .explorer :global(.s3) { --k: var(--k3); }
+	.explorer :global(.s1 polyline) { stroke-dasharray: 9 4; } .explorer :global(.s2 polyline) { stroke-dasharray: 2 4; stroke-linecap: round; } .explorer :global(.s3 polyline) { stroke-dasharray: 14 4 2 4; }
+	.explorer :global(svg .tag-end) { fill: var(--ink); font-weight: 700; }
+	.live :global(svg text) { font-size: 13px; }
+	.explorer :global(.key) { display: inline-block; flex: none; width: 1.1rem; height: 0; margin-inline-end: 0.45rem; border-top: 3px solid var(--k); vertical-align: middle; }
+	.explorer :global(.key.s1) { border-top-style: dashed; } .explorer :global(.key.s2) { border-top-style: dotted; } .explorer :global(.key.s3) { height: 3px; border: 0; background: linear-gradient(90deg, var(--k) 55%, transparent 55% 78%, var(--k) 78%); }
+	p { margin: 0.2rem 0 0; } .warn { margin-top: 0.8rem; color: var(--ink); font-weight: 600; }
+	.step { display: block; margin-top: 0.8rem; color: var(--ink); font-weight: 600; }
+	.scroll { overflow-x: auto; margin-top: 0.6rem; }
+	.scroll:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: 2px; }
+	table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; line-height: 1.4; }
+	.explorer :global(th), .explorer :global(td) { padding: 0.45rem 0.7rem 0.45rem 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+	thead th { color: var(--mute); font-weight: 600; }
+	.explorer :global(tbody th) { color: var(--ink); font-weight: 600; min-width: 9rem; }
+	@media (max-width: 40rem) {
+		.slots { grid-template-columns: 1fr 1fr; }
+		table { font-size: 0.8rem; }
+		.explorer :global(th), .explorer :global(td) { padding-inline-end: 0.45rem; }
+		.explorer :global(tbody th) { min-width: 6.5rem; }
+	}
+</style>
