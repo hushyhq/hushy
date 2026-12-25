@@ -13,7 +13,7 @@ import LoraSize from "../../../components/learn/LoraSize.astro";
 
 You could let every weight of a model move. That is **full fine-tuning**. For a model with 4 billion weights you then
 need room for the weights, for one slope for each weight, and for two more numbers that the trainer keeps for each weight. In
-usual formats that is 30 to 50 GB before the model reads a single row. You also get a complete new copy of the model for every job.
+usual formats that is about 67 GB, before the model reads a single row. You also get a complete new copy of the model for every job.
 
 **LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used for every model
 we ship.
