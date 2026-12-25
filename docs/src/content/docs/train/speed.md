@@ -33,11 +33,13 @@ rows, apart from round 9, which is a full run.
 | Widths padded to multiples of 256, rows grouped by length | 4B | 1.5 s a step |
 | Round 9, the first full run | 4B | 6,060 tokens a second |
 | Packed rows and a faster attention kernel | 4B | 8,785 |
-| No gradient checkpointing, fused kernels | 4B | 12,589 |
+| No gradient checkpointing, narrower packs | 4B | 11,356 |
+| Fused kernels | 4B | 12,589 |
 | No LoRA dropout | 4B | 13,409 |
 | LoRA without type conversions, wider packs | 4B | 15,770 |
 
-Round 9 cost $0.23 for each million real tokens. The last row costs $0.081.
+Round 9 cost $0.21 for each million real tokens, without its evaluations. The last row costs $0.081.
+[Where a GPU's power goes](/learn/teraflops/) turns these speeds into teraflops, one change at a time.
 
 ## Cause 1: the CPU could not keep up
 
@@ -95,9 +97,11 @@ would give the model 9 steps in a pass.
 **Gradient checkpointing** throws away intermediate results and computes them again when training needs them. It is right
 for a 12 GB card. For our kind of training it adds half as much matrix work again, and round 9 used 33 of 80 GB.
 
-Turning it off raised the peak to 72 GB with packs of 8,192 tokens. Alone, it did not make training faster: 8,010 tokens
-a second against 8,785 for wider packs with checkpointing. It paid off together with the next change, which needs less
-memory.
+Turning it off took training from 8,785 to 11,356 tokens a second, a gain of 29%. The peak rose to 72 GB, even with packs of
+8,192 tokens in place of 16,384.
+
+We got this wrong at first. We wrote down 8,010 and thought that the change had made training slower. A profiler had been
+running in some of the steps that we timed.
 
 **Copy this:** `gradient_checkpointing: false` when the model fits without it. Packs of 16,384 did not fit.
 
@@ -107,8 +111,8 @@ A model step is not only large matrix multiplications. Between them are normalis
 kernel that reads and writes memory. A profile showed 28% of the GPU's time in multiplication of matrices and 22% in
 copies.
 
-[Liger](https://github.com/linkedin/Liger-Kernel) replaces groups of these with one kernel. It gave the largest gain of
-any single change, from 8,010 to 12,589 tokens a second. Its results differed from the standard code by 0.0012 in loss,
+[Liger](https://github.com/linkedin/Liger-Kernel) replaces groups of these with one kernel. It gave 11%,
+from 11,356 to 12,589 tokens a second, and it lowered the peak memory by 7 GB. Its results differed from the standard code by 0.0012 in loss,
 measured on the same rows.
 
 **Copy this:** `liger: true`, for Qwen3.5 only.
@@ -162,7 +166,8 @@ Four wrong numbers nearly led us to wrong decisions.
 - **A guess written down as a fact.** We believed that round 9 used a quarter of the GPU. Measured, it was 8.8%.
 - **A baseline that was too short.** Round 9's settings, run again for 30 steps, showed 1,840 tokens a second. The
   steps were mostly compiles. The full run did 6,060.
-- **A profiler inside the measured steps.** It made two settings look 30% to 40% too slow.
+- **A profiler inside the measured steps.** It made three settings look 30% to 40% too slow. One of them led us to
+  credit fused kernels with a gain of 57% that was really 11%.
 - **A quieter GPU.** The usual tool, `nvidia-smi`, read near 0% in a container that was training. Tokens per second does
   not depend on it.
 

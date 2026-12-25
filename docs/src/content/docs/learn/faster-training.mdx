@@ -105,8 +105,8 @@ These do the same arithmetic with fewer trips to memory.
   about 105 million scores. [FlashAttention](https://arxiv.org/abs/2205.14135) works through it in small tiles and
   never writes the whole table to memory. With packing, it also skips the scores between different rows.
 - **Fused kernels.** Three small operations in a row read and write memory three times. A fused kernel reads once, does
-  all three and writes once. Liger does this for popular models. It gave us our largest single gain, from 8,010 to 12,589
-  tokens a second.
+  all three and writes once. Liger does this for popular models. It gave us 11%, from 11,356 to 12,589 tokens a
+  second, and it needed 7 GB less memory.
 
 ### 8. Compile, last
 
@@ -116,8 +116,11 @@ kernels may gain more.
 
 ## Change one thing, then measure
 
-These ideas depend on each other. Turning off checkpointing alone made our run slightly slower, 8,010 tokens a second
-against 8,785, because we had to use narrower packs. It paid off only with fused kernels, which need less memory.
+These ideas depend on each other. Turning off checkpointing gave us 29%, from 8,785 to 11,356 tokens a second. It also needed
+so much memory that our packs had to get narrower. Fused kernels then saved memory, and wider packs fitted again.
+
+Measure with care too. Our first reading for that change was 8,010, slower than before it, because a profiler was running in some
+of the timed steps. We nearly threw away a good change. [The next lesson](/learn/teraflops/) shows how to count what a GPU really does.
 
 Our H100 ended at 15,770 tokens a second. That is about 22% of the arithmetic it can do on paper, and we expect no more
 than 25% to 30% for this kind of training. Full use is not the target. [How we made training faster](/train/speed/) has
@@ -147,4 +150,4 @@ No. The GPU does the same work in smaller pieces. Accumulation gives you the upd
 Rows on one line may be reading each other, which can make the next token easier to guess. Compute the loss of the same rows alone and packed. The two should agree.
 </Check>
 
-Training happens once, and people wait for every answer. Next, [make a trained model answer faster](/learn/faster-answers/).
+Next, find out [where a GPU's power goes](/learn/teraflops/).
