@@ -13,9 +13,9 @@ import LoraSize from "../../../components/learn/LoraSize.astro";
 
 You could let every weight of a model move. That is **full fine-tuning**. For a model with 4 billion weights you then
 need room for the weights, for one slope for each weight, and for two more numbers that the trainer keeps for each weight. In
-usual formats that is about 67 GB, before the model reads a single row. You also get a complete new copy of the model forevery job.
+usual formats that is about 67 GB, before the model reads a single row. You also get a complete new copy of the model for every job.
 
-**LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used forevery model
+**LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used for every model
 we ship.
 
 ## The idea: keep the table, learn a small correction
@@ -61,10 +61,10 @@ One pattern may be too simple. Then use two pairs of lists and add up the two ta
 
 ## What happens in training
 
-1. The original weights are **frozen**. They are used forevery guess and never change.
+1. The original weights are **frozen**. They are used for every guess and never change.
 2. A gets small random numbers and B gets zeros. Zero times anything is zero, so the model starts exactly as it was.
 3. Each step moves A and B, and nothing else.
-4. At the end you save A and B forevery table. That file is the **adapter**. In the hands-on lesson it is 40 MB.
+4. At the end you save A and B for every table. That file is the **adapter**. In the hands-on lesson it is 40 MB.
 
 You choose which tables get a pair. The names from [Inside a language model](/learn/inside-a-language-model/) are what you
 write in the config: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj`, `gate_proj` and `down_proj`. Training all seven is a

@@ -27,7 +27,7 @@ and you will know what to look up.
 *How does training work?* Try it out loud, in about two minutes. Then compare.
 
 > A language model is a long formula with millions or billions of numbers in it, the weights. It takes some text and gives a probability
-> forevery possible next token.
+> for every possible next token.
 >
 > To train it, I show it text where I know the next token. It guesses. The loss is minus the log of the probability it gave the right one,
 > so it is large when the model was sure and wrong. Backpropagation walks back through the formula once and gives the slope of the loss for

@@ -10,7 +10,7 @@ description: The training words used on this site, each in one or two sentences.
 | Adapter | The small file that LoRA training produces. You load it on top of the base model or merge it in. |
 | Alpha | A LoRA setting. The correction is multiplied by alpha divided by the rank. |
 | Attention | The part of a model that lets each token take in information from earlier tokens. |
-| Backpropagation | The method that finds the slope forevery weight in one sweep backwards through the model. |
+| Backpropagation | The method that finds the slope for every weight in one sweep backwards through the model. |
 | Base model | The model you start from. Ours are Qwen3.5-2B and Qwen3.5-4B. |
 | Batch | The rows the model reads in one step. |
 | bf16 | A 16-bit number format. It is the usual precision for training on recent GPUs. |

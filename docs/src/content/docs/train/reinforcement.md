@@ -87,7 +87,7 @@ answers.
 |---|---|---|
 | 1, 2 | Meaning only | It copied. A copy keeps the meaning perfectly |
 | 3 | Meaning times register, for two of the five tones | Better in Professional. The other tones became more literal |
-| 4 | Meaning times register, forevery tone | Won a blind comparison 121 to 39. Some Professional answers traded meaning for polish |
+| 4 | Meaning times register, for every tone | Won a blind comparison 121 to 39. Some Professional answers traded meaning for polish |
 | 5 | Meaning and register scored apart | Won 122 to 30, then lost badly on the public tests |
 | 6 | The same, and matching a person's answer | Better on corrections, worse in five other places |
 | 7 | Matching a person's answer only | Best public scores. It had learned to delete criticism |
