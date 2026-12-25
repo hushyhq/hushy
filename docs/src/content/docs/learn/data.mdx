@@ -8,33 +8,32 @@ import Check from "../../../components/learn/Check.astro";
 
 <Lesson part="2, Fine-tune a model" time="10 minutes">You will be able to plan a data set for your own job: where the rows come from, how to check them, and how to keep the test out.</Lesson>
 
-The data decides more than any setting. Most of our failed runs failed because of the rows. This page is the order we
-would work in if we started again.
+The data decides more than any setting. When our runs failed, it was mostly because of the rows. These are the steps in
+the order we would take them if we started again.
 
 ## 1. Write ten rows by hand
 
-Write ten inputs and ten answers. You will find out what you had not decided. Does a list stay a list? Do you fix
-grammar? Does a rude sentence stay rude? Write the answers to those questions down. That page becomes your labelling
-guide and the first draft of your prompt.
+Write ten inputs and ten answers. By the third one, you will meet a question you had not decided. Does a list stay
+a list? Do you fix grammar? Does a rude sentence stay rude? If you don't know, the model cannot either. Write your
+decisions down. That page becomes your labelling guide and the first draft of your prompt.
 
 ## 2. Match the real input
 
-The input side must look like what the model will get. Our model reads the output of a speech recogniser, so clean
-typed text was the wrong input. It has no fillers, no missing punctuation and no misheard names.
+The input side must look like what the model will really get. Ours reads the output of a speech recogniser, which is
+full of fillers, missing punctuation and misheard names. Clean typed text has none of those, so it was the wrong input.
 
-If you have real inputs that you are allowed to use, use those. If you do not, take good text and damage it the way
-the real world does. See step 4.
+If you have real inputs you are allowed to use, use those. If not, take good text and damage it the way the real
+world does. Step 4 shows how.
 
 ## 3. Prefer answers that people wrote
 
-Text from people varies. Text from one model repeats itself, and your model will copy its habits. For one of our models, a **teacher**, which is a larger
-model that writes rows for a smaller one, wrote thousands of the answers, and a check of 400 found 18% unusable. For the next model we turned the job around. The
-answer was text that a person had really written, and a model wrote how someone might have said it. A flaw on the input
-side does much less harm than a flaw in the answer.
+Text from people varies. Text from one model repeats itself, and your model will copy its habits. We learned this with a **teacher**, which is a larger model that writes rows for a smaller one. It wrote thousands of answers for one of our models, and when we checked 400, 18% were unusable.
+
+For the next model we turned the job around. The answer was text a person had really written, and a model wrote how someone might have said it. The model you train only reads the input, but it learns to imitate the answer. So a flaw on the input side does much less harm.
 
 ## 4. Fill in the missing side
 
-You will often have one side of the pair. These are the ways to get the other:
+You will often have only one side of the pair. These are the ways to get the other:
 
 | You have | Do this | Watch for |
 |---|---|---|
@@ -43,21 +42,20 @@ You will often have one side of the pair. These are the ways to get the other:
 | Real inputs | Ask a stronger model to write the answer, then check it | Invented facts and one flat style |
 | Real inputs | Write the answers yourself | Your own patience. 200 careful rows beat 2,000 careless ones |
 
-Read the terms of any model you use to write rows. An open model such as Qwen, which is Apache-2.0, can run on a GPU
-that you rent. [Rent a GPU](/train/modal/) shows how we did that.
+Read the terms of any model you use to write rows. An open model such as Qwen, which is Apache-2.0, can run on a GPU you rent. [Rent a GPU](/train/modal/) shows how we did that.
 
 ## 5. Decide what the mix teaches
 
-The model learns the proportions as well as the pairs. In September 40% of our rows had an answer identical to the
-input. We wanted to teach restraint. We taught copying, and the model stopped repairing things. Count these before
-each run:
+The model learns from the proportions as well as from the pairs. In September, 40% of our rows had an answer identical
+to the input. We wanted to teach restraint. What we taught was copying, and the model stopped repairing things. So count
+these before each run:
 
 - the share of rows where the answer equals the input
 - how often the answer keeps something you want removed
-- how many rows show each skill, including the rare one that you care about
+- how many rows show each skill, including the rare one you care about
 
-We once had 40,686 rows and only 150 with a spoken correction. In none of them did the correction change a value. The
-model kept "Oops, sorry, not five" in its answers until we added 5,371 such rows.
+We once had 40,686 rows, and only 150 of them held a spoken correction. In none of those did the correction change a
+value. So the model kept writing "Oops, sorry, not five" in its answers, until we added 5,371 rows where it did.
 
 ## 6. Check every row with code
 
@@ -69,37 +67,37 @@ Write checks for what must never happen, and drop the rows that fail:
 - The row is longer than the limit you train with. A limit of 4,096 tokens dropped 2,051 of our 3,566 meeting rows
   before we noticed.
 
-Then read 50 random rows yourself, every time. No check finds what you did not think of.
+Then read 50 random rows yourself, every time. A check finds only the problems you thought of.
 
 ## 7. Keep the test out of the training rows
 
-Public data sets copy each other. About 8% of one of our sources was also in a benchmark that we test on. Compare every
-training row with every test row, and drop any that share a run of eight words. Split related rows together. All the
-passages from one meeting belong on one side, or the model is tested on a voice and topic it has already seen.
+Public data sets copy each other. About 8% of one of our sources was also in a benchmark we test on. So compare every training row with every test row, and drop any that share a run of eight words.
+
+Keep related rows together, too. All the passages from one meeting belong on one side of the split. Otherwise the model is tested on a voice and a topic it has already seen.
 
 `prepare.py` in the hands-on lesson does a small version. It drops the training rows whose answer is also in the test file.
 
 ## 8. Record where each row came from
 
-Put `source` and `licence` on every row from the first day. You will want to remove a source later, and you can only
-do that if each row says where it came from. Check that the licence allows training and allows what you plan to do with
-the model. `scripts/finetune/licence_filter.py` keeps only the sources that you list.
+Put `source` and `licence` on every row from the first day. One day you will want to remove a source, and you can do
+that only if each row says where it came from. Check that the licence allows training and allows what you plan to do
+with the model. `scripts/finetune/licence_filter.py` keeps only the sources that you list.
 
 ## How many rows
 
-Start with a few hundred and train. If the model learns the job but misses one kind of case, write more rows of that
-kind. More rows of what it can already do change nothing, as
-[our own runs show](/learn/read-results/#more-rows-help-until-they-do-not).
+Fewer than you think. Start with a few hundred and train. If the model learns the job but misses one kind of case, write
+more rows of that kind. More rows of what it can already do change nothing, as [our own runs
+show](/learn/read-results/#more-rows-help-until-they-do-not).
 
 For scale: the hands-on lesson uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
 does five kinds of rewriting, meeting notes and tool calls.
 
 ## Check yourself
 
-<Check q="Ten thousand rows from one teacher model, or five hundred that people wrote. Which would you train on first?">The five hundred. They are quick to read and check, and people vary. If the model then fails on something, you know what to ask the teacher for.</Check>
+<Check q="Ten thousand rows from one teacher model, or five hundred people wrote. Which would you train on first?">The five hundred. They are quick to read and check, and people vary. If the model then fails on something, you know what to ask the teacher for.</Check>
 
-<Check q="Your model never handles dates well. You have 20 rows with dates among 5,000. What do you do?">Add rows with dates, of the kind that it gets wrong. The model learns what the mix shows it, and 20 rows are easy to ignore.</Check>
+<Check q="Your model never handles dates well. You have 20 rows with dates among 5,000. What do you do?">Add rows with dates, of the kind it gets wrong. The model learns what the mix shows it, and 20 rows are easy to ignore.</Check>
 
-<Check q="You split 3,000 passages at random into training and test. They come from 40 interviews. What is wrong?">Passages from one interview are on both sides, so the test has voices and topics that the model has seen. Split by interview.</Check>
+<Check q="You split 3,000 passages at random into training and test. They come from 40 interviews. What is wrong?">Passages from one interview are on both sides, so the test has voices and topics the model has seen. Split by interview.</Check>
 
 [Training data](/models/data/) has the full record of ours. Next, [choose your settings](/learn/settings/).

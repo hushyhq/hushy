@@ -38,7 +38,7 @@ const last = Math.max(...chosen.map((r) => r?.steps ?? 0));
 		{Object.entries(MEASURES).map(([id, label]) => <label><input type="radio" name="run-measure" value={id} checked={id === start.measure} />{label}</label>)}
 	</fieldset>
 	<div class="plot" set:html={draw(chosen, start.measure, step)} />
-	<p class="ringed">The ring marks the checkpoint that the trainer kept. It has the lowest validation loss.</p>
+	<p class="ringed">The ring marks the checkpoint the trainer kept. It has the lowest validation loss.</p>
 	<label class="step">Read the curves at step <output>{step}</output><input type="range" min="10" max={last} value={step} /></label>
 	<div class="scroll" tabindex="0" role="region" aria-label="The chosen runs in numbers">
 		<table>

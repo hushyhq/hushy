@@ -4,7 +4,7 @@ import { ROWS, layOut, type Layout } from './fit-math';
 const count = (n: number) => n.toLocaleString('en-US');
 const views: { id: Layout; name: string; about: string }[] = [
 	{ id: 'pad', name: 'Pad', about: 'Four batches of four rows, in the order they came. Each row is filled up to the longest in its batch.' },
-	{ id: 'sort', name: 'Sort, then pad', about: 'The same batches of four, but rows of similar length go together.' },
+	{ id: 'sort', name: 'Sort, then pad', about: 'Still batches of four, but rows of similar length go together.' },
 	{ id: 'pack', name: 'Pack', about: 'Rows go end to end in lines of 4,096 tokens. Only the end of a line is empty.' },
 ];
 const widest = Math.max(4096, ...ROWS);

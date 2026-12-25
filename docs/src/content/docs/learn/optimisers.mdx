@@ -15,43 +15,47 @@ export const plan = Array.from({ length: 41 }, (_, i) => {
 
 <Lesson part="2, Fine-tune a model" time="10 minutes">You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
 
-The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In
-[How a model learns](/learn/how-a-model-learns/) it was one line: subtract the learning rate times the slope. That is called **gradient descent**. This lesson shows
-what goes wrong with it and what people do about it.
+The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In [How a model
+learns](/learn/how-a-model-learns/) it was one line: subtract the learning rate times the slope. That is called
+**gradient descent**, and with one weight it worked well. With millions it runs into three problems, and nearly every
+line in the training half of a config is there to fix one of them.
 
 ## Problem 1: the ground is not equally steep
 
-Picture two weights. A tiny change in the first one changes the loss a lot. The second one hardly matters unless you move
-it far. The loss is then a long, narrow valley.
+Picture two weights. A tiny change in the first one changes the loss a lot. The second one hardly matters unless you
+move it far. If you drew the loss as a landscape, it would be a long, narrow valley, with steep walls and an almost flat
+floor.
 
 One learning rate has to serve both. If it is large enough for the flat direction, it bounces off the steep walls. If it
 is small enough for the walls, it crawls along the floor.
 
 <Optimisers />
 
-Step size here is the learning rate. Raise it to 1.75 and plain steps run away, while the other two still arrive. This is what the other two do:
+Step size here is the learning rate. Raise it to 1.75, and plain steps run away while the other two still arrive. They
+each remember something:
 
 - **Momentum** remembers where it was going. Steps that keep pointing the same way add up, and steps that jump from side
   to side cancel out.
 - **Adam** also keeps a separate step size for every weight. It divides each slope by the usual size of that weight's
-  slopes. A weight with small slopes takes bigger steps than plain descent would give it, and a weight with large slopes
-  takes smaller ones.
+  slopes. So a weight on the flat floor takes bigger steps than plain descent would give it, and a weight on a steep
+  wall takes smaller ones.
 
 Nearly every language model is trained with Adam or a close relative. **AdamW** is Adam with a tidier form of *weight
 decay*, which pulls weights gently towards zero so that none grows without need. Our own runs used AdamW with the decay
 set to 0, because LoRA already limits how much can change.
 
-Adam has a price. It stores two extra numbers for each weight that it trains. For a full model that is a lot of memory,
-and it is one reason to train with [LoRA](/learn/lora/).
+All that remembering has a price. Adam stores two extra numbers for each weight it trains. For a full model that is
+a lot of memory, and it is one reason to train with [LoRA](/learn/lora/).
 
 ## Problem 2: you cannot read everything before each step
 
-The exact slope would need every row of your data. For 50,000 rows that is far too slow for one small step. So the trainer
-takes a few rows, works out the slope for those, and moves. That group is a **batch**.
+To get the exact slope, the model would have to guess every row of your data. With 50,000 rows, that is far too much
+work for one small step. So the trainer takes a few rows, works out the slope for those, and moves. That group is a
+**batch**.
 
-The slope from a batch is an estimate. Another batch would give a slightly different one, so the loss goes up and down on
-its way down. In the [hands-on lesson](/learn/first-model/) the loss on the training rows went 0.171, 0.256, 0.209, 0.196 over four reports, and nothing
-was wrong.
+The slope from a batch is an estimate, as a poll of a few people is an estimate of a country. Another batch would give a
+slightly different one, so the loss wobbles on its way down. In the [hands-on lesson](/learn/first-model/) the loss on
+the training rows went 0.171, 0.256, 0.209, 0.196 over four reports, and nothing was wrong.
 
 | | Small batch | Large batch |
 |---|---|---|
@@ -59,16 +63,16 @@ was wrong.
 | Memory | Little | A lot |
 | Steps in one pass over the data | Many | Few |
 
-A batch of 8 to 16 rows is a normal start for fine-tuning. If your memory holds only 2, use **gradient accumulation**: work
-out the slopes for 2 rows, keep them, do that 8 times, average them, and take one step. The step is the same as for a
-batch of 16. It takes longer and needs only the memory of 2.
+A batch of 8 to 16 rows is a normal start for fine-tuning. If your memory holds only 2, use **gradient accumulation**:
+work out the slopes for 2 rows, keep them, do that 8 times, average them, and only then take one step. It is the same
+step as a batch of 16 would give. It takes longer, but it needs only the memory of 2.
 
 ## Problem 3: the right step size changes during the run
 
 At the start, the model's mistakes are large and the slopes are steep. Our 4B logged a slope size of 5.6 at step 10 and
 0.9 at step 20. A full-size step on the first batch can throw away what the model already knows.
 
-At the end, the model is close to a good point. Large steps now jump around it.
+At the end it is the other way round. The model is close to a good point, and large steps would only jump around it.
 
 So the learning rate follows a plan, called a **schedule**:
 
@@ -85,8 +89,8 @@ So the learning rate follows a plan, called a **schedule**:
 
 The learning rate in a config file is the top of this curve.
 
-One more guard is common. **Gradient clipping** shrinks a slope that is larger than a limit, so that one strange batch
-cannot take one huge step.
+One more guard is common. **Gradient clipping** shrinks any slope that is larger than a limit, so that one strange batch
+cannot throw the model a long way.
 
 ## Read a config
 
@@ -103,18 +107,18 @@ patience: 3                 # stop after three checks without a better result
 seed: 7                     # fixes the order of the rows
 ```
 
-`2.0e-4` is a short way to write 0.0002: move the point four places to the left. *Patience* is how many disappointing checks the
-trainer accepts before it stops.
+`2.0e-4` is a short way to write 0.0002: move the point four places to the left. *Patience* is how many disappointing
+checks the trainer accepts before it stops.
 
-How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for two.
+How many steps is that? Work it out before you read on. 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for two.
 
 ## What this means for you
 
-- AdamW with warm-up and a decay is a common, safe choice. Check what your trainer does, because many leave warm-up off. The
-  hands-on lesson uses Adam at a constant rate, which is fine for a run that short.
+- AdamW with warm-up and a decay is a common, safe choice. Check what your trainer does, because many leave warm-up off.
+  The hands-on lesson uses Adam at a constant rate, which is fine for a run that short.
 - Spend your time on two numbers: the learning rate and how many passes you make. [Choose your
   settings](/learn/settings/) has starting values.
-- When you halve the batch to save memory, double the accumulation. Then the step stays the same.
+- When you halve the batch to save memory, double the accumulation, and the step stays the same.
 
 ## Check yourself
 
@@ -124,4 +128,4 @@ How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for tw
 
 <Check q="Your training loss was 0.21 and is now 0.24. Should you stop the run?">Not for that. Each report covers only a few rows, so it moves up and down. Look at the trend, and at the loss on the validation rows.</Check>
 
-Next, read what a run is telling you.
+Next, start a run and learn to read what it is telling you.

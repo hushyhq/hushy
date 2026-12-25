@@ -16,8 +16,8 @@ Work out on a whiteboard how fast a training job runs, how fast it could run, an
 </Lesson>
 
 NVIDIA says that an H100 can do 989 trillion operations a second. Our 4B training job got 87 trillion out of one. We
-changed the software around the same GPU, and it got 225. This lesson shows how to count those numbers, where the gain came
-from, and why nobody should expect 989.
+kept the GPU, changed the software around it, and got 225. This lesson shows how to count those numbers yourself, where
+the gain came from, and why nobody should expect 989.
 
 ## Count one multiplication
 
@@ -31,8 +31,8 @@ Take a list of 2 numbers and a table of weights with 2 rows and 3 columns:
 | **3** | | 1 | 4 | 0 | | |
 | **2** | | 5 | 2 | 6 | | **13, 16, 12** |
 
-The first result is 3 × 1 + 2 × 5 = 13. Each weight is used once. It costs one multiplication, and one addition to add the
-product to the total. So 6 weights cost 12 operations:
+The first result is 3 × 1 + 2 × 5 = 13. Follow one weight through that. It is used once, and it costs one
+multiplication, plus one addition to add the product to the total. So 6 weights cost 12 operations:
 
 > one list through a table = **2 operations for each weight**
 
@@ -40,8 +40,9 @@ A batch of tokens is a stack of such lists. A stack of m lists through a table o
 
 ## Count one training token
 
-Qwen3.5-4B has 4.21 billion text weights. The word table holds 0.64 billion of them, and a token looks up one row there and
-multiplies nothing. That leaves 3.57 billion in the layers. Training goes through them up to three times:
+Now do it for a whole model. Qwen3.5-4B has 4.21 billion text weights. The word table holds 0.64 billion of them, but a
+token only looks up one row there and multiplies nothing. That leaves 3.57 billion in the layers, and training goes
+through them up to three times:
 
 | Pass | What it finds | Operations for each token | Needed for LoRA? |
 |---|---|---:|---|
@@ -49,9 +50,9 @@ multiplies nothing. That leaves 3.57 billion in the layers. Training goes throug
 | Backward, part 1 | How the layer below should change its output | 7.1 billion | Yes |
 | Backward, part 2 | The slope for every weight | 7.1 billion | No. The weights are frozen |
 
-Full fine-tuning costs 21.4 billion operations for each token, and LoRA costs **14.3 billion**. LoRA trains 1.3% of the numbers in
-this model and still does two thirds of the work. The slopes must travel through the frozen layers to reach the LoRA tables
-below them.
+Full fine-tuning costs 21.4 billion operations for each token, and LoRA costs **14.3 billion**. That surprises people.
+LoRA trains 1.3% of the numbers in this model, and still does two thirds of the work, because the slopes must travel
+through the frozen layers to reach the LoRA tables below them.
 
 :::note[What this count leaves out]
 Our trainer logs this figure as `tflops_4n`, for 4 operations on each of N weights. [The code is
@@ -68,9 +69,9 @@ Our job ended at 15,770 tokens a second:
 >
 > 225 ÷ 989 = **23%** of the peak
 
-Be careful with the peak. [NVIDIA's page](https://www.nvidia.com/en-us/data-center/h100/) prints 1,979 for 16-bit numbers. The
-small print says "with sparsity", which means that half of the weights are zero in a fixed pattern. Ours are not, so we use
-half of it, 989.
+Be careful which peak you divide by. [NVIDIA's page](https://www.nvidia.com/en-us/data-center/h100/) prints 1,979 for
+16-bit numbers. The small print says "with sparsity", which means that half of the weights are zero in a fixed pattern.
+Ours are not, so we use half of that number, 989.
 
 The GPU, with its CPU and memory, cost us $4.58 an hour in October 2026. That is $0.21 for a million tokens at the first
 speed and $0.081 at the last. A pass over 19 million tokens went from $3.99 to $1.53.
@@ -90,28 +91,31 @@ We changed one or two settings at a time and ran 30 steps after each change.
 The gains come in three kinds:
 
 - **Less wasted work, 76 teraflops.** Padding and recomputed results are arithmetic that teaches the model nothing. With
-  checkpointing on, the GPU did about 188 trillion operations a second, and 125 of those were useful. With it off, the GPU did fewer, 162,
-  and training was 29% faster.
-- **Fewer trips to memory, 57 teraflops.** Fused kernels, no dropout and no conversions left the multiplications alone. They
-  removed the small operations between them.
+  checkpointing on, the GPU did about 188 trillion operations a second, and only 125 of those were useful. With it off,
+  the GPU did less in total, 162, and training was 29% faster.
+- **Fewer trips to memory, 57 teraflops.** Fused kernels, no dropout and no conversions left the multiplications alone.
+  They removed the small operations between them.
 - **Larger pieces, 6 teraflops.** Wider packs came last, because the other changes freed the memory for them.
 
-**Learn from our mistake.** For the second change we first wrote down 8,010 tokens a second, less than before it. A profiler had
-been running in some of the measured steps, and it slowed them down. The clean steps ran at 11,356. The wrong number
-made this change look useless, and it made the next one, fused kernels, look like a gain of 57%. It was 11%. Keep the profiler out of the steps that you time.
+**Learn from our mistake.** For the second change we first wrote down 8,010 tokens a second, less than before it. A
+profiler had been running in some of the measured steps and had slowed them down. The clean steps ran at 11,356. One
+wrong number misled us twice: it made this change look useless, and it made the next one, fused kernels, look like a
+gain of 57% when it was 11%. Keep the profiler out of the steps that you time.
 
-One more caution. The same settings ran at 13,409 tokens a second in one container and about 12,800 in another. So a gap under
-5% from one run proves nothing. The last two gains, of 3% each, are of that size.
+One more caution. The same settings ran at 13,409 tokens a second in one container and about 12,800 in another. So a gap
+under 5% from one run proves nothing, and our last two gains, of 3% each, are of that size.
 
 ## Waiting for arithmetic, or for memory
 
-Why would removing a copy help a machine built to multiply? A GPU has two speeds. An H100 does 989 trillion operations a second, and
-it moves 3.35 trillion bytes a second between its memory and its workers. Divide them:
+Why would removing a copy help a machine that is built to multiply? Because a GPU has two speeds, and a job can hit
+either limit. An H100 does 989 trillion operations a second, and it moves 3.35 trillion bytes a second between its
+memory and its workers. Divide them:
 
 > 989 ÷ 3.35 = **295 operations for each byte**
 
-A kernel that does less than that for each byte finishes its arithmetic and waits for more numbers. It is **memory-bound**. A kernel
-that does more is **compute-bound**. Take three from our job, with a pack of 8,192 tokens and 2 bytes for each number:
+If a kernel does less than that for each byte, it finishes its arithmetic and waits for more numbers. It is
+**memory-bound**. If it does more, the arithmetic is what takes the time, and it is **compute-bound**. Take three from
+our job, with a pack of 8,192 tokens and 2 bytes for each number:
 
 | Kernel | Operations for each byte | The most it can reach |
 |---|---:|---:|
@@ -125,7 +129,7 @@ Large tables win because their arithmetic grows faster than their size. Drawn as
   <Roofline />
 </Figure>
 
-You can draw it from memory. A slope, a flat roof, and a corner at peak ÷ bandwidth.
+It is easy to draw from memory: a slope, a flat roof, and a corner at peak ÷ bandwidth.
 
 ## Why it stops near 22%
 
@@ -138,26 +142,27 @@ We profiled two steps of the settings just before the wider packs, which ran at 
 | How fast was it then, against the peak? 582 ÷ 989 | 0.59 |
 | **0.86 × 0.44 × 0.59** | **0.22** |
 
-The tokens-a-second method gives 219 teraflops for the same settings, which is also 22%. Two different ways of measuring agree.
+The tokens-a-second method gives 219 teraflops for the same settings, which is also 22%. When two different ways of
+measuring agree, you can start to trust the number.
 
 <Figure title="One step, in seconds" caption="Shares from a profile of two steps, applied to the usual step time. Turning off the conversions and adding LoRA's correction in one operation made the step shorter. The time spent multiplying hardly changed.">
   <StepBudget />
 </Figure>
 
-The blue part is what the spec sheet sells, and it is the smaller part. If multiplication took no time at all, the step would
-still take 0.66 seconds. That is 1.6 times faster and no more. This rule is **Amdahl's law**: a speed-up is limited by the
-part you did not speed up. If we halved the orange part, the job would reach about 29%.
+The blue part is what the spec sheet sells, and it is the smaller part. Imagine a GPU that multiplied in no time at all.
+The step would still take 0.66 seconds, which is 1.6 times faster and no more. This rule is **Amdahl's law**: a speed-up
+is limited by the part you didn't speed up. If we halved the orange part, the job would reach about 29%.
 
 ## Why 100% is not the goal
 
-A full teraflop count is easy to get. Turn checkpointing back on, and the GPU does more arithmetic for the same lesson. Our
-goal is trained tokens for each dollar.
+A higher teraflop count is easy to get. Turn checkpointing back on, and the GPU does more arithmetic to teach the model
+the same thing. What we want is trained tokens for each dollar.
 
-The usual "GPU utilisation" reading is worse still. It read 100% in the run above, at 22% of the peak. It says that some kernel was
-running, and a kernel that copies numbers counts.
+The usual "GPU utilisation" reading is worse still. It read 100% in the run above, at 22% of the peak. All it says is
+that some kernel was running, and a kernel that copies numbers counts.
 
-A cheaper GPU can lose too. The L40S reached 18% of its own peak, close to the H100's 19% at nearly the same settings. Each token
-still cost 66% more there.
+A cheaper GPU can cost you more. The L40S reached 18% of its own peak, close to the H100's 19% at nearly the same
+settings, and each token still cost 66% more there.
 
 ## What this means for you
 
@@ -178,7 +183,7 @@ from our logs beside it. [How we made training faster](/train/speed/) tells the 
 1.37 × 4 = 5.48 billion operations a token. × 20,000 = 110 teraflops. ÷ 989 = 11%. Look for waste first.
 </Check>
 <Check q="You freeze the base model and train only LoRA tables with 1.3% of the numbers. Why is each token not 99% cheaper?">
-The guess still needs every layer, and the slopes still pass back through every layer. Freezing removes one of three passes, the one that finds a slope for each frozen weight. A third is the most that you save.
+The guess still needs every layer, and the slopes still pass back through every layer. Freezing removes one of three passes, the one that finds a slope for each frozen weight. A third is the most you can save.
 </Check>
 <Check q="Your GPU shows 100% utilisation and you measure 9% of the peak. Can both be right?">
 Yes. The first says that a kernel was always running. The second says how much useful multiplication came out. The kernels may be copying, or multiplying padding.

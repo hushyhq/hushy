@@ -6,36 +6,37 @@ description: Pre-training, instruction training, fine-tuning, distillation and r
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 
-<Lesson part="1, What training is" time="8 minutes">You will be able to name the stages that a model goes through, and to decide if your problem needs training at all.</Lesson>
+<Lesson part="1, What training is" time="8 minutes">You will be able to name the stages a model goes through, and to decide if your problem needs training at all.</Lesson>
 
-A model you download has already been trained, more than once. Each stage starts from the weights of the stage before.
+A model you download has already been trained, usually more than once. Each stage starts from the weights the stage
+before it left behind.
 
 ## Stage 1: pre-training. Learn language
 
-Someone fills the formula with random numbers and has it guess the next token of an enormous amount of text. You did this
-with a tiny model in [How a model learns](/learn/how-a-model-learns/), and it learned to spell.
+Someone fills the formula with random numbers, and has it guess the next token of an enormous amount of text. It is what
+you did with a tiny model in [How a model learns](/learn/how-a-model-learns/), and that one learned to spell.
 
 The scale is hard to picture. The team behind Qwen3 reports [36 trillion tokens](https://arxiv.org/abs/2505.09388) of
-pre-training text for the family that our first model belongs to. The hands-on lesson in part 2 learns from
-about 25,000 tokens of answers. That is about a billion times less.
+pre-training text for the family our first model belongs to. The hands-on lesson in part 2 learns from about 25,000
+tokens of answers, which is about a billion times less.
 
-This is why you will not pre-train a language model, and why you do not need to. The result is free to download.
+So you will not pre-train a language model. You don't need to, either, because the result is free to download.
 
-What comes out is a **base model**. It continues text. Ask it a question, and it may go on with three more questions,
-because lists of questions are common in its reading.
+What comes out is a **base model**, and all it does is continue text. Ask it a question, and it may go on with three
+more questions, because lists of questions are common in what it has read.
 
 ## Stage 2: instruction training. Learn to answer
 
-Next, the model sees many examples of a request and a good answer. Afterwards it answers in place of continuing. Such a
-model is often marked *Instruct* or *Chat*.
+Next, the model sees many examples of a request followed by a good answer. After that, the likely way to continue a
+question is to answer it. Such a model is often marked *Instruct* or *Chat*.
 
-Nearly always, this is followed by a stage that uses preferences. People or programs say which of two answers is better,
-and training moves the model towards the better kind.
+Nearly always, a stage that uses preferences follows. People or programs say which of two answers is better, and
+training moves the model towards the better kind.
 
 ## Stage 3: fine-tuning. Learn your job
 
-This is where you come in. You take a finished model and show it a few hundred to a few thousand examples of **one job**.
-The weights move a little, and it becomes much better at that job.
+This is where you come in. You take a finished model and show it a few hundred to a few thousand examples of **one
+job**. The weights move only a little, and the model becomes much better at that job.
 
 It is the same loop as before: guess, measure, find the direction, move. Only three things differ:
 
@@ -47,11 +48,11 @@ It is the same loop as before: guess, measure, find the direction, move. Only th
 
 ## The other names you will hear
 
-- **LoRA** is a way to do fine-tuning. It trains a small add-on and leaves the original weights alone.
-  [It has its own lesson](/learn/lora/).
-- **Distillation** is where the examples come from. A large model writes the answers, and a small one learns from them.
-- **Reinforcement learning** has no right answer to copy. The model tries, a program scores the tries, and training makes
-  the good ones more likely.
+- **LoRA** is a way to do fine-tuning. It trains a small add-on and leaves the original weights alone. [It has its own
+  lesson](/learn/lora/).
+- **Distillation** says where the examples come from. A large model writes the answers, and a small one learns from them.
+- **Reinforcement learning** has no right answer to copy. The model tries, a program scores the tries, and training
+  makes the good ones more likely.
 - **Quantisation** is not training. It stores the finished weights with fewer digits, so that the file is smaller.
 
 [Beyond examples](/learn/beyond-examples/) covers distillation and reinforcement learning after you have trained your
@@ -59,12 +60,13 @@ first model.
 
 ## Do you need training?
 
-Often you do not. Try these in order, and stop when one is good enough:
+Often you don't. Each of these is more work than the one before, so try them in order and stop when one is good enough:
 
-1. **Write a better prompt.** The *prompt* is the text that you send to the model: the instruction and the input. Say what a good answer is, in the way you would tell a new colleague. This takes minutes.
+1. **Write a better prompt.** The *prompt* is the text you send to the model: the instruction and the input. Say what a
+   good answer is, the way you would tell a new colleague. This takes minutes.
 2. **Show examples in the prompt.** Three to five pairs of input and answer fix most problems of format.
-3. **Give it the facts.** If the model has to know your price list, put the right part of the price list in the prompt. A
-   program can look it up for each question. This is called *retrieval*, or RAG.
+3. **Give it the facts.** If the model has to know your price list, put the right part of the price list in the prompt.
+   A program can look it up for each question. This is called *retrieval*, or RAG.
 4. **Use a larger model.**
 5. **Fine-tune.**
 
@@ -76,13 +78,11 @@ Go to step 5 when one of these is true:
 - You need the same behaviour every time, and the prompt gives it nine times out of ten.
 
 Do not fine-tune to add facts. Training on a document makes the model more likely to say things that *sound* like the
-document. It does not make it a reliable copy.
+document, which is not the same as a reliable copy of it. A wrong price in the right style is worse than no price.
 
 ### Why we did it
 
-Hushy rewrites speech on a Mac, without sending it anywhere, in under a second. That ruled out a large model. We wrote
-instructions for an open 2B model, and it passed 60 of our 68 test cases when Apple's built-in model passed 64. The gap was
-small, the job was easy to show, and the model had to be small. So we fine-tuned.
+Hushy rewrites speech on a Mac, without sending it anywhere, in under a second. That ruled out a large model. So we wrote careful instructions for an open 2B model. It passed 60 of our 68 test cases, and Apple's built-in model passed 64. The gap was small, the job was easy to show, and the model could not get any larger. That is exactly when training pays, and we fine-tuned.
 
 ## Check yourself
 
@@ -90,6 +90,6 @@ small, the job was easy to show, and the model had to be small. So we fine-tuned
 
 <Check q="Your prompt has 40 examples in it. It works well, and each request is slow. What could you try?">Fine-tune on those examples and more like them. The behaviour moves from the prompt into the weights, and the prompt can be short.</Check>
 
-<Check q="Why does fine-tuning work with 2,000 examples when pre-training needs trillions of tokens?">The model already knows language. Fine-tuning does not teach it English. It teaches it which of the things that it can already do you want here.</Check>
+<Check q="Why does fine-tuning work with 2,000 examples when pre-training needs trillions of tokens?">The model already knows language, so fine-tuning doesn't have to teach it English. Of all the things it can already do, it only has to learn which one you want here.</Check>
 
-That is the theory you need to begin. Next, you train a real model.
+That is all the theory you need to begin. Next, you train a real model.

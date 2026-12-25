@@ -13,71 +13,73 @@ import SpeedLimit from '../../../components/learn/SpeedLimit.astro';
 Work out how fast a model can answer on your machine, find which half of the wait to fix, and measure the result fairly.
 </Lesson>
 
-Qwen3.5-2B took 1,848 ms to clean up a 15-word sentence on an M4 Pro Mac. After one change it took 214 ms. The model
-was the same, and so was the machine. We had stopped it from reading the same instructions again.
+Qwen3.5-2B took 1,848 ms to clean up a 15-word sentence on an M4 Pro Mac. After one change it took 214 ms, with the same
+model on the same machine. All we did was stop it from reading the same instructions again.
 
 ## An answer has two phases
 
-1. **Reading.** The model takes in the whole prompt: your instructions, any examples and the input. It has all the tokens
-   already, so it works on many at once. This phase is also called **prefill**.
+1. **Reading.** The model takes in the whole prompt: your instructions, any examples and the input. All of those tokens
+   exist already, so it can work on many at once. This phase is also called **prefill**.
 2. **Writing.** The model produces the answer one token at a time. It cannot start the fifth token before it has the
    fourth. This phase is also called **decoding** or **generation**.
 
-Our prompt had about 2,000 tokens of instructions. Skipping them saved 1,848 - 214 = 1,634 ms, so reading cost about 0.8 ms a
-token. Writing cost that model about 8 ms a token. A written token was ten times as expensive as one that was read. But the
-prompt had a hundred times more of them.
+Our prompt had about 2,000 tokens of instructions. Skipping them saved 1,848 - 214 = 1,634 ms, so reading cost about 0.8
+ms a token. Writing cost that model about 8 ms a token. So a written token was ten times as expensive as a token that
+was read, but there were a hundred times more tokens to read. That is why the prompt was the place to look.
 
 ## Read the fixed part once
 
-While a model reads, it stores some numbers for each token, and later tokens look back at them. Think of them as its notes.
-Their name is the **KV cache**, for the key and the value that attention stores for each token. The notes for a token depend only on the tokens before it. So if every request starts with the same text, the notes for that
-text are the same each time. You can compute them once and keep them. This is **prompt caching**.
+While a model reads, it stores some numbers for each token, and later tokens look back at them. Think of them as its notes. Their name is the **KV cache**, for the key and the value that attention stores for each token.
+
+The notes for a token depend only on that token and the ones before it. So if every request starts with the same text, the notes for that text are the same each time. You can compute them once and keep them. This is **prompt caching**.
 
 <Figure title="Where 1,848 ms went" caption="Qwen3.5-2B on an M4 Pro, with a 15-word sentence. Each time is the median of our test calls.">
   <ReadThenWrite />
 </Figure>
 
-It works only up to the first token that differs. Put the fixed instructions first and the changing input last. A date or a
-name at the top of the prompt makes everything after it new.
+It works only up to the first token that differs, because every note after that token depends on it. So put the fixed
+instructions first and the changing input last. A date or a name at the top of the prompt makes everything after it new.
 
 ## Writing waits for memory
 
 To write one token, the model uses every weight. The chip has to fetch the whole file from memory, do a little
-arithmetic on it, and fetch it all again for the next token. The fetching is the slow part. **Memory bandwidth** is how
-many bytes it can fetch in a second.
+arithmetic on it, and then fetch it all again for the next token. The fetching is the slow part, and **memory
+bandwidth** is how many bytes the chip can fetch in a second.
 
-That gives you a limit that no software can beat. Our 4B at 6 bits is 3.42 GB, and an [M4 Pro reads 273 GB a
+That gives you a limit that no software can beat, and one you can work out with a single division. Our 4B at 6 bits is
+3.42 GB, and an [M4 Pro reads 273 GB a
 second](https://www.apple.com/newsroom/2024/10/apple-introduces-m4-pro-and-m4-max/):
 
 > 3.42 ÷ 273 = 0.0125 seconds, or 12.5 ms a token. That is at most 80 tokens a second.
 
-In the app we measured 17 to 18 ms. A base M4 reads 120 GB a second, so the same file needs at least 28.5 ms there. An answer of
-20 tokens takes 0.57 seconds on that Mac before you count anything else. That is a calculation. We have not measured it.
+In the app we measured 17 to 18 ms. A base M4 reads 120 GB a second, so the same file needs at least 28.5 ms there, and
+an answer of 20 tokens takes 0.57 seconds before you count anything else. We calculated that for the base M4 and have
+not measured it.
 
 <Figure tryIt title="The fastest your model can write" caption="Best possible is file size divided by memory speed. We measured the three files with mlx_lm on one M4 Pro, on the same day.">
   <SpeedLimit />
 </Figure>
 
-Those three files reached 66% to 75% of the limit. If yours is far below that, look at your software. If it is close,
-only the changes below can help.
+Those three files reached 66% to 75% of the limit. If yours is far below that, look for the fault in your software. If
+it is close, your software is fine, and only the changes below can help.
 
 ## Four ways to write faster
 
-**Fewer bits.** This is [quantisation](/learn/memory/) again. The 4B took 16.8 ms a token at 6 bits and 12.3 at 4. We kept 6,
-because at 4 bits it lost spoken corrections.
+**Fewer bits.** This is [quantisation](/learn/memory/) again. A smaller file is fetched sooner. The 4B took 16.8 ms a
+token at 6 bits and 12.3 at 4. We kept 6, because at 4 bits it lost spoken corrections.
 
 **A smaller model.** The 2B at 4 bits took 5.9 ms. Fine-tuning is what makes a small model good enough for one job.
 
-**A shorter answer.** Half the tokens is half the writing time. Train the model to give the answer without an
+**A shorter answer.** Half the tokens take half the time to write. Train the model to give the answer without an
 introduction, and keep the names in any structured output short.
 
-**Guess ahead.** This one needs its own section.
+**Guess ahead.** This one sounds like cheating, so it gets its own section.
 
 ## Speculative decoding
 
-Checking several tokens is cheaper than writing them one by one, because the model can read them together. So let
-something cheap guess the next few tokens. The model reads the guesses in one pass, keeps them up to the first wrong one,
-and adds the correct token itself. This is **speculative decoding**.
+You know that reading a token is much cheaper than writing one, because the model can read many together. So turn some
+of the writing into reading. Let something cheap guess the next few tokens. The model reads the guesses in one pass,
+keeps them up to the first wrong one, and adds the correct token itself. This is **speculative decoding**.
 
 The guesses can come from a small second model, called a **draft model**. They can also come from the prompt, when the
 answer copies a lot of it.
@@ -90,23 +92,24 @@ guesses, and that pass gives you:
 | All 3 | 4 | 18.3 ms | 46.4 ms |
 | None | 1 | 18.3 ms | 11.6 ms |
 
-Everything depends on how often the guesses are right. We tried it twice.
+A good guess saves a lot and a bad one costs you, so everything depends on how often the guesses are right. We tried it
+twice.
 
 - **The 2B, which mostly copied its input.** We guessed from the prompt. It was 1.7 to 1.9 times faster at the median, on 60
   synthetic calls.
 - **The 4B, which rewrites what people say.** On 300 real spoken sentences, only 30% of the guesses were right. The median went
   from 547 ms to 584 ms. We left it off.
 
-In theory the answer does not change, because the model checks every guess. In practice, 3 of the 60 answers and 2 of the 300
-did. A pass of four tokens rounds its arithmetic differently from a pass of one, and when two tokens are nearly tied, the
-other one can win. We also did the sum for a 2B draft model beside the 4B. It came to 23 ms a token against 17 to 18, so we
-did not build it. [The paper](https://arxiv.org/abs/2211.17192) has the method.
+In theory the answer doesn't change, because the model checks every guess. In practice, 3 of the 60 answers and 2 of the 300 did. A pass of four tokens rounds its arithmetic differently from a pass of one, and when two tokens are nearly tied, the other one can win.
+
+We also did the sum for a 2B draft model beside the 4B. It came to 23 ms a token against 17 to 18, so we didn't build it. [The paper](https://arxiv.org/abs/2211.17192) has the method.
 
 ## Batching serves more people
 
-If ten people ask at once, a server can write one token for each of them in the same pass. The weights are fetched once and
-used ten times. The total rises a lot, and each person's answer gets no faster. This is **batching**. It matters for a server.
-An app that serves one person cannot use it.
+If fetching the weights is the slow part, fetch them once and use them more. When ten people ask at the same time, a
+server can write one token for each of them in the same pass. This is **batching**. The server writes far more in total,
+though no single person gets an answer sooner. That is a great help to a server, and none to an app that serves one
+person.
 
 ## Measure both phases, and the slow cases
 
@@ -115,16 +118,17 @@ Record two numbers for each call:
 - **Time to first token**: how long until the answer starts. It is mostly reading.
 - **Tokens per second** after that: how fast it writes.
 
-Then make at least 20 calls and sort the times. The **median** is the middle one. The **95th percentile**, or p95, is the time
-that 95 of 100 calls stay under. It shows the slow calls that a median hides.
+Then make at least 20 calls and sort the times. The **median** is the middle one. The **95th percentile**, or p95, is
+the time that 95 of 100 calls stay under. People remember the slow calls, and the p95 shows them where a median hides
+them.
 
-The two can disagree. In one small test of 20 cases, guessing ahead took our median from about 300 ms to 178. The p95 went
-from about 794 ms to 1,308. Those runs included loading the model, and 20 cases is too few to trust a p95. But if we had
-looked at the median alone, we would not have known to look again.
+The two can disagree. In one small test of 20 cases, guessing ahead cut our median from about 300 ms to 178, while the
+p95 went up from about 794 ms to 1,308. Those runs included loading the model, and 20 cases is too few to trust a p95.
+But if we had looked at the median alone, we would not have known to look again.
 
 ## What this means for you
 
-1. Measure both phases on the machine that people will use.
+1. Measure both phases on the machine people will use.
 2. If the first token is slow, cache the fixed part of the prompt, then shorten the prompt.
 3. If the writing is slow, compare it with the limit in the tool above. Then try fewer bits, a shorter answer and a smaller
    model, and score each one.
@@ -139,7 +143,7 @@ Caching. Nearly all the work is reading the same 3,000 tokens. Fewer bits mostly
 No. Each token needs 6 ÷ 100 = 0.06 seconds, so 17 tokens a second is the most it can reach. You need a file of 3.3 GB or less, or faster memory.
 </Check>
 <Check q="You put the current time on the first line of the prompt, and answers became slow. Why?">
-The stored notes can be reused only up to the first token that differs. The time changes with every request, so the model reads everything after it again. Move the time to the end.
+The stored notes can be reused only up to the first token that differs. The time changes with every request, so the model has to read everything after it again. Move the time to the end.
 </Check>
 <Check q="Someone reports that a model is twice as fast. What do you ask?">
 Which phase, on which machine, with what prompt and answer length, at the median or p95, and whether the answers are still as good.

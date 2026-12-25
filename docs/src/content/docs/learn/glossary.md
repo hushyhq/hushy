@@ -12,10 +12,10 @@ description: The training words used on this site, each in one or two sentences.
 | Attention | The part of a model that lets each token take in information from earlier tokens. |
 | Backpropagation | The method that finds the slope for every weight in one sweep backwards through the model. |
 | Base model | The model you start from. Ours are Qwen3.5-2B and Qwen3.5-4B. |
-| Batch | The rows the model reads in one step. |
+| Batch | The rows that the model reads together before a step. |
 | bf16 | A 16-bit number format. It is the usual precision for training on recent GPUs. |
 | Bit, byte | A bit is one 0 or 1. Eight bits make a byte. |
-| Cache (KV cache) | The stored result of reading a prompt, so that the model does not read it again for each new token. |
+| Cache (KV cache) | The stored result of reading a prompt, so that the model doesn't read it again for each new token. |
 | Chat template | The exact text, with special tokens, that joins the instruction, the input and the answer for one model family. |
 | Checkpoint | A copy of the training state saved during a run, so that you can stop, resume or go back. |
 | Context | The text that a model can see at once, up to a maximum number of tokens. |
@@ -39,7 +39,7 @@ description: The training words used on this site, each in one or two sentences.
 | Learning rate | How far each step moves the weights. |
 | LoRA | Training small added matrices while the original weights stay frozen. |
 | Loss | How surprised the model was by the correct answer. Lower is better. |
-| Mask | To leave part of a row out of the loss. Prompts are usually masked. |
+| Mask | To leave part of a row out of the loss, so that the model reads it and doesn't learn to write it. Prompts are usually masked. |
 | Median, p95 | The middle of a sorted list of times, and the time that 95 of 100 stay under. |
 | Memory bandwidth | How many bytes a chip can read from its memory in a second. |
 | Merge | To add an adapter into the base weights, which gives one ordinary model. |
@@ -57,7 +57,7 @@ description: The training words used on this site, each in one or two sentences.
 | Rank | The width of the LoRA matrices. |
 | Reward | The score that reinforcement learning tries to raise. |
 | Schedule | The plan for the learning rate during a run, such as warm-up and then a slow fall. |
-| Seed | The number that fixes the random choices in a run, such as row order. |
+| Seed | The number that fixes the random choices in a run, such as row order. Another seed gives another score. |
 | SFT | Supervised fine-tuning: training on pairs of input and wanted answer. |
 | Softmax | The step that turns scores into likelihoods that add up to 100%. |
 | Speculative decoding | A small model guesses several tokens ahead and the large one checks them in one go. |

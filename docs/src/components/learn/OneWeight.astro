@@ -8,7 +8,7 @@ const loss = (w: number) => (10 * w - 6.2) ** 2;
 const curve = Array.from({ length: 103 }, (_, i) => lo + i * 0.02).map((w, i) => `${i ? 'L' : 'M'}${x(w).toFixed(1)} ${y(loss(w)).toFixed(1)}`).join('');
 ---
 
-<Figure title="Roll the weight downhill" tryIt caption="The curve shows how wrong every possible weight would be. Training cannot see the curve. It feels only the slope under the dot. Try a rate of 0.005, then 0.010, then 0.012.">
+<Figure title="Roll the weight downhill" tryIt caption="The curve shows how wrong every possible weight would be. You can see it, and training cannot. All it knows is the slope under the dot. Try a rate of 0.005, then 0.010, then 0.012.">
 	<div class="one-weight">
 		<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="A bowl-shaped curve. The lowest point is at a weight of 0.62. A dot marks the current weight.">
 			<path d={curve} class="curve" />

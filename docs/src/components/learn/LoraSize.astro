@@ -4,7 +4,7 @@ import Figure from './Figure.astro';
 const total = 596_049_920, perRank = 22_528 * 28;
 ---
 
-<Figure title="How much of the model does LoRA train?" tryIt caption="The drawing is to scale for one weight matrix of Qwen3-0.6B, 2,048 by 1,024. The big square stays frozen. LoRA trains the two thin strips. At rank 16 the total matches what the trainer prints in the hands-on lesson: 10.093 million.">
+<Figure title="How much of the model does LoRA train?" tryIt caption="The drawing is to scale for one weight matrix of Qwen3-0.6B, 2,048 by 1,024. The large block stays frozen, and LoRA trains only the two thin strips. At rank 16 the total matches what the trainer prints in the hands-on lesson: 10.093 million.">
 	<div class="lora-size" data-total={total} data-per={perRank}>
 		<svg viewBox="0 0 640 230" role="img" aria-label="A large frozen matrix beside two thin strips whose width is the rank.">
 			<rect x="60" y="20" width="90" height="180" class="frozen" /><text x="105" y="218" text-anchor="middle">1,024 wide</text><text x="52" y="114" text-anchor="end">2,048</text>

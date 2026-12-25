@@ -8,14 +8,14 @@ import Check from "../../../components/learn/Check.astro";
 
 <Lesson part="2, Fine-tune a model" time="8 minutes">You will be able to build a small test for your own job, choose a score, and say how large a gain has to be before you believe it.</Lesson>
 
-Make the test before the training data. Without one, you cannot tell a better model from a lucky one, and you cannot
-tell whether you needed to train at all.
+It is tempting to start with the training data. Make the test first. Without one, you cannot tell a better model from a
+lucky one, and you may never find out that you had no need to train at all.
 
 ## 1. Collect real inputs
 
-Take 100 to 300 inputs of the kind the model will really see. Write the answer you want for each one yourself, or
-check it by hand. Include the cases that must stay unchanged, because a model that rewrites everything looks busy and
-does damage.
+Take 100 to 300 inputs of the kind the model will really see. Write the answer you want for each one yourself, or check
+it by hand. Include some that should come back unchanged, because a model that rewrites everything looks busy and does
+damage.
 
 Put these rows in their own file. Never train on them.
 
@@ -30,20 +30,22 @@ Start with the plainest score that fits the job:
 | Free rewriting | Checks first, then a person or a large model compares two answers without knowing which is which |
 | Structured output | Does it parse, and is each field right |
 
-The hands-on lesson uses exact match. Exact match is harsh: a good answer in other words counts as wrong. It is also
-cheap, and it gives the same result every time, so it is good for comparing two models.
+The hands-on lesson uses exact match, and exact match is harsh: a good answer in other words counts as wrong. But it is
+cheap, and it gives the same result every time. When you only want to know which of two models is better, that is worth
+more than being kind.
 
 ## 3. Score three things before you train
 
-1. **Doing nothing.** Return the input as the answer. On the hands-on lesson's data that scores 1 of 3,630,
-   because almost every question has something to fix. Where most inputs are already right, it can score very high.
+1. **Doing nothing.** Return the input as the answer. On the hands-on lesson's data that scores 1 of 3,630, because
+   almost every question has something to fix. Where most inputs are already right, doing nothing can score very high,
+   and you need to know that before you are proud of your model.
 2. **The base model with your best prompt.** If it is already good enough, stop here.
 3. **A larger model with the same prompt.** It shows what is possible, and it can write training rows for you later.
 
 ## 4. Decide how large a difference counts
 
-Two runs of one recipe give two different scores. The order of the rows is random, and that alone moved our 300-case test by up to 18 points.
-Before you believe a gain:
+Train one recipe twice and you get two different scores. The order of the rows is random, and that alone moved our
+300-case test by up to 18 points. So before you believe a gain:
 
 - Train the winning recipe again with another **seed**, the number that fixes the random order.
 - Compare the two models on the same rows. Count the rows where only A is right and the rows where only B is right. If
@@ -54,13 +56,15 @@ Before you believe a gain:
 
 ## 5. Keep one set for the end
 
-Every time you pick a setting because of a score, a little of that test leaks into your choices. Keep a second set that
-you score once, when you think you have finished. We call ours sealed. Nobody reads its rows, and a script refuses to
-train on them.
+Suppose you try twenty settings and keep the one that scores best. Some of that score is skill, and some of it is that
+you picked the winner on this very test. Every choice you make from a score spoils the test a little. So keep a second
+set, and score it once, when you think you have finished. We call ours sealed. Nobody reads its rows, and a script
+refuses to train on them.
 
 ## Use a model judge with care
 
-A language model can compare rewrites at a scale people cannot. It also has habits. Three rules from our own runs:
+A language model can compare thousands of rewrites, which no person has the patience for. But it has tastes of its own.
+Three rules from our own runs:
 
 - **Test the judge first.** Label 100 or more answers yourself, and check how often the judge agrees.
 - **Show pairs in random order, without names.** Ask which is better, whether each keeps the meaning, and why.
@@ -69,8 +73,9 @@ A language model can compare rewrites at a scale people cannot. It also has habi
 
 ## Test what people will use
 
-Score the converted, quantised file, run through the real app with its prompt and checks. On 23 October 2026 one of our
-app checks refused correct answers, and the score fell from 234 to 211 of 300. The model had not changed.
+Nobody uses your checkpoint. They use the converted, quantised file, inside the real app, with its prompt and its
+checks. So score that. On 23 October 2026 one of our app checks refused correct answers, and the score fell from 234 to
+211 of 300. The model had not changed.
 
 ## Check yourself
 

@@ -9,7 +9,8 @@ import Figure from "../../../components/learn/Figure.astro";
 
 <Lesson part="2, Fine-tune a model" time="9 minutes">You will be able to say what a training row looks like to the model, which part of it is learned, and what can go wrong with the rest.</Lesson>
 
-You have trained a model, or you are about to. This lesson looks at what happened to one row on the way.
+You have trained a model, or you are about to. Three minutes went by and a score went up, but what happened in between?
+This lesson follows a single row through the training to find out.
 
 ## A row is a chat
 
@@ -27,8 +28,8 @@ Our training file has 2,000 lines, and each one is a short conversation:
 - **user** is the input.
 - **assistant** is the answer that you want.
 
-A model does not know about JSON or roles. It reads one line of text. So a **chat template** joins the three with special
-tokens that mark who speaks. Each model family has its own:
+A model doesn't know about JSON or roles. It reads one long run of text. So a **chat template** joins the three
+messages, with special tokens that mark who speaks. Each model family has its own:
 
 ```text
 <|im_start|>system
@@ -42,14 +43,14 @@ How is income inequality [...] by workers?<|im_end|>
 
 ```
 
-The empty `think` part tells this model to answer at once and not to reason first. The text ends where the model has to start
-writing. When you use the model later, the text must be put together in exactly
-the same way. A model that seems broken after training has very often been given another template or another instruction.
+The empty `think` part tells this model to answer at once and not to reason first. And the text stops exactly where the model has to start writing.
+
+When you use the model later, the text must be put together in the same way, down to the last blank line. If a model seems broken after training, look here first. Very often, it has been given another template or another instruction.
 
 ## Only the answer is learned
 
-The model could learn to guess every token of that text. But there is no use in learning to write the instruction, or to
-write what users say. So the loss counts only the answer:
+The model could learn to guess every token of that text. But you never want it to write the instruction, or to write
+what users say, so there is no use in practising those. The loss counts only the answer:
 
 <Figure title="What the trainer looks at in one row" caption="This is called masking the prompt. The model reads all three parts. Only its guesses on the answer make a loss, so only the answer moves the weights.">
 	<div class="mask">
@@ -66,42 +67,45 @@ write what users say. So the loss counts only the answer:
 .mask.lab span { padding: 0.35rem 0.2rem 0; font-size: 0.85em; }
 `}</style>
 
-In the config of the hands-on lesson, this is the line `mask_prompt: true`. Without it, the model would spend its
-training on text that you never want it to write. Before any training, its loss on this whole text is about 5.5. On the answer
-alone it is 0.5, and that is the part you care about.
+In the config of the hands-on lesson, this is the line `mask_prompt: true`. It makes a large difference. Before any
+training, the loss on this whole text is about 5.5, and on the answer alone it is 0.5. Without the mask, most of the
+training would go into the other parts, which you don't care about.
 
 ## Where the learning happens in this row
 
 Put your finger on each word of the answer and ask how hard it is to guess.
 
 *How is income inequality generally viewed by* is easy. Those words are in the input, in that order. The model gets them
-right before any training, so their loss is almost zero, and they move almost nothing.
+right before any training, so their loss is almost zero, and they move the weights hardly at all.
 
-Then comes the next word. The input offers two: *organizations* and *workers*. Before training, the model gives
-each of them 40%. It cannot decide. So the loss on this one word is large, and it moves the weights.
+Then comes the next word, and the input offers two: *organizations* and *workers*. Before training, the model gives each
+of them 40%. It cannot decide. So the loss on this one word is large, and this is the word that moves the weights.
 
-So nearly everything this row teaches is in one place. That has a practical meaning. If most of your rows have no such
-place, because the answer is a copy of the input, they teach the model to copy. Our first model was trained like that, and
-[it is the mistake we would most like you to skip](/models/lessons/).
+So nearly everything this row teaches sits in one word. Now think about your own data. If most of your rows have no such
+word, because the answer is a copy of the input, then what they teach is copying. Our first model was trained like that,
+and [it is the mistake we would most like you to skip](/models/lessons/).
 
 ## What can be lost
 
-Moving weights for one job can damage another. A model that learned to rewrite questions may get worse at answering them.
-This is called **catastrophic forgetting**, and the name is more dramatic than the usual case. It gets worse with:
+The same weights do every job, so moving them for one job can damage another. A model that learned to rewrite questions
+may get worse at answering them. This is called **catastrophic forgetting**, though the name is more dramatic than the
+usual case. It gets worse with:
 
 - a high learning rate
 - many passes over few rows
-- training every weight, in place of a small add-on
+- training every weight instead of a small add-on
 
-For a model with one job, it often does not matter. For a model with several, put rows of every job into the training file,
-and test every job afterwards. Our 4B cleans up speech, changes its tone and writes meeting notes, and each job has its rows and its test.
+If your model has one job, it often doesn't matter what else it forgets. If it has several, put rows of every job into
+the training file, and test every job afterwards. Our 4B cleans up speech, changes its tone and writes meeting notes.
+Each job has its own rows and its own test.
 
 ## The other thing that goes wrong: memorising
 
-A model can also push its loss down by remembering your 2,000 rows. The loss on those rows looks wonderful, and new
-sentences come out no better than before. This is **overfitting**.
+There is another way for a model to push its loss down: it can simply remember your 2,000 rows. The loss on those rows
+then looks wonderful, and new sentences come out no better than before. This is **overfitting**.
 
-You cannot see it in the training loss. You see it by keeping some rows out of training and checking the loss on those:
+The training loss will not show it, because that is the very number the model is fooling. You see it by keeping some
+rows out of training and checking those:
 
 - **Training rows** move the weights.
 - **Validation rows** are checked during the run. When their loss stops falling, stop.
@@ -121,6 +125,6 @@ You cannot see it in the training loss. You see it by keeping some rows out of t
 
 <Check q="You trained with the instruction “Rewrite the spoken question”. In your app you send “Clean up this text”. What do you expect?">Worse answers. The model learned the job together with that instruction. Use the same words in both places.</Check>
 
-<Check q="A row's answer is the same as its input. What does it teach?">To copy. A few such rows are useful, because they show the model when to leave text alone. Too many teach it to leave everything alone.</Check>
+<Check q="A row's answer is the same as its input. What does it teach?">To copy. A few such rows are useful, because the model has to learn when to leave text alone. Too many, and it leaves everything alone.</Check>
 
-Next, how to train without touching the original weights.
+Next, how you can change what a model does without touching its original weights.

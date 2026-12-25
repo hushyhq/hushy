@@ -17,45 +17,49 @@ Take the smallest model from the last lesson:
 miles = weight × kilometres
 ```
 
-We want it to give 6.2 miles for 10 kilometres. We do not tell it the rule. We give it one example and a bad starting
-weight of 0.2, and it has to find its own way.
+We want it to answer 6.2 miles for 10 kilometres, but we don't tell it the rule. It gets one example and a bad starting
+weight of 0.2, and it has to find its own way from there.
 
 ## One round of learning, by hand
 
-**1. Guess.** 0.2 × 10 = 2. The model says 2 miles.
+**1. Guess.** 0.2 × 10 = 2, so the model says 2 miles.
 
 **2. Measure the mistake.** The right answer is 6.2, so the guess is 4.2 too low. We square that to get one number for
-"how wrong": 4.2 × 4.2 = 17.64. This number is the **loss**. Squaring makes every mistake count as positive, and it makes
-a large mistake count for much more than a small one.
+"how wrong": 4.2 × 4.2 = 17.64. This number is the **loss**. Squaring does two useful things. Too low and too high both
+count as wrong, and a large mistake counts for much more than a small one.
 
-**3. Find the direction.** Would a larger weight make the loss smaller, or a smaller one? Here you can see that the guess
-was too low, so the weight should go up. For a large model you cannot see it, so you calculate it. The result is called
-the **gradient**. It is the slope of the loss: which way is uphill, and how steep it is.
+**3. Find the direction.** Would a larger weight make the loss smaller, or a smaller one? Here you can see it: the guess
+was too low, so the weight should go up. With millions of weights nobody can see it, so you calculate it. The result is
+called the **gradient**. It is the slope of the loss, and it tells you which way is uphill and how steep it is.
 
-You can find it with a nudge. Raise the weight from 0.200 to 0.201. The guess becomes 2.01, the mistake 4.19, and the
-loss 17.556. So a nudge of 0.001 changed the loss by −0.084. For a whole unit that is about −84. The minus sign says that the
-loss falls when the weight rises, and 84 says how steeply. Programs use a formula in place of the nudge, and get the same
-number.
+The honest way to find a slope is to nudge the weight and look. Raise it from 0.200 to 0.201. The guess becomes 2.01,
+the mistake 4.19, and the loss 17.556. So a nudge of 0.001 changed the loss by −0.084, which is about −84 for a whole
+unit. The minus sign says that the loss falls when the weight rises, and 84 says how steeply. Programs use a formula
+instead of the nudge, and get the same number.
 
-**4. Move a little.** Go against the slope, by a small part of it. The part is the **learning rate**. With a learning rate
-of 0.002, the weight moves by 0.002 × 84 = 0.168, from 0.2 to 0.368.
+**4. Move a little.** You want to go downhill, so step against the slope, by a small part of it. How small a part is the
+**learning rate**. With a learning rate of 0.002, the weight moves by 0.002 × 84 = 0.168, from 0.2 to 0.368.
 
-Now guess again. 0.368 × 10 = 3.68. That is still wrong, and less wrong. The loss fell from 17.64 to 6.35.
+Now guess again. 0.368 × 10 = 3.68. That is still wrong, but less wrong, and the loss fell from 17.64 to 6.35.
 
-The next step is smaller, although the learning rate is the same. The mistake has shrunk, so the slope is less steep. Do the
-nudge again at 0.368 and you get about −50 in place of −84.
+The next step will be smaller, although the learning rate is the same. The mistake has shrunk, so the slope is less
+steep. Do the nudge again at 0.368, and you get about −50 instead of −84. The model slows down by itself as it gets
+close.
 
-That is training. Everything else in this course makes these four steps work better, faster, or on more numbers.
+That is training, all of it. Everything else in this course makes these four steps work better, faster, or on more
+numbers.
 
 ## Do it yourself
 
 <OneWeight />
 
-With a small rate the dot creeps. With 0.005 it lands in one step. At 0.010 it jumps from one side to the other forever,
-because each step goes exactly as far past the bottom as it started. At 0.012 each jump is larger than the last, and the
-model gets worse with every step. When people say that a training run *diverged*, this is what happened.
+Try a few rates before you read on. With a small one, the dot creeps. With 0.005, it lands in one step. At 0.010 it
+jumps from one side to the other forever, because each step goes exactly as far past the bottom as it started. At 0.012
+each jump is larger than the last, and the model gets worse with every step. When people say that a training run
+*diverged*, this is what happened.
 
-The same thing is a short program with no packages to install. Get the code first, and run every command from its folder:
+You can run the same thing as a short program, with no packages to install. Get the code first, and run every command
+from its folder:
 
 ```bash
 git clone https://github.com/hushyhq/hushy.git
@@ -87,15 +91,15 @@ A language model learns with the same four steps:
 | Find the direction | one slope | one slope for each weight, found in one pass backwards through the formula |
 | Move a little | one weight | every weight, each by its own small amount |
 
-The third step sounds expensive. For millions of weights you might expect millions of separate calculations. A method
-called **backpropagation** gets all the slopes in one sweep, from the last operation back to the first. It takes about
-two times as long as making the guess. Every training library does it for you.
+The third step sounds expensive. If you nudged each weight in turn, a million weights would need a million fresh
+guesses. A method called **backpropagation** avoids that. It gets all the slopes in one sweep, from the last operation
+back to the first, in about twice the time the guess took. Every training library does it for you.
 
 ### How wrong is a wrong word?
 
-A language model gives likelihoods, so its mistake is measured from the likelihood that it gave the right word. The loss
-comes from that likelihood by a fixed rule (its name is the *negative logarithm*, and you will not need it again). What
-matters is the scale:
+With miles you could subtract the guess from the answer. You cannot subtract *Spain* from *Portugal*. What a language
+model does have is likelihoods, so we ask how likely it thought the right word was. A fixed rule turns that likelihood
+into the loss. (Its name is the *negative logarithm*, and you will not need it again.) What matters is the scale:
 
 | Likelihood given to the right word | Loss |
 |---:|---:|
@@ -106,13 +110,14 @@ matters is the scale:
 | 1% | 4.61 |
 
 In the last lesson, the model gave *Portugal* 1.2% before training and 96.5% after. Its loss on that one word fell from
-4.41 to 0.04. The loss that a trainer prints is an average over many words.
+4.41 to 0.04. The loss a trainer prints is an average over many words.
 
 ## Watch a model learn to spell
 
 This program builds a small language model with 628,697 weights and fills them with random numbers. Then it reads 7,000
-questions, one letter at a time, and learns to guess the next letter. It takes 20 seconds on an M4 Pro. You need a Mac with
-Apple silicon and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the packages.
+questions, one letter at a time, and learns to guess the next letter. The whole run takes 20 seconds on an M4 Pro. You
+need a Mac with Apple silicon and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the
+packages.
 
 ```bash
 PY="$(scripts/finetune/venv.sh)"
@@ -120,7 +125,7 @@ PY="$(scripts/finetune/venv.sh)"
 "$PY" training/from-scratch/tiny_model.py
 ```
 
-Every so often it writes something. This is what ours wrote:
+Every so often the program lets the model write something. This is what ours wrote:
 
 | Step | Loss | What it writes |
 |---:|---:|---|
@@ -130,20 +135,20 @@ Every so often it writes something. This is what ours wrote:
 | 1,000 | 1.79 | `What typer of the is the The Scont Coders for the plivies year` |
 | 2,000 | 1.35 | `What did the name from had? / How many petiment in primes` |
 
-First it learns which letters are common. Then it learns the length of a word. Then it learns that a question begins with
-*What* or *How* and ends with a question mark. Nobody told it any of that. Each of those facts made the next letter
-easier to guess, so the loss pulled the weights towards it.
+Read down the last column and you can see it grow up. First it learns which letters are common, then how long a word is,
+then that a question begins with *What* or *How* and ends with a question mark. Nobody told it any of that. Each of
+those facts made the next letter easier to guess, so the loss pulled the weights towards it.
 
-It will never make sense, because it is thousands of times too small and has read far too little. But you have now seen
-the thing that trained every large model you have used.
+This model will never make sense. It is thousands of times too small, and it has read far too little. But the loop you
+just watched is the one that trained every large model you have used.
 
 ## What this means for you
 
 - **The loss is a number to push down, and not a goal in itself.** It says how well the model guesses the examples you
-  gave it. If the examples are wrong, it gets better at being wrong.
+  gave it. If the examples are wrong, the model gets better at being wrong.
 - **The learning rate is the first thing to suspect** when a run explodes or goes nowhere.
-- **The model only learns what makes the next word easier to guess.** If a skill is not needed to guess your examples, the
-  model will not learn it.
+- **The model only learns what makes the next word easier to guess.** If your examples can be guessed without a skill,
+  the model will not learn that skill.
 
 ## Check yourself
 
@@ -153,4 +158,4 @@ the thing that trained every large model you have used.
 
 <Check q="A model has a loss of 0.04 on the word “Portugal”. Is the word a fact?">No. It means that the model expected that word there. It is a fact only if your examples were right.</Check>
 
-Next, what those millions of numbers do with your sentence.
+Next, open the model up and see what those millions of numbers do with a sentence.

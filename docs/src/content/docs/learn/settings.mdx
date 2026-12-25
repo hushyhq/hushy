@@ -8,14 +8,14 @@ import Check from "../../../components/learn/Check.astro";
 
 <Lesson part="2, Fine-tune a model" time="7 minutes" needs="Optimisers and LoRA, from the lessons before">You will be able to write a first config for your own job and know which line to change when it goes wrong.</Lesson>
 
-A training config has dozens of settings. Six of them deserve thought. Leave the rest at their defaults until something
-goes wrong.
+A training config has dozens of settings, and it looks as if you should have an opinion on all of them. Six deserve
+thought. Leave the rest at their defaults until something goes wrong.
 
 ## Starting values
 
 | Setting | Start with | Change it when |
 |---|---|---|
-| Base model | The smallest one that nearly does the job with a good prompt | It plateaus while a larger one does not |
+| Base model | The smallest one that nearly does the job with a good prompt | It plateaus while a larger one doesn't |
 | Learning rate | 1e-4 to 2e-4 for LoRA | The loss jumps around (lower it) or barely moves (raise it) |
 | Epochs | 2, with early stopping | Validation loss is still falling at the end (try one more, and test it) or rises early (remove one) |
 | Batch size | An effective batch of 8 to 16 | You run out of memory (halve the batch, double the accumulation) |
@@ -24,8 +24,9 @@ goes wrong.
 
 ## Base model
 
-Size is the first choice, and speed usually makes it for you. We needed an answer in under a second on a Mac, which
-left models of about 4 billion weights or fewer. We compared six and chose Qwen3.5-4B, with Qwen3.5-2B for smaller Macs.
+Size is the first choice, and the speed you need usually makes it for you. We needed an answer in under a second on a
+Mac, which left us with models of about 4 billion weights or fewer. We compared six and chose Qwen3.5-4B, with
+Qwen3.5-2B for smaller Macs.
 
 Check these before you commit:
 
@@ -37,14 +38,14 @@ Check these before you commit:
 
 ## Learning rate and epochs
 
-These two decide how far the model moves from where it started. Too little and it keeps its old habits. Too much and it
-memorises.
+Together, these two decide how far the model moves from where it started. Move it too little, and it keeps its old
+habits. Move it too far, and it memorises.
 
-Two of our models wanted different things from the same data. Doubling the learning rate for the 2B, from 1e-4 to 2e-4,
-raised its average by about 9 points of 300. Asking the 4B for a third epoch gave nothing. A larger model often needs less
-training on the same rows, so start it lower.
+How far is right depends on the model. Two of ours wanted different things from the same data. Doubling the learning
+rate for the 2B, from 1e-4 to 2e-4, raised its average by about 9 points of 300. Asking the 4B for a third epoch gave
+nothing. A larger model often needs less training on the same rows, so start it lower.
 
-These two settings also hide inside each other. The learning rate falls over all the steps that you ask for, so asking for more
+The two settings also affect each other. The learning rate falls over all the steps you ask for, so asking for more
 epochs keeps it higher for longer.
 
 [Read your results](/learn/read-results/#the-learning-rate-has-a-range-that-works) has our 2B at three
@@ -52,9 +53,9 @@ learning rates.
 
 ## Batch size and accumulation
 
-The batch size is how many rows go through the model at once, and memory limits it.
-[Gradient accumulation](/learn/optimisers/) adds up several batches before one update. A batch of 1 with 16 accumulation steps gives the same update as a batch of 16. It
-takes longer.
+The batch size is how many rows go through the model at once, and memory limits it. [Gradient
+accumulation](/learn/optimisers/) adds up several batches before one update. A batch of 1 with 16 accumulation steps
+gives the same update as a batch of 16, and takes longer to do it.
 
 ## Rank
 
@@ -63,13 +64,13 @@ at the rows.
 
 ## Row length
 
-Count the tokens in your rows before you set the limit. The trainers here drop or cut a row that is too long, and a run
-with half its data missing still finishes and still shows a falling loss.
+Count the tokens in your rows before you set the limit. The trainers here drop or cut a row that is too long, and
+nothing in the loss will tell you. A run with half its data missing still finishes, and still shows a falling curve.
 
 ## Change one thing at a time
 
-Write the reason for a run before you start it: "I expect X to rise because Y". Then change one setting. When we changed
-the data and the learning rate together, we could not tell which one had helped, and we had to run it again.
+Write the reason for a run before you start it: "I expect X to rise because Y". Then change one setting. Once we changed
+the data and the learning rate together. We could not tell which one had helped, and had to run it again.
 
 Keep a journal with one line per run: the date, what changed, the score and what you decided.
 [Training history](/models/history/) is ours.
