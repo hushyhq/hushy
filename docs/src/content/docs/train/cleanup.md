@@ -6,10 +6,10 @@ description: Train a 4B model that turns recogniser text into typed text, with r
 You will train a model that takes messy speech and writes the message that the person meant. At the end you will have a model
 file for your Mac that does the same kind of job as Hushy's own.
 
-The input is real speech from public meetings. The answers come from a **teacher**, which is a larger model that you pay to write
-them. So this recipe costs money, and your model will be as good as the teacher and the checks. If this is your first model,
-start with [Train your first model](/learn/first-model/) or [Meeting extract](/train/meeting-extract/). Both are free of API
-costs.
+The input is real speech from public meetings. The answers come from a **teacher**, which is a larger model you pay
+to write them. So this recipe costs money, and your model can be only as good as the teacher and the checks you put
+after it. If this is your first model, start with [Train your first model](/learn/first-model/) or [Meeting
+extract](/train/meeting-extract/). Both are free of API costs.
 
 :::note[What we have run]
 We ran steps 1 to 6 on a Mac on 25 December 2026. In step 4 we ran only the free dry run, and used placeholder answers after it. We
@@ -41,9 +41,10 @@ python3 scripts/retrain_longform.py stretches --source ami \
   --input Evals/runs/public/ami/extracted --out .build/public-data/cleanup-work/passages.jsonl
 ```
 
-A person in a meeting often talks for a minute without a break. This finds those parts and cuts them into passages of 100 to 300
-words. The text looks like the output of a speech recogniser, in lowercase with no punctuation. It throws a passage away when words
-are missing or when it is mostly "yeah" and "okay".
+A person in a meeting often talks for a minute without a break, and that is close to dictation. This script finds those
+parts and cuts them into passages of 100 to 300 words. The text looks like the output of a speech recogniser, in
+lowercase with no punctuation. The script throws a passage away when words are missing, or when it is mostly "yeah" and
+"okay".
 
 It takes about four seconds and prints counts by length. You should have 860 passages. It rejects 369 for missing words and 23
 for short clauses. Read a few before you go on.
@@ -67,18 +68,20 @@ python3 scripts/retrain_longform.py split \
 The split is by meeting, so no meeting is on both sides. You should have 691 passages to train on, and 169 passages from 31 meetings
 held back.
 
-Keep the held-back file to look at your model's answers on speech that it has not seen. It is not a fair final test, because it is
-the same kind of meeting. Use another public set for that, as [Measure accuracy](/measure/accuracy/) describes.
+Keep the held-back file, so that you can read your model's answers on speech it has not seen. It is not a fair final
+test, because it comes from the same kind of meeting. Use another public set for that, as [Measure
+accuracy](/measure/accuracy/) describes.
 
 ## 4. Have a teacher write the answers
 
 The teacher reads a passage and writes the typed version. Its instructions are in
-[`TYPED-WRITER-INSTRUCTIONS.md`](https://github.com/hushyhq/hushy/blob/main/Evals/judge/TYPED-WRITER-INSTRUCTIONS.md). Read them now. They
-are the real definition of what your model will do, and changing them is the most useful thing that you can do in this recipe.
+[`TYPED-WRITER-INSTRUCTIONS.md`](https://github.com/hushyhq/hushy/blob/main/Evals/judge/TYPED-WRITER-INSTRUCTIONS.md).
+Read them now. They are the real definition of what your model will do. If you change only one thing in this recipe,
+change these.
 
 ### Ask for the price first
 
-A dry run sends nothing and does not open your key file.
+A dry run sends nothing and doesn't open your key file.
 
 ```bash
 python3 scripts/retrain_writer.py write \
@@ -115,9 +118,9 @@ words and leftover fillers. The script writes five files.
 | `pilot.failed.jsonl` | Calls that gave no valid answer |
 | `pilot.report.json` | Counts for each check, and the cost |
 
-Read all 20, in both files. If the quarantine file holds good answers, a check is too strict. If the accepted file holds bad ones, fix
-the instructions. We once trusted a teacher without this step, and [18% of its rows were
-unusable](/models/data/#when-the-teacher-writes-bad-rows).
+Read all 20, the accepted ones and the quarantined ones. If the quarantine file holds good answers, a check is too
+strict. If the accepted file holds bad ones, fix the instructions. We once trusted a teacher without this step, and [18%
+of its rows were unusable](/models/data/#when-the-teacher-writes-bad-rows).
 
 ### Then run the rest
 
@@ -163,9 +166,9 @@ This writes `train.jsonl` and `valid.jsonl`. Every row is a short chat.
   {"role": "assistant", "content": "{\"text\":\"Send it to Marta by Thursday.\"}"}]}
 ```
 
-The system message is the app's own prompt, read from
-`Sources/MurmurCore/Cleanup/IntentCleanupPrompt.swift`. The model must get the same prompt when it runs. If all 691 passages had passed
-step 4, you would get 618 training rows and 73 for validation. You will have fewer.
+The system message is the app's own prompt, read from `Sources/MurmurCore/Cleanup/IntentCleanupPrompt.swift`. The model
+must get the same prompt when it runs. If all 691 passages passed step 4, you would get 618 training rows and 73 for
+validation. Some will fail, so you will have fewer.
 
 ## 7. Train
 
@@ -198,7 +201,8 @@ Next, [convert and run the model](/train/convert-and-run/).
 
 ## Make it better
 
-About 600 rows of meeting talk is a small start. Our 2B used about 7,000 rows. These are the changes that we would make first.
+About 600 rows of meeting talk is a small start. Our 2B used about 7,000 rows. These are the changes we would make
+first.
 
 1. **Add short messages.** Every passage here has 100 words or more, and most dictations are short. Write some, or ask a model to.
 2. **Add corrections that change a value.** [Training data](/models/data/#step-3-add-the-skill-you-want-to-test) has the code.
@@ -216,4 +220,4 @@ About 600 rows of meeting talk is a small start. Our 2B used about 7,000 rows. T
 | Many rows in the quarantine file | Often one check, such as numbers | Read the counts in `report.json` first |
 | The licence filter exits with 1 | No row was kept | The `source` on the rows is not in the table |
 | `need rows from at least two groups` | All rows come from one meeting | Use more passages |
-| `CUDA out of memory` | The batch does not fit | Set `batch_size: 1` and `grad_accumulation_steps: 16`. Each update still sees 16 rows |
+| `CUDA out of memory` | The batch doesn't fit | Set `batch_size: 1` and `grad_accumulation_steps: 16`. Each update still sees 16 rows |

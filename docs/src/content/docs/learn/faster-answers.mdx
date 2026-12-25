@@ -29,9 +29,11 @@ was read, but there were a hundred times more tokens to read. That is why the pr
 
 ## Read the fixed part once
 
-While a model reads, it stores some numbers for each token, and later tokens look back at them. Think of them as its notes. Their name is the **KV cache**, for the key and the value that attention stores for each token.
+While a model reads, it stores some numbers for each token, and later tokens look back at them. Think of them as its
+notes. Their name is the **KV cache**, for the key and the value that attention stores for each token.
 
-The notes for a token depend only on that token and the ones before it. So if every request starts with the same text, the notes for that text are the same each time. You can compute them once and keep them. This is **prompt caching**.
+The notes for a token depend only on that token and the ones before it. So if every request starts with the same text,
+the notes for that text are the same each time. You can compute them once and keep them. This is **prompt caching**.
 
 <Figure title="Where 1,848 ms went" caption="Qwen3.5-2B on an M4 Pro, with a 15-word sentence. Each time is the median of our test calls.">
   <ReadThenWrite />
@@ -100,9 +102,12 @@ twice.
 - **The 4B, which rewrites what people say.** On 300 real spoken sentences, only 30% of the guesses were right. The median went
   from 547 ms to 584 ms. We left it off.
 
-In theory the answer doesn't change, because the model checks every guess. In practice, 3 of the 60 answers and 2 of the 300 did. A pass of four tokens rounds its arithmetic differently from a pass of one, and when two tokens are nearly tied, the other one can win.
+In theory the answer doesn't change, because the model checks every guess. In practice, 3 of the 60 answers and 2 of the
+300 did. A pass of four tokens rounds its arithmetic differently from a pass of one, and when two tokens are nearly
+tied, the other one can win.
 
-We also did the sum for a 2B draft model beside the 4B. It came to 23 ms a token against 17 to 18, so we didn't build it. [The paper](https://arxiv.org/abs/2211.17192) has the method.
+We also did the sum for a 2B draft model beside the 4B. It came to 23 ms a token against 17 to 18, so we didn't build
+it. [The paper](https://arxiv.org/abs/2211.17192) has the method.
 
 ## Batching serves more people
 

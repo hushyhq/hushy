@@ -30,9 +30,9 @@ steps marked `full` need evaluation sets that are not in this repository.
 
 ## The contributor licence agreement
 
-The agreement lets the maintainers relicense contributions later. You keep the copyright in your
-work. You sign once per GitHub account, through a link in CLA Assistant's comment on your pull
-request. The text is [`CLA.md`](https://github.com/hushyhq/hushy/blob/main/CLA.md).
+The agreement lets the maintainers relicense contributions later. You keep the copyright in your work. You sign once for
+each GitHub account, through a link in CLA Assistant's comment on your pull request. The text is
+[`CLA.md`](https://github.com/hushyhq/hushy/blob/main/CLA.md).
 
 ## Rules the code keeps
 

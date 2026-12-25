@@ -232,8 +232,8 @@ def profile(rows):
     return {"rows": n, "copies": same / n, "answers with a spoken opener": opens / n, "similarity": alike / n}
 ```
 
-Run before round 10, it would have warned us. 28% of the Switchboard answers opened with "okay", "so" or "well", and 20%
-kept "I guess" or "you know". A quarter of the public Casual rows were almost the same as their input. The good
+If we had run it first, it would have warned us. 28% of the Switchboard answers opened with "okay", "so" or "well", and
+20% kept "I guess" or "you know". A quarter of the public Casual rows were almost the same as their input. The good
 Professional rows had a similarity of 0.48 to 0.59 to their input, on our own word measure.
 
 Count skills the same way. List what your tests check, and count the rows that show each one.

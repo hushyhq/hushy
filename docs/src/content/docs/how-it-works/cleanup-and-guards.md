@@ -3,8 +3,8 @@ title: Cleanup and guards
 description: What the cleanup model is asked to do, and the checks that keep it from changing what you meant.
 ---
 
-The cleanup model is allowed to fix wording. It is not allowed to change your meaning. The prompt
-asks for the first and the guards enforce the second.
+The cleanup model may fix your wording, but it may not change your meaning. The prompt asks for the first, and the
+guards enforce the second.
 
 ## What the model is asked to do
 

@@ -73,7 +73,8 @@ How can that be? In that data, 40% of the answers were the same as the input. A 
 tiny, and what the model had learned was to copy.
 
 So compare losses only between runs that use the same validation rows. Even then, the lower loss doesn't always win.
-Take two of the runs in the next table: seed 11 at the lower learning rate reached 0.114 and scored 220, and the model we shipped reached 0.115 and scored 234.
+Take two of the runs in the next table: seed 11 at the lower learning rate reached 0.114 and scored 220, and the model
+we shipped reached 0.115 and scored 234.
 
 ## Measure your luck before you trust a gain
 
@@ -107,7 +108,8 @@ scores when you decide.
 
 Going from 1e-4 to 2e-4 probably helped, and 2e-4 and 3e-4 are too close to tell apart.
 
-The larger 4B didn't gain from more training. At full size it scored 229 and 226 when we asked for two epochs, and 223 and 217 when we asked for three. So don't copy settings from one size to another without a test.
+The larger 4B didn't gain from more training. At full size it scored 229 and 226 when we asked for two epochs, and 223
+and 217 when we asked for three. So don't copy settings from one size to another without a test.
 
 ### "More epochs" can mean something else
 
@@ -138,7 +140,8 @@ We thought that the model lacked some skills, so we wrote rows to teach them:
 
 That is no gain. The model could already do what the new rows showed.
 
-What did move our scores was changing the job itself. In October we changed what a good answer is, and trained on real speech and a public dictation set instead of invented sentences. The same size of model went from 137 to over 200.
+What did move our scores was changing the job itself. In October we changed what a good answer is, and trained on real
+speech and a public dictation set instead of invented sentences. The same size of model went from 137 to over 200.
 
 So read the misses first, as in [the hands-on lesson](/learn/first-model/#7-read-what-it-still-gets-wrong). Then add rows
 for a mistake you can see.

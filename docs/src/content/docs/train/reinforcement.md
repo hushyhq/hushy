@@ -3,11 +3,11 @@ title: Reinforcement learning
 description: What a reward can teach that examples cannot, how GRPO works in plain words, and the ten runs we did in November 2026 without shipping one.
 ---
 
-In November 2026 we trained our 4B model with a reward in place of answers. We did ten runs. The best one won two blind
-comparisons, by 72 to 31 and 69 to 26. We shipped none of them.
+In November 2026 we trained our 4B model with a reward instead of answers. We did ten runs. The best one won two blind
+comparisons, by 72 to 31 and 69 to 26, and still we shipped none of them.
 
-This page explains the method and what each run taught us. Read it before you try reinforcement learning, because most
-projects should fix their data first.
+This page explains the method, and what each run taught us. Read it before you try reinforcement learning, because it
+may save you the trouble. Most projects should fix their data first.
 
 ## Examples show, rewards score
 
@@ -19,8 +19,8 @@ one a score, and training makes the better ones more likely. That score is the *
 The difference matters when there are many right answers. "I can't make it Friday" has dozens of good professional
 versions. One example teaches one of them. A reward can accept all of them and reject the ones that changed the day.
 
-The price is that the model learns what you score, not what you meant. Anything the reward leaves out, the model is free
-to give up.
+That freedom has a price. The model learns what you score, not what you meant, and anything the reward leaves out, it is
+free to give up.
 
 ## When it helps
 
@@ -32,11 +32,11 @@ Four things should be true before you start:
 3. **You can score an answer by program**, and you have checked that score against people's judgement.
 4. **Fine-tuning has stopped helping.** Good examples are cheaper, and their mistakes are easier to find.
 
-We learned the second point in October. We ran 100 RL steps on the same rows that the model had just been trained on. It
-scored 229 of 300 afterwards and 230 before.
+We learned the second point in October. We ran 100 RL steps on the same rows that the model had just been trained on.
+There was little left in them to prefer. It scored 230 of 300 before, and 229 afterwards.
 
-In November we tested each input first. The model tried 3,139 inputs four times each. It got 758 of them right every
-time, so we dropped those and trained on the 2,381 that it sometimes got wrong.
+So in November we tested each input first. The model tried 3,139 inputs four times each. It got 758 of them right every
+time. We dropped those, and trained on the 2,381 it sometimes got wrong.
 
 ## GRPO in plain words
 
@@ -58,10 +58,12 @@ Here is step 4 for one input with four answers:
 | Loses "not" | 0.0 | -0.5, less likely |
 | Repeats the speech word for word | 0.4 | -0.1, slightly less likely |
 
-If all four had scored 0.9, no answer would change.
+Notice that only the comparison counts. If all four had scored 0.9, no answer would become more likely, however good
+they were.
 
 Step 5 uses a measure called KL divergence, which says how far the new model's choices have moved from the old one's. We
-set its weight to 0.03. Without that brake, a model can find strange text that scores well.
+set its weight to 0.03. Without something to hold it back, a model can wander off and find strange text that happens to
+score well.
 
 ## What we rewarded
 
@@ -75,11 +77,11 @@ The reward changed from run to run, but its parts stayed the same:
 - **A match score.** This is the word overlap with an answer that a person wrote, where one exists.
 
 We checked the judge before we trusted it. On 190 answers that a second model had labelled, it told kept meaning from
-lost meaning with an AUC of 0.915. An AUC of 0.5 is guessing, and 1.0 is perfect.
+lost meaning with an AUC of 0.915, where 0.5 is guessing and 1.0 is perfect.
 
-We also had to check the checks. The model we started from failed a code check in 26% of its attempts. When we read 25
-failures of one check, 10 of the answers were fine and the check was wrong. Training on it would have punished good
-answers.
+We also had to check the checks. The model we started from failed a code check in 26% of its attempts, which seemed a
+lot. When we read 25 failures of one check, 10 of the answers were fine and the check was wrong. Training on it would
+have punished good answers.
 
 ## The ten runs
 
@@ -100,15 +102,16 @@ answers.
 ### A meaning-only reward teaches copying
 
 In the first two runs, the share of Professional answers that nearly repeated the speech rose from 34% to 43%. By a
-stricter measure it rose from 68% to 81%. We had added a small penalty for copying and then tripled it. Neither was
+stricter measure it rose from 68% to 81%. We added a small penalty for copying, and then tripled it, and neither was
 enough. The model had found the safest way to keep the meaning, which was to do nothing.
 
 **What to take from it:** ask what the laziest answer to your reward is. Then score something that the lazy answer lacks.
 
 ### Multiplying scores lets one buy another
 
-Run 4 multiplied meaning by register. An answer with 0.8 for meaning and 0.9 for tone scores 0.72. An answer with 0.95
-and 0.7 scores 0.67. So the model gained by giving up a little meaning for a lot of tone.
+Run 4 multiplied meaning by register, which sounds fair until you do the sum. An answer with 0.8 for meaning and 0.9 for
+tone scores 0.72. An answer with 0.95 and 0.7 scores 0.67, although it is the more faithful one. So the model gained by
+giving up a little meaning for a lot of tone.
 
 From run 5 on we used [GDPO](https://arxiv.org/abs/2601.05242). It compares each score with its own group average first,
 then adds the results with weights. We gave meaning twice the weight of register. We also set a floor: tone counted only
@@ -116,17 +119,17 @@ when meaning scored at least 0.5.
 
 ### A judge is not your readers
 
-Run 5 looked like the winner. A second model, which did not know which answer was which, preferred it 122 to 30.
+Run 5 looked like the winner. A second model, which didn't know which answer was which, preferred it 122 to 30.
 
 Then we ran the public tests, where people wrote the reference answers. On one of them, ParaDetox, the score fell from
-55.5 to 38.4. The new model rewrote far more than people do. The judge liked strong rewording, so the model had learned
-strong rewording.
+55.5 to 38.4. The new model rewrote far more than people do. The judge liked strong rewording, so that is what the model
+had learned.
 
 **What to take from it:** keep a test that the reward never saw and that people wrote.
 
 ### Human answers can be wrong too
 
-Run 7 learned from human rewrites alone and had the best public scores. Two blind judges then marked the same 20
+Run 7 learned from human rewrites alone, and had the best public scores. Then two blind judges marked the same 20
 Professional answers. The model had removed the criticism along with the swearing.
 
 It had learned that from its references. Our meaning judge read all 664 and said that 338 of them had lost the point. One
@@ -146,9 +149,9 @@ Our rule was that a new model must not be worse than the current one on any publ
 | Everyday dictation, of 300 | **232** | 230 |
 | Rewrites without insults (ParaDetox), BLEU | **55.5** | 54.0 |
 
-Two points of 300 is less than the noise between training runs, so the rule may have been too strict. But a test
-inside the app pointed the same way. With the app's own checks in place, run 9 passed 51 of 68 cases and the current model
-passed 55. Most of the gain in Professional did not reach the user either.
+Two points of 300 is less than the noise between training runs, so perhaps the rule was too strict. But a test inside
+the app pointed the same way. With the app's own checks in place, run 9 passed 51 of 68 cases, and the current model
+passed 55. Most of the gain in Professional didn't reach the user either.
 
 **What to take from it:** test inside the real product early. We did it only after the ninth run.
 
@@ -179,8 +182,8 @@ code only, so it needs no judge and no key.
 | `grpo_cuda.py` | The training loop, and `--select`, which finds the rows that the model gets wrong |
 | `GRPO-README.md` | The commands, written for our PC. Change the paths in its config first |
 
-That trial ran on a 12 GB card and gained nothing, for the reason above. Start by writing your own reward function and
-running it on answers that you have already read. If its order is not your order, fix it before you train.
+That trial ran on a 12 GB card and gained nothing, for the reason above. Start by writing your own reward function, and
+run it on answers you have already read. If it doesn't rank them the way you would, fix it before you train.
 
 The November trainer is not in the repository. It depends on our own tone prompts, judge instructions and test sets, and
 it would not run without them. This page and [the training recipe](/models/recipe/) give its settings.

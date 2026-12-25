@@ -3,8 +3,8 @@ title: Convert and run
 description: Turn a trained adapter into a model file for your Mac, try it on your own sentences, and choose between 4, 6 and 8 bits.
 ---
 
-Training left you with an adapter, a small file that means nothing without the model it was trained on. This page turns the two into one
-model that runs on your Mac. You will merge on the GPU machine, convert on the Mac, and then talk to it.
+Training left you with an adapter, a small file that is useless without the model it was trained on. This page turns the
+two into one model that runs on your Mac. You will merge on the GPU machine, convert on the Mac, and then talk to it.
 
 The examples use the cleanup config. For the meeting recipe, change `cleanup-public` to `meeting-extract-public` in every path.
 
@@ -15,7 +15,7 @@ page, because we have not trained them from start to end.
 
 ## 1. Merge the adapter
 
-On the GPU machine, run this with the config that you trained with:
+On the GPU machine, run this with the config you trained with:
 
 ```bash
 python scripts/finetune/cuda/merge.py --config training/configs/cleanup-public.yaml
@@ -35,8 +35,8 @@ On the Mac, choose a size. MLX is Apple's library for running models on Apple si
 scripts/finetune/convert_mlx.sh .build/runs/cleanup-public-qwen3.5-4b/merged .build/models/cleanup-4b-6bit 6
 ```
 
-The last number is the bits for each weight. It can be 4, 5, 6 or 8, and 4 is the default. Fewer bits make a smaller and faster file, and
-round away more of what you trained.
+The last number is the bits for each weight. It can be 4, 5, 6 or 8, and 4 is the default. Fewer bits make a smaller and
+faster file, but they also round away more of what you trained.
 
 | Our models | 4 bits | 6 bits | What we lost at 4 bits |
 |---|---|---|---|
@@ -50,7 +50,7 @@ finishes, and writes `SHA256SUMS` next to the weights. It leaves out the vision 
 
 This is the quickest look. It uses the environment that `venv.sh` made in [Set up](/train/setup/).
 
-First write out the prompt that the model was trained with, and a few sentences of your own.
+First write out the prompt the model was trained with, and a few sentences of your own.
 
 ```bash
 python3 training/chat_rows.py --write-prompt-file .build/cleanup-prompt.txt
@@ -92,10 +92,11 @@ Our shipped 4B gives this:
 2 {"text":"Is the printer on the third floor still broken?"}<|im_end|>
 ```
 
-Look at the second line. A model that answers the question has not learned the job. Try sentences with a number, a name, a "not" and a
-correction, because those are where it matters.
+Look at the second line. The model wrote the question down and didn't answer it. If yours answers, it has not learned
+the job. Then try sentences with a number, a name, a "not" and a correction, because a mistake there changes what the
+person said.
 
-The prompt must be the one that you trained with, word for word. A model that suddenly seems bad has often been given another prompt.
+The prompt must be the one you trained with, word for word. If a model suddenly seems bad, check that first.
 
 ## 4. Try it with the app's own engine
 
@@ -122,8 +123,9 @@ For a meeting model, use the scorer in [Meeting extract](/train/meeting-extract/
 
 ## 5. Score it, then decide
 
-A few good sentences prove little. [Measure accuracy](/measure/accuracy/) shows how to score the file on a few hundred cases. Score the base
-model too, converted in the same way. Without that number you cannot say what your training did.
+A few good sentences feel convincing and prove little. [Measure accuracy](/measure/accuracy/) shows how to score the
+file on a few hundred cases. Score the base model too, converted in the same way. Without that number you cannot say
+what your training did.
 
 ## 6. Use it in the app
 
@@ -137,7 +139,7 @@ app. We have not tried this with a model from the public configs, so expect to r
 | What you see | Cause | What to do |
 |---|---|---|
 | `merge.py` stops or the machine freezes | No space on the disk, or not enough memory | Free 10 GB. Without a GPU, the merge needs that much system memory too |
-| `No such file or directory` for `adapter/` | The config does not match the run | Use the config that you trained with, from the same folder |
+| `No such file or directory` for `adapter/` | The config doesn't match the run | Use the config you trained with, from the same folder |
 | `Failed to load the default metallib` | The GPU code is missing | Run `scripts/build-mlx-metallib.sh` |
 | `has no '--- system turn ---' section` | The prompt file has another layout | Write it with `chat_rows.py --write-prompt-file` |
 | Good answers from the merged model, bad ones after conversion | Too few bits for this model | Convert at 6 or 8 bits and compare |

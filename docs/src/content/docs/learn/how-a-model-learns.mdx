@@ -32,7 +32,7 @@ count as wrong, and a large mistake counts for much more than a small one.
 was too low, so the weight should go up. With millions of weights nobody can see it, so you calculate it. The result is
 called the **gradient**. It is the slope of the loss, and it tells you which way is uphill and how steep it is.
 
-The honest way to find a slope is to nudge the weight and look. Raise it from 0.200 to 0.201. The guess becomes 2.01,
+The simplest way to find a slope is to nudge the weight and look. Raise it from 0.200 to 0.201. The guess becomes 2.01,
 the mistake 4.19, and the loss 17.556. So a nudge of 0.001 changed the loss by −0.084, which is about −84 for a whole
 unit. The minus sign says that the loss falls when the weight rises, and 84 says how steeply. Programs use a formula
 instead of the nudge, and get the same number.

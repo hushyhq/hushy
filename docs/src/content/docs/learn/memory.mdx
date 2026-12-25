@@ -51,9 +51,13 @@ Now you can work out the size of any model file. It is weights times bytes: 4.21
 | Value when read back | -0.30 | -0.10 | 0.10 | 0.30 |
 | Error | 0 | 0.05 | 0.02 | 0 |
 
-The file keeps the level numbers, the lowest value and the step. From those three, the program can work out every value again.
+The file keeps the level numbers, the lowest value and the step. From those three, the program can work out every value
+again.
 
-But if one lowest value and one step served a whole model, a single very large weight would stretch the levels for all the others. So the weights are cut into **groups**, usually of 64, and each group has its own two numbers. Those cost two 16-bit numbers for 64 weights, which is half a bit each. That is why a 6-bit file takes 6.5 bits a weight: 4.21 billion × 6.5 ÷ 8 = 3.42 GB.
+But if one lowest value and one step served a whole model, a single very large weight would stretch the levels for all
+the others. So the weights are cut into **groups**, usually of 64, and each group has its own two numbers. Those cost
+two 16-bit numbers for 64 weights, which is half a bit each. That is why a 6-bit file takes 6.5 bits a weight: 4.21
+billion × 6.5 ÷ 8 = 3.42 GB.
 
 <Figure tryIt title="Round real weights" caption="These are the first 16 of a group of 64 weights from Qwen3-0.6B. The error is for all 64. This is the plain method. MLX also shifts the levels a little so that zero is stored exactly.">
   <RoundWeights />

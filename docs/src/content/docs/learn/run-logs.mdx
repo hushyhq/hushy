@@ -10,7 +10,7 @@ import Figure from '../../../components/learn/Figure.astro';
 import RunExplorer from '../../../components/learn/RunExplorer.astro';
 
 <Lesson part="5, Put it together" time="45 minutes, hands on" needs="Read your results, and Python 3.9 or later" here={['loss', 'update']}>
-Take a folder of training logs you have never seen, find what happened in it, and say which of its numbers you do not trust.
+Take a folder of training logs that you have never seen, find what happened in it, and say which of its numbers you do not trust.
 </Lesson>
 
 Most courses show you one clean curve. Real work looks like this instead: the logs of 74 of our own runs, from 27
@@ -34,7 +34,8 @@ row for each step that the trainer logged: loss, learning rate and gradient. Bot
 [README](https://github.com/hushyhq/hushy/tree/main/training/runs) explains each one.
 
 The score is the number of exact answers on a public test of 300 dictations. Most runs were scored more than once,
-because the weights can be stored in more than one size, and each size has its own column. **bf16** is the full size we trained, and **4 bits** is the rounded file that a small Mac runs.
+because the weights can be stored in more than one size, and each size has its own column. **bf16** is the full size we
+trained, and **4 bits** is the rounded file that a small Mac runs.
 
 ## The same files, drawn
 
@@ -291,9 +292,9 @@ It ended 29 runs early and saved about 11 hours. The file records 84 hours of tr
 Waiting to be sure has a price too. `4b-r9` had its lowest loss at step 1,200 and trained on to step 1,800 before it
 stopped. A third of that run was the cost of finding out.
 
-`4b-r9` took 82.6 minutes, so 82.6 × 60 × $0.001097 = $5.44 of GPU time. The bill for the whole job was
-[$6.65 for 87 minutes](/train/modal/#what-our-jobs-cost), because a job does more than train. The other runs used our own PC. We didn't
-record its electricity, so the file has no price for them.
+`4b-r9` took 82.6 minutes, so 82.6 × 60 × $0.001097 = $5.44 of GPU time. The bill for the whole job was [$6.65 for 87
+minutes](/train/modal/#what-our-jobs-cost), because a job does more than train. The other runs used our own PC. We
+didn't record its electricity, so the file has no price for them.
 
 </Reveal>
 

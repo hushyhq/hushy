@@ -27,9 +27,13 @@ world does. Step 4 shows how.
 
 ## 3. Prefer answers that people wrote
 
-Text from people varies. Text from one model repeats itself, and your model will copy its habits. We learned this with a **teacher**, which is a larger model that writes rows for a smaller one. It wrote thousands of answers for one of our models, and when we checked 400, 18% were unusable.
+Text from people varies. Text from one model repeats itself, and your model will copy its habits. We learned this with a
+**teacher**, which is a larger model that writes rows for a smaller one. It wrote thousands of answers for one of our
+models, and when we checked 400, 18% were unusable.
 
-For the next model we turned the job around. The answer was text a person had really written, and a model wrote how someone might have said it. The model you train only reads the input, but it learns to imitate the answer. So a flaw on the input side does much less harm.
+For the next model we turned the job around. The answer was text a person had really written, and a model wrote how
+someone might have said it. The model you train only reads the input, but it learns to imitate the answer. So a flaw on
+the input side does much less harm.
 
 ## 4. Fill in the missing side
 
@@ -42,7 +46,8 @@ You will often have only one side of the pair. These are the ways to get the oth
 | Real inputs | Ask a stronger model to write the answer, then check it | Invented facts and one flat style |
 | Real inputs | Write the answers yourself | Your own patience. 200 careful rows beat 2,000 careless ones |
 
-Read the terms of any model you use to write rows. An open model such as Qwen, which is Apache-2.0, can run on a GPU you rent. [Rent a GPU](/train/modal/) shows how we did that.
+Read the terms of any model you use to write rows. An open model such as Qwen, which is Apache-2.0, can run on a GPU you
+rent. [Rent a GPU](/train/modal/) shows how we did that.
 
 ## 5. Decide what the mix teaches
 
@@ -71,9 +76,11 @@ Then read 50 random rows yourself, every time. A check finds only the problems y
 
 ## 7. Keep the test out of the training rows
 
-Public data sets copy each other. About 8% of one of our sources was also in a benchmark we test on. So compare every training row with every test row, and drop any that share a run of eight words.
+Public data sets copy each other. About 8% of one of our sources was also in a benchmark we test on. So compare every
+training row with every test row, and drop any that share a run of eight words.
 
-Keep related rows together, too. All the passages from one meeting belong on one side of the split. Otherwise the model is tested on a voice and a topic it has already seen.
+Keep related rows together, too. All the passages from one meeting belong on one side of the split. Otherwise the model
+is tested on a voice and a topic it has already seen.
 
 `prepare.py` in the hands-on lesson does a small version. It drops the training rows whose answer is also in the test file.
 

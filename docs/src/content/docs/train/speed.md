@@ -7,13 +7,13 @@ Our first run on a rented H100 averaged 41.6 seconds a step. That was a short te
 included compile time, but even the last ones took 11 to 29 seconds. The same recipe took 4.3 seconds on the 12 GB card at home.
 Two days later the H100 trained at 15,770 tokens a second, and a run over 49,469 rows finished in 61 minutes.
 
-No single trick did that. We found one cause at a time, and most of them had nothing to do with the size of the GPU.
+No single trick did that. We found one cause at a time, and most of them had nothing to do with how powerful the GPU is.
 This page goes through them in order. The numbers are from 25 to 27 October 2026.
 
 ## First, measure the right thing
 
-Seconds per step is a poor measure, because a step can hold any amount of work. In the table below, the later steps are
-slower than some earlier ones and get more done.
+Seconds per step is a poor measure, because a step can hold any amount of work. If a step takes twice as long and does
+four times as much, training got faster.
 
 We changed to **real tokens per second**. A token is a piece of a word. A real token belongs to a row, and a padding
 token only fills space. Our first tokens-per-second figure counted the padding, and 15% of every batch was padding.
@@ -43,8 +43,8 @@ Round 9 cost $0.21 for each million real tokens, without its evaluations. The la
 
 ## Cause 1: the CPU could not keep up
 
-A GPU does nothing until the CPU tells it which piece of code to run next. That piece of code is called a kernel. Small
-models with many kernels need a fast CPU beside the GPU.
+A GPU does nothing until the CPU tells it which piece of code to run next. That piece of code is called a kernel. A
+small model gets through each kernel fast and asks for the next one, so it needs a fast CPU beside the GPU.
 
 Modal gives a container an eighth of a CPU core unless you ask for more. We asked for 2 cores in the first run and for 8
 from then on. We changed other settings at the same time, so we cannot say how much of the gain came from the cores.
@@ -58,8 +58,8 @@ Batches were padded to their own longest row, so almost every batch had a new wi
 from the flash-linear-attention package, and their kernels are compiled once for each width. Nearly every step paid for
 a compile.
 
-The sign was an uneven clock. Steps took between 0.8 and 4 seconds, with no pattern. And splitting a step into more
-small batches made it slower: 3.9 seconds for one batch of 16 rows, 7.0 for two of 8 and 9.5 for four of 4.
+Two signs gave it away. Steps took between 0.8 and 4 seconds, with no pattern. And splitting a step into more small
+batches made it slower: 3.9 seconds for one batch of 16 rows, 7.0 for two of 8 and 9.5 for four of 4.
 
 The fix is one line of arithmetic: round each width up to a multiple of 256. Grouping rows of similar length keeps the
 padding small.
@@ -74,13 +74,14 @@ Round 9 ran at 6,060 tokens a second, which is 8.8% of the arithmetic an H100 ca
 **Packing** removes the padding. It lays several rows end to end until a fixed width is full, for example 10,240 tokens.
 Every step then has the same width, and round 9's rows filled 98% to 99% of each pack.
 
-Packing has a trap. The rows in a pack must not see each other, so each layer has to be told where one row ends.
-Qwen3.5 has three kinds of layer that need it, in three different forms. When the information is missing, some of them mix
-the rows and report no error. The loss still falls, and the model has learned from sentences that were glued together.
+Packing has a trap. The rows in a pack must not see each other, so each layer has to be told where one row ends. Qwen3.5
+has three kinds of layer that need to know, and each wants it in a different form. When the information is missing, some
+of them mix the rows and report no error. The loss still falls, and the model has learned from sentences that were glued
+together.
 
-We trusted packing only after a check. `--packing-check 48` computes the loss of 48 rows alone and packed. The gap was
-0.0. It also computes a version with the boundaries left out on purpose, and that one was off by 0.34. Without the
-second number, the first one proves nothing.
+So we trusted packing only after a check. `--packing-check 48` computes the loss of 48 rows alone and packed. The gap
+was 0.0. But would the check have noticed a fault? To find out, it also computes a version with the boundaries left out
+on purpose, and that one was off by 0.34. Without the second number, the first one proves nothing.
 
 **Copy this:** `packing: true` with a FlashAttention kernel, and run the check before the first packed run. On your own
 GPU:
@@ -94,22 +95,23 @@ would give the model 9 steps in a pass.
 
 ## Cause 4: recomputing to save memory we had
 
-**Gradient checkpointing** throws away intermediate results and computes them again when training needs them. It is right
-for a 12 GB card. For our kind of training it adds half as much matrix work again, and round 9 used 33 of 80 GB.
+**Gradient checkpointing** throws away intermediate results and computes them again when training needs them. On a 12 GB
+card that is the right trade. But for our kind of training it adds half as much matrix work again, and round 9 used only
+33 of the 80 GB. We were paying time to save memory that stood empty.
 
-Turning it off took training from 8,785 to 11,356 tokens a second, a gain of 29%. The peak rose to 72 GB, even with packs of
-8,192 tokens in place of 16,384.
+Turning it off took training from 8,785 to 11,356 tokens a second, a gain of 29%. The peak rose to 72 GB, even with
+packs of 8,192 tokens instead of 16,384.
 
-We got this wrong at first. We wrote down 8,010 and thought that the change had made training slower. A profiler had been
-running in some of the steps that we timed.
+At first we got this wrong. We wrote down 8,010, and thought the change had made training slower. A profiler had been
+running in some of the steps we timed.
 
-**Copy this:** `gradient_checkpointing: false` when the model fits without it. Packs of 16,384 did not fit.
+**Copy this:** `gradient_checkpointing: false` when the model fits without it. Packs of 16,384 didn't fit.
 
 ## Cause 5: many small operations
 
 A model step is not only large matrix multiplications. Between them are normalisation, gates and copies, each a small
-kernel that reads and writes memory. A profile showed 28% of the GPU's time in multiplication of matrices and 22% in
-copies.
+kernel that reads and writes memory. They add up. A profile showed 28% of the GPU's time in multiplying matrices, and
+22% in copies.
 
 [Liger](https://github.com/linkedin/Liger-Kernel) replaces groups of these with one kernel. It gave 11%,
 from 11,356 to 12,589 tokens a second, and it lowered the peak memory by 7 GB. Its results differed from the standard code by 0.0012 in loss,
@@ -120,14 +122,14 @@ measured on the same rows.
 ## Cause 6: LoRA's own overhead
 
 LoRA adds two small matrices beside each large one. The library we use, PEFT, keeps them in 32-bit and converts every
-input to 32-bit, seven times a layer. The next operation converted it straight back.
+input to 32-bit, seven times a layer. And each time, the next operation converted it straight back.
 
 Two changes removed that work. Dropout of 0 took away a copy of each input and gave 13,409 tokens a second. A short
 replacement for the LoRA step, without the conversions, reached about 15,300. It gives the same result as PEFT's to
 within rounding.
 
 **Copy this:** `lora_lean: true`, which needs `dropout: 0.0`. Dropout guards against memorising, so removing it changes
-the recipe. We never tested its effect on quality on its own.
+the recipe and not only the speed. We never tested its effect on quality on its own.
 
 ## Cause 7: training past the best point
 
@@ -147,33 +149,34 @@ minutes, cost about $1.80 and were thrown away. Evaluating every 200 steps took 
 | An L40S, a cheaper GPU | 4,564, at twice the cost per token |
 | Packs of 12,288 tokens or more | Out of memory |
 
-The Unsloth result is worth a second look if your card is small. It peaked at 11.8 GB, against 57 GB for ours. We did not
-confirm that its packing keeps rows apart on this model, so check that first.
+If your card is small, look at the Unsloth row again. It peaked at 11.8 GB, against 57 GB for ours. We didn't confirm
+that its packing keeps rows apart on this model, so check that first.
 
 ## Why not faster still
 
-At 15,770 tokens a second we use about 22% of the H100's peak. A kernel was running 86% of the time, matrix
-multiplication was 44% of that, and it ran at about 60% of its top speed. The three multiply to 22%. The rest of the time
-goes to reading and writing memory around small matrices. We estimate a ceiling of 25% to 30% for a model of this size
-with LoRA.
+At 15,770 tokens a second we use about 22% of the H100's peak. Where does the rest go? A kernel was running 86% of the
+time, matrix multiplication was 44% of that, and it ran at about 60% of its top speed. Multiply the three and you get
+22%. The rest of the time goes to reading and writing memory around small matrices. We estimate a ceiling of 25% to 30%
+for a model of this size with LoRA.
 
-DeepSpeed and FSDP do not help here. They split a model across several GPUs, and a 4B fits on one.
+DeepSpeed and FSDP don't help here. They split a model across several GPUs, and a 4B fits on one.
 
 ## Mistakes in the measuring
 
 Four wrong numbers nearly led us to wrong decisions.
 
 - **A guess written down as a fact.** We believed that round 9 used a quarter of the GPU. Measured, it was 8.8%.
-- **A baseline that was too short.** Round 9's settings, run again for 30 steps, showed 1,840 tokens a second. The
-  steps were mostly compiles. The full run did 6,060.
+- **A baseline that was too short.** Round 9's settings, run again for 30 steps, showed 1,840 tokens a second. The steps
+  were mostly compiles. The full run did 6,060.
 - **A profiler inside the measured steps.** It made three settings look 30% to 40% too slow. One of them led us to
   credit fused kernels with a gain of 57% that was really 11%.
-- **A quieter GPU.** The usual tool, `nvidia-smi`, read near 0% in a container that was training. Tokens per second does
-  not depend on it.
+- **A quieter GPU.** The usual tool, `nvidia-smi`, read near 0% in a container that was training. Tokens per second
+  doesn't depend on it.
 
-One mistake would have been worse than a wrong number. Installing Liger moved another package, Triton, back from 3.7.1
-to 3.6.0. That version computes wrong gradients for these layers on an H100. flash-linear-attention noticed and refused
-to run. Since then, our image build checks every version and stops if one has moved.
+One mistake could have been worse than a wrong number. Installing Liger moved another package, Triton, back from 3.7.1
+to 3.6.0, and that version computes wrong gradients for these layers on an H100. We were lucky that
+flash-linear-attention noticed and refused to run. Since then, our image build checks every version and stops if one has
+moved.
 
 ## The settings to copy
 

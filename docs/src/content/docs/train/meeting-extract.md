@@ -6,11 +6,11 @@ description: Train a 4B model that lists the decisions and actions in a meeting 
 You will train a model that reads part of a meeting and writes down what was decided and who agreed to do what. At the end
 you will have a model file for your Mac and a score on 14 meetings that it never saw.
 
-It is the best full recipe to do first. The answers were written by people, so you need no API key and no teacher model. All
-the data is under CC BY 4.0, which allows commercial use with credit.
+If you want to do one full recipe, do this one first. People wrote the answers, so you need no API key and no teacher
+model. All the data is under CC BY 4.0, which allows commercial use with credit.
 
 :::note[What we have run]
-We ran steps 1 to 4 on a Mac on 25 December 2026 with copies of the corpora that we already had, and the counts below are
+We ran steps 1 to 4 on a Mac on 25 December 2026 with copies of the corpora we already had, and the counts below are
 from that run. We have not trained this public config from start to end. Our own adapter used similar rows and a different
 starting model.
 :::
@@ -42,9 +42,9 @@ This fetches two sets of transcripts and notes. There is no audio.
 - **AMI** has meetings of teams that design a remote control. People wrote the decisions and actions of each meeting.
 - **ICSI** has meetings of a research group. People wrote the decisions.
 
-In both, the person who wrote a decision also linked it to the words that support it. Those links are what make this recipe
-possible. The downloads are 23 MB and 56 MB, and they unpack to about 700 MB. AMI lands in
-`Evals/runs/public/ami/extracted` and ICSI in `.build/public-data/meeting-extract/raw`. Git ignores both.
+In both, the person who wrote a decision also linked it to the words that support it. Those links make this recipe
+possible, because each answer comes with its proof. The downloads are 23 MB and 56 MB, and they unpack to about 700 MB.
+AMI lands in `Evals/runs/public/ami/extracted` and ICSI in `.build/public-data/meeting-extract/raw`. Git ignores both.
 
 ## 2. Set the test meetings aside first
 
@@ -61,9 +61,9 @@ ami-long: 4 meetings, minutes [77, 75, 68, 71], words [12082, 13102, 10436, 1061
 contaminated (left out): 0 of 124
 ```
 
-Do this before step 3. The next script reads these files and leaves those meetings out of training, along with every other
-meeting of the same teams. If you skip it, the build still works, all 124 AMI meetings go into training, and you have no fair
-test left.
+Do this before step 3. The next script reads these files and leaves those meetings out of training, along with every
+other meeting of the same teams. If you skip this step, nothing will warn you. The build still works, all 124 AMI
+meetings go into training, and you have no fair test left.
 
 ## 3. Build the rows
 
@@ -106,12 +106,13 @@ transcript. The assistant message is the answer to learn, and it looks like this
 The quote is copied from the transcript word for word. That makes the answer easy to check, and a record with no real quote is
 probably invented.
 
-Two facts about these rows will show in your model.
+A model learns what its rows show, so two facts about these rows will show up in yours.
 
-- **They hold decisions and actions only.** The prompt also names open questions and changes, but nobody labelled those in
-  these corpora. Of the 463 training records, 409 are decisions and 54 are actions. Expect a model that writes few actions.
-- **182 of the 404 training rows have an empty list.** Some of those chunks do hold a decision that the annotators left out. So
-  the model learns to be careful, and it will miss things.
+- **They hold decisions and actions only.** The prompt also names open questions and changes, but nobody labelled those
+  in these corpora. Of the 463 training records, 409 are decisions and 54 are actions. Expect a model that writes few
+  actions.
+- **182 of the 404 training rows have an empty list.** Some of those chunks do hold a decision the annotators left
+  out. So the model learns to be careful, a little too careful, and it will miss things.
 
 The folder also has `meta.jsonl`, with the source and licence of every row, and two `-commercial` files. Here those are copies
 of the first two, because every row allows commercial use.
@@ -161,7 +162,7 @@ The run writes to `.build/runs/meeting-extract-public-qwen3.5-4b/`.
 | `train_summary.json` | Minutes, peak memory, final validation loss and the whole loss history |
 | `checkpoints/` | Lets a stopped run go on. Run the same command again. Add `--fresh` to start over |
 
-Look at the curve before you go further. This writes an SVG that you can open in a browser.
+Look at the curve before you go further. This command draws it as an SVG, which you can open in a browser.
 
 ```bash
 python3 scripts/finetune/plot_loss_svg.py .build/runs .build/charts meeting-extract-public-qwen3.5-4b
@@ -193,10 +194,10 @@ third command prints a table. Read these rows first.
 | invented owners | People that the model named and nobody mentioned. It should be 0 |
 
 For comparison, our shipped adapter found 18 of 61 decisions and 9 of 27 actions, with 2 of 120 items unsupported. Apple's
-on-device model found 18 and 11, with 14 of 170. Compare the actions with care. Our copy of the test left out meetings that our
+on-device model found 18 and 11, with 14 of 170. Compare the actions with care. Our copy of the test left out meetings our
 starting model had seen, so its count differs from the 34 that you have.
 
-Tune on `--set dev`. Run `--set test` when you have finished.
+While you are still changing things, use `--set dev`. Run `--set test` once, when you have finished.
 
 ## When something goes wrong
 
@@ -211,6 +212,6 @@ Tune on `--set dev`. Run `--set test` when you have finished.
 
 ## What this model is not
 
-It is not the model that we ship. Ours starts from Hushy's own cleanup model and adds rows that language models labelled. This one
-starts from the open base model and uses only labels from people. [Training history](/models/history/#meeting-extraction-in-november)
-has the results of ours.
+It is not the model we ship. Ours starts from Hushy's own cleanup model and adds rows that language models labelled.
+Yours starts from the open base model and uses only labels from people. [Training
+history](/models/history/#meeting-extraction-in-november) has the results of ours.
