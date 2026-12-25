@@ -1,0 +1,469 @@
+{
+	"what": "Speed of one training job, a LoRA fine-tune of Qwen3.5-4B at rank 32, under different settings. One run each.",
+	"date": "2026-10-26",
+	"operations_per_token": 14280000000.0,
+	"operations_per_token_note": "4 for each of the 3.57 billion weights in the layers: 2 in the forward pass and 2 in the backward pass. Left out: LoRA's own tables, attention scores, the linear-attention scan, word scores and anything computed twice.",
+	"peak_teraflops": {
+		"H100": 989,
+		"L40S": 362,
+		"A100 80GB": 312
+	},
+	"dollars_per_second": {
+		"H100": 0.001273,
+		"L40S": 0.000718,
+		"A100 80GB": 0.00087
+	},
+	"memory_unit": "GiB, 1,073,741,824 bytes",
+	"phases": [
+		{
+			"id": "start",
+			"name": "Where we started",
+			"verdict": "kept",
+			"finding": "A full run of 1,800 steps. Rows were padded, results were computed twice, and many batches had a new width.",
+			"gpu": "H100",
+			"settings": {
+				"padded_to_multiple_of": 256,
+				"rows_per_step": 16,
+				"gradient_checkpointing": true,
+				"liger": false,
+				"lora_dropout": 0.05
+			},
+			"tokens_per_second": 6060,
+			"basis": "one full run: 15,280 tokens and 2.52 seconds a step, without evaluation",
+			"teraflops": 86.5,
+			"share_of_peak": 0.0875,
+			"seconds_per_step": 2.52,
+			"peak_memory_gib": 33.16,
+			"dollars_per_million_tokens": 0.21
+		},
+		{
+			"id": "pack",
+			"name": "Pack the rows, with FlashAttention",
+			"verdict": "kept",
+			"finding": "Rows lie end to end, so almost no work goes to padding. Every step has the same shape, so no kernel is compiled again. The step before is a full run, so the size of this gain is rough.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 16384,
+				"packs_per_step": 1,
+				"gradient_checkpointing": true,
+				"liger": false,
+				"lora_dropout": 0.05
+			},
+			"tokens_per_second": 8784.5,
+			"basis": "log lines",
+			"teraflops": 125.4,
+			"share_of_peak": 0.1268,
+			"seconds_per_step": 1.844,
+			"peak_memory_gib": 21.59,
+			"dollars_per_million_tokens": 0.1449
+		},
+		{
+			"id": "keep-results",
+			"name": "Stop computing results twice",
+			"verdict": "kept",
+			"finding": "Gradient checkpointing is off. The GPU keeps the results of each layer in place of working them out again. Memory goes from 22 to 72 GB, so the packs had to get narrower.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": false,
+				"lora_dropout": 0.05
+			},
+			"tokens_per_second": 11356.0,
+			"basis": "log lines",
+			"tokens_per_second_first_reported": 8010.0,
+			"teraflops": 162.2,
+			"share_of_peak": 0.164,
+			"seconds_per_step": 1.424,
+			"peak_memory_gib": 72.25,
+			"dollars_per_million_tokens": 0.1121
+		},
+		{
+			"id": "fused",
+			"name": "Fused kernels",
+			"verdict": "kept",
+			"finding": "Liger does several small operations in one trip to memory. It also keeps fewer results, so memory falls.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.05
+			},
+			"tokens_per_second": 12588.5,
+			"basis": "log lines",
+			"teraflops": 179.8,
+			"share_of_peak": 0.1818,
+			"seconds_per_step": 1.28,
+			"peak_memory_gib": 65.25,
+			"dollars_per_million_tokens": 0.1011
+		},
+		{
+			"id": "no-dropout",
+			"name": "No LoRA dropout",
+			"verdict": "kept",
+			"finding": "Dropout made a changed copy of the input of every LoRA table. Without it there is no copy to write or keep.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": 13409.0,
+			"basis": "log lines",
+			"teraflops": 191.5,
+			"share_of_peak": 0.1936,
+			"seconds_per_step": 1.2,
+			"peak_memory_gib": 59.38,
+			"dollars_per_million_tokens": 0.0949
+		},
+		{
+			"id": "no-conversion",
+			"name": "Leave LoRA's inputs in 16 bits",
+			"verdict": "kept",
+			"finding": "The library turned each LoRA input into 32 bits, and the next operation turned it straight back. The result is the same without the detour.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_input_cast": false
+			},
+			"tokens_per_second": 14879.0,
+			"basis": "log lines",
+			"teraflops": 212.5,
+			"share_of_peak": 0.2148,
+			"seconds_per_step": 1.082,
+			"peak_memory_gib": 56.57,
+			"dollars_per_million_tokens": 0.0855,
+			"utilisation_reading_percent": 100.0
+		},
+		{
+			"id": "lean",
+			"name": "Add LoRA's correction in one operation",
+			"verdict": "kept",
+			"finding": "One kernel multiplies and adds, where there were several. The gain over the step before is too small for one run to prove.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true
+			},
+			"tokens_per_second": 15333,
+			"basis": "worked out from the time of the steps without the profiler",
+			"tokens_per_second_first_reported": 9944.0,
+			"teraflops": 219.0,
+			"share_of_peak": 0.2214,
+			"seconds_per_step": 1.05,
+			"peak_memory_gib": 56.57,
+			"dollars_per_million_tokens": 0.083,
+			"utilisation_reading_percent": 100.0,
+			"profile": {
+				"share_of_time_a_kernel_ran": 0.86,
+				"share_of_that_spent_multiplying": 0.436,
+				"teraflops_while_multiplying": 582.0
+			}
+		},
+		{
+			"id": "wider",
+			"name": "Wider packs",
+			"verdict": "kept",
+			"finding": "The memory we saved pays for 10,240 tokens in a pack. A step takes longer and does more. This is the setting we trained with.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 10240,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true
+			},
+			"tokens_per_second": 15770.5,
+			"basis": "log lines",
+			"teraflops": 225.2,
+			"share_of_peak": 0.2277,
+			"seconds_per_step": 1.277,
+			"peak_memory_gib": 68.4,
+			"dollars_per_million_tokens": 0.0807,
+			"utilisation_reading_percent": 100.0
+		},
+		{
+			"id": "no-dropout-again",
+			"name": "No LoRA dropout, run again",
+			"verdict": "repeat",
+			"finding": "The settings of an earlier phase in a new container, 5% slower than the first time. Treat smaller gaps as luck.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": 12766,
+			"basis": "worked out from the time of the steps without the profiler",
+			"tokens_per_second_first_reported": 8299.0,
+			"teraflops": 182.3,
+			"share_of_peak": 0.1843,
+			"seconds_per_step": 1.26,
+			"peak_memory_gib": 59.38,
+			"dollars_per_million_tokens": 0.0997,
+			"utilisation_reading_percent": 100.0,
+			"profile": {
+				"share_of_time_a_kernel_ran": 0.835,
+				"share_of_that_spent_multiplying": 0.35,
+				"teraflops_while_multiplying": 619.0
+			}
+		},
+		{
+			"id": "start-short",
+			"name": "The starting point, for 20 steps only",
+			"verdict": "misleading",
+			"finding": "Nearly every batch had a new width, so the clock mostly measured compiling. The full run did three times as well.",
+			"gpu": "H100",
+			"settings": {
+				"padded_to_multiple_of": 256,
+				"rows_per_step": 16,
+				"gradient_checkpointing": true,
+				"liger": false,
+				"lora_dropout": 0.05
+			},
+			"tokens_per_second": 1840.0,
+			"basis": "log lines",
+			"teraflops": 26.3,
+			"share_of_peak": 0.0266,
+			"seconds_per_step": 8.142,
+			"peak_memory_gib": 25.91,
+			"dollars_per_million_tokens": 0.6918
+		},
+		{
+			"id": "pack-16k",
+			"name": "One pack of 16,384",
+			"verdict": "out of memory",
+			"finding": "It needed more than the 79 GB on the card.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 16384,
+				"packs_per_step": 1,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": null,
+			"peak_memory_gib": null
+		},
+		{
+			"id": "pack-16k-quarter",
+			"name": "One pack of 16,384, every fourth layer computed twice",
+			"verdict": "out of memory",
+			"finding": "Recomputing a quarter of the layers did not save enough.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 16384,
+				"packs_per_step": 1,
+				"gradient_checkpointing": "every 4th layer",
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": null,
+			"peak_memory_gib": null
+		},
+		{
+			"id": "pack-12k",
+			"name": "One pack of 12,288",
+			"verdict": "out of memory",
+			"finding": "It stopped after one step. What counts is the pack on the GPU at one time, not the tokens in a step.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 12288,
+				"packs_per_step": 1,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true
+			},
+			"tokens_per_second": null,
+			"peak_memory_gib": null
+		},
+		{
+			"id": "compile",
+			"name": "Compile part of the model",
+			"verdict": "no gain",
+			"finding": "torch.compile on one part of each layer. The same settings without it ran at 219 teraflops.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true,
+				"compile_regions": "mlp"
+			},
+			"tokens_per_second": 15205.0,
+			"basis": "log lines",
+			"teraflops": 217.1,
+			"share_of_peak": 0.2195,
+			"seconds_per_step": 1.053,
+			"peak_memory_gib": 56.57,
+			"dollars_per_million_tokens": 0.0837,
+			"utilisation_reading_percent": 100.0
+		},
+		{
+			"id": "fp8",
+			"name": "8-bit multiplication",
+			"verdict": "rejected",
+			"finding": "It was the fastest, and it failed our packing check. A row alone and the same row in a pack differed by up to 0.08 in loss.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true,
+				"fp8_base": true
+			},
+			"tokens_per_second": 15936.5,
+			"basis": "log lines",
+			"teraflops": 227.6,
+			"share_of_peak": 0.2301,
+			"seconds_per_step": 1.01,
+			"peak_memory_gib": 56.58,
+			"dollars_per_million_tokens": 0.0799,
+			"utilisation_reading_percent": 100.0,
+			"packing_check": {
+				"passed": false,
+				"rows": 32,
+				"largest_gap": 0.08244,
+				"mean_gap": 0.01761,
+				"mean_gap_without_boundaries": 0.22478
+			}
+		},
+		{
+			"id": "two-runs",
+			"name": "Two training runs on one GPU",
+			"verdict": "slower",
+			"finding": "Together they did less than one run alone.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 4096,
+				"packs_per_step": 4,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0,
+				"lora_lean": true,
+				"processes": 2
+			},
+			"tokens_per_second": 13648.5,
+			"basis": "log lines of both runs, added up",
+			"teraflops": 194.9,
+			"share_of_peak": 0.1971,
+			"seconds_per_step": 2.272,
+			"peak_memory_gib": 67.28,
+			"dollars_per_million_tokens": 0.0933
+		},
+		{
+			"id": "unsloth",
+			"name": "Another trainer, Unsloth",
+			"verdict": "slower",
+			"finding": "About 10% slower than ours at the same pack size, in a fifth of the memory. We did not confirm that it keeps packed rows apart on this model.",
+			"gpu": "H100",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"trainer": "unsloth 2026.10.8",
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": 13861.0,
+			"basis": "log lines",
+			"teraflops": 197.9,
+			"share_of_peak": 0.2001,
+			"seconds_per_step": 1.17,
+			"peak_memory_gib": 11.77,
+			"dollars_per_million_tokens": 0.0918
+		},
+		{
+			"id": "l40s",
+			"name": "A cheaper GPU, the L40S",
+			"verdict": "costs more",
+			"finding": "For 56% of the price of an H100 it did 34% of the work, at nearly the same settings.",
+			"gpu": "L40S",
+			"settings": {
+				"pack_tokens": 4096,
+				"packs_per_step": 4,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": 4563.5,
+			"basis": "log lines",
+			"teraflops": 65.2,
+			"share_of_peak": 0.18,
+			"seconds_per_step": 3.438,
+			"peak_memory_gib": 35.55,
+			"dollars_per_million_tokens": 0.1573,
+			"utilisation_reading_percent": 100.0
+		},
+		{
+			"id": "a100",
+			"name": "A cheaper GPU, the A100",
+			"verdict": "no result",
+			"finding": "It reached our time limit before its first ten steps were done.",
+			"gpu": "A100 80GB",
+			"settings": {
+				"pack_tokens": 8192,
+				"packs_per_step": 2,
+				"gradient_checkpointing": false,
+				"liger": true,
+				"lora_dropout": 0.0
+			},
+			"tokens_per_second": null,
+			"peak_memory_gib": null
+		}
+	],
+	"packing_checks": [
+		{
+			"name": "Packed rows, standard kernels, packs of 16,384",
+			"passed": true,
+			"rows": 48,
+			"largest_gap": 0.0,
+			"mean_gap": 0.0,
+			"mean_gap_without_boundaries": 0.33738
+		},
+		{
+			"name": "Packed rows, fused kernels, packs of 16,384",
+			"passed": true,
+			"rows": 48,
+			"largest_gap": 0.0,
+			"mean_gap": 0.0,
+			"mean_gap_without_boundaries": 0.33493
+		},
+		{
+			"name": "The final settings, packs of 10,240",
+			"passed": true,
+			"rows": 48,
+			"largest_gap": 0.0,
+			"mean_gap": 0.0,
+			"mean_gap_without_boundaries": 0.31655
+		},
+		{
+			"name": "8-bit multiplication, packs of 8,192",
+			"passed": false,
+			"rows": 32,
+			"largest_gap": 0.08244,
+			"mean_gap": 0.01761,
+			"mean_gap_without_boundaries": 0.22478
+		}
+	]
+}

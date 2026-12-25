@@ -1,0 +1,42 @@
+---
+// Where the seconds of one training step go, before and after two changes to LoRA. From the profiles in training/runs/h100-probes.json.
+import probes from '../../../../training/runs/h100-probes.json';
+const PEAK = probes.peak_teraflops.H100;
+const rows = [['no-dropout-again', 'Before the two LoRA changes'], ['lean', 'After them']].map(([id, name]) => {
+	const p = probes.phases.find((phase) => phase.id === id)!, step = p.seconds_per_step!, profile = p.profile!;
+	const busy = step * profile.share_of_time_a_kernel_ran, multiply = busy * profile.share_of_that_spent_multiplying;
+	return { name, step, multiply, other: busy - multiply, idle: step - busy, atPeak: (multiply * profile.teraflops_while_multiplying) / PEAK };
+});
+const longest = Math.max(...rows.map((r) => r.step));
+const s = (value: number) => value.toFixed(2);
+---
+
+<div class="budget">
+	{rows.map((r) => (
+		<div class="step">
+			<p><b>{r.name}</b> <span>{s(r.step)} seconds</span></p>
+			<div class="time" style={`width:${(r.step / longest) * 100}%`}>
+				<span class="mul" style={`flex-grow:${r.multiply}`}><i style={`width:${(r.atPeak / r.multiply) * 100}%`}></i><em>{s(r.multiply)}</em></span>
+				<span class="other" style={`flex-grow:${r.other}`}><em>{s(r.other)}</em></span>
+				<span class="idle" style={`flex-grow:${r.idle}`}><em>{s(r.idle)}</em></span>
+			</div>
+		</div>
+	))}
+	<ul>
+		<li><i class="mul"></i>Multiplying tables. The striped part, {s(rows[1].atPeak)} s, is all it would need at {PEAK} teraflops.</li>
+		<li><i class="other"></i>Other kernels: copies, norms, additions, the linear-attention scan.</li>
+		<li><i class="idle"></i>No kernel running.</li>
+	</ul>
+</div>
+
+<style>
+	.step + .step { margin-top: 1rem; }
+	p { display: flex; justify-content: space-between; margin: 0 0 0.3rem; font-variant-numeric: tabular-nums; } b { color: var(--ink); }
+	.time { display: flex; gap: 2px; height: 3rem; }
+	.time span { position: relative; flex-basis: 0; min-width: 0; display: grid; place-items: center end; padding-inline-end: 0.3rem; overflow: hidden; }
+	em { position: relative; font-style: normal; font-weight: 700; color: var(--sl-color-black); font-variant-numeric: tabular-nums; }
+	.mul { background: var(--a); } .other { background: var(--b); } .idle { background: var(--mute); }
+	.time .mul i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, transparent 0 5px, var(--sl-color-black) 5px 6px); border-inline-end: 2px solid var(--sl-color-black); }
+	ul { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+	li { display: grid; grid-template-columns: 0.9rem 1fr; gap: 0.6rem; line-height: 1.45; } li i { width: 0.9rem; height: 0.9rem; margin-top: 0.2rem; border-radius: 2px; }
+</style>

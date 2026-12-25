@@ -1,0 +1,141 @@
+---
+// Every phase of our H100 speed probes. Each row is a <details>, so it works without JavaScript.
+import probes from '../../../../training/runs/h100-probes.json';
+
+// The commit that these line numbers belong to.
+const code = 'https://github.com/hushyhq/hushy/blob/d07323005dc19dbe96b9bcd2eda49401d141da3f/';
+const cuda = `${code}scripts/finetune/cuda/`;
+const links: Record<string, [string, string]> = {
+	pack: [`${cuda}packing.py#L36-L62`, 'pack_rows in packing.py, turned on by packing: true'],
+	'keep-results': [`${cuda}train_cuda.py#L450-L451`, 'gradient_checkpointing: false in train_cuda.py'],
+	fused: [`${cuda}train_cuda.py#L311-L318`, 'apply_liger in train_cuda.py, turned on by liger: true'],
+	'no-dropout': [`${cuda}train_cuda.py#L382-L385`, 'dropout: 0.0, read in train_cuda.py'],
+	'no-conversion': [`${cuda}fastpath.py#L34-L40`, 'disable_lora_input_cast in fastpath.py, turned on by lora_input_cast: false'],
+	lean: [`${cuda}fastpath.py#L43-L65`, 'the lean forward in fastpath.py, turned on by lora_lean: true'],
+	wider: [`${code}training/modal/configs/cleanup-public-packed-4b.yaml#L12-L27`, 'the finished settings, with pack_tokens: 10240'],
+	compile: [`${cuda}fastpath.py#L184-L202`, 'compile_regions in fastpath.py'],
+	fp8: [`${cuda}fastpath.py#L110-L160`, 'the 8-bit multiplication in fastpath.py'],
+	l40s: [`${cuda}fastpath.py#L163-L180`, 'the kernels for other cards in fastpath.py'],
+};
+const ZOOM = 250;
+const n = (value: number, digits = 0) => value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const phases = probes.phases.map((p) => ({ ...p, peak: probes.peak_teraflops[p.gpu as keyof typeof probes.peak_teraflops] }));
+const kept = phases.filter((p) => p.verdict === 'kept').map((p, i, all) => ({ ...p, before: i ? all[i - 1].teraflops! : p.teraflops! }));
+const rest = phases.filter((p) => p.verdict !== 'kept').map((p) => ({ ...p, before: 0 }));
+const groups = [{ title: 'Kept, in this order', rows: kept }, { title: 'Everything else we tried', rows: rest }];
+const facts = (p: (typeof kept)[number]) => [
+	['Tokens a second', p.tokens_per_second ? `${p.basis?.startsWith('worked') ? 'about ' : ''}${n(p.tokens_per_second)}` : 'none'],
+	['Seconds a step', p.seconds_per_step ? n(p.seconds_per_step, 2) : 'none'],
+	['Peak memory', p.verdict === 'out of memory' ? 'over 79 GB' : p.peak_memory_gib ? `${n(p.peak_memory_gib)} GB` : 'none'],
+	['A million tokens', p.dollars_per_million_tokens ? `$${n(p.dollars_per_million_tokens, 3)}` : 'none'],
+];
+const say = (p: (typeof kept)[number]) => (p.teraflops ? `${n(p.teraflops)} of ${p.peak} teraflops, ${n(p.share_of_peak! * 100, 1)}%` : `no speed: ${p.verdict}`);
+const first = kept[0];
+---
+
+<div class="probe">
+	<div class="whole">
+		<p aria-live="polite"><b id="probe-name">{first.name}</b> <span id="probe-share">{say(first)}</span></p>
+		<div class="paper"><i id="probe-before" style={`width:${first.share_of_peak! * 100}%`}></i><i id="probe-gain" style="width:0"></i></div>
+		<p class="ends"><span>0</span><span id="probe-peak">All that the GPU can do on paper: {first.peak}</span></p>
+	</div>
+	<div class="controls" hidden>
+		<button type="button" id="probe-back" disabled>Back</button>
+		<button type="button" id="probe-next" class="primary">Next change</button>
+	</div>
+	<p id="probe-finding" aria-live="polite">{first.finding}</p>
+	{groups.map(({ title, rows }) => (
+		<section>
+			<p class="group">{title}</p>
+			{rows.map((p) => (
+				<details name="probe" id={`probe-${p.id}`} open={p === first} data-kept={p.verdict === 'kept' ? '' : undefined}
+					data-name={p.name} data-share={say(p)} data-tf={p.teraflops ?? 0} data-before={p.before} data-peak={p.peak} data-finding={p.finding}>
+					<summary>
+						<span class="name">{p.name}</span>
+						<span class="tf">{p.teraflops ? n(p.teraflops) : p.verdict}</span>
+						{p.teraflops && (
+							<span class="bar" aria-hidden="true">
+								<i class="old" style={`width:${(p.before / ZOOM) * 100}%`}></i><i class={p.verdict === 'kept' ? 'gain' : 'other'} style={`width:${((p.teraflops - p.before) / ZOOM) * 100}%`}></i>
+							</span>
+						)}
+					</summary>
+					<div class="more">
+						{p.before > 0 && p !== first && <p class="delta">+{n(p.teraflops! - p.before)} teraflops, {n((p.teraflops! / p.before - 1) * 100)}% more than the row above.</p>}
+						<p>{p.finding}</p>
+						<dl>{facts(p).map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+						{links[p.id] && <p>Code: <a href={links[p.id][0]}>{links[p.id][1]}</a></p>}
+					</div>
+				</details>
+			))}
+		</section>
+	))}
+</div>
+
+<script>
+	const root = document.querySelector<HTMLElement>('.probe');
+	if (root) {
+		const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#probe-${id}`)!;
+		const all = [...root.querySelectorAll<HTMLDetailsElement>('details')];
+		const kept = all.filter((row) => 'kept' in row.dataset);
+		const back = $<HTMLButtonElement>('back'), next = $<HTMLButtonElement>('next');
+		let at = 0;
+		const show = (row: HTMLDetailsElement) => {
+			const { name, share, tf, before, peak, finding } = row.dataset as Record<string, string>;
+			const part = (value: number) => `${(value / Number(peak)) * 100}%`;
+			$('name').textContent = name;
+			$('share').textContent = share;
+			$('finding').textContent = finding;
+			$('peak').textContent = `All that the GPU can do on paper: ${peak}`;
+			$('before').style.width = part(Number(before));
+			$('gain').style.width = part(Number(tf) - Number(before));
+			if (kept.includes(row)) at = kept.indexOf(row);
+			back.disabled = at === 0;
+			next.disabled = at === kept.length - 1;
+		};
+		all.forEach((row) => row.addEventListener('toggle', () => {
+			if (!row.open) return;
+			all.forEach((other) => { if (other !== row) other.open = false; });   // for browsers without details[name]
+			show(row);
+		}));
+		const go = (step: number) => {
+			kept[at + step].open = true;
+			show(kept[at + step]);
+			// A disabled button loses the keyboard focus, so hand it to the other one.
+			if (step > 0 && next.disabled) back.focus();
+			if (step < 0 && back.disabled) next.focus();
+		};
+		back.addEventListener('click', () => go(-1));
+		next.addEventListener('click', () => go(1));
+		root.querySelector<HTMLElement>('.controls')!.hidden = false;
+	}
+</script>
+
+<style>
+	p { margin: 0; }
+	.whole p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-variant-numeric: tabular-nums; }
+	.whole b { color: var(--ink); }
+	.paper { display: flex; height: 2.1rem; margin: 0.45rem 0 0.25rem; background: var(--fill); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+	.paper i { flex: none; transition: width 250ms ease-out; }
+	#probe-before, .old { background: var(--a); } #probe-gain, .gain { background: var(--b); } .other { background: var(--mute); }
+	.whole .ends { color: var(--mute); }
+	.controls[hidden] { display: none; }
+	/* On a phone the open row can be far below the buttons, so its text is repeated beside them. */
+	#probe-finding { display: none; margin-top: 0.8rem; line-height: 1.5; min-height: 7.5em; }
+	@media (max-width: 40rem) { #probe-finding { display: block; } }
+	.group { margin: 1.3rem 0 0.2rem; color: var(--ink); font-weight: 600; }
+	details { border-top: 1px solid var(--line); }
+	summary { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; padding: 0.55rem 0.2rem; cursor: pointer; list-style: none; }
+	summary::-webkit-details-marker { display: none; }
+	summary:hover, details[open] summary { background: var(--fill); }
+	summary:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: -2px; }
+	.name { color: var(--ink); } .tf { font-variant-numeric: tabular-nums; }
+	details[open] .name, details[open] .tf { font-weight: 600; color: var(--ink); }
+	.bar { grid-column: 1 / -1; display: flex; height: 0.6rem; }
+	.bar i { height: 100%; } .bar i:last-child { border-radius: 0 2px 2px 0; }
+	.more { display: grid; gap: 0.55rem; padding: 0.5rem 0.2rem 0.9rem; line-height: 1.55; }
+	.delta { color: var(--ink); font-weight: 600; }
+	dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
+	dt { color: var(--mute); } dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+	a { color: var(--sl-color-text-accent); overflow-wrap: anywhere; }
+	@media (prefers-reduced-motion: reduce) { .paper i { transition: none; } }
+</style>

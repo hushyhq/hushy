@@ -35,7 +35,7 @@ export default defineConfig({
             },
             {
               label: '3. Make it fit, make it fast',
-              items: ['learn/memory', 'learn/faster-training', 'learn/faster-answers'],
+              items: ['learn/memory', 'learn/faster-training', 'learn/teraflops', 'learn/faster-answers'],
             },
             { label: '4. Go further', items: ['learn/beyond-examples'] },
             'learn/glossary',
