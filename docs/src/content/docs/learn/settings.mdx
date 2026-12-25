@@ -17,10 +17,10 @@ goes wrong.
 |---|---|---|
 | Base model | The smallest one that nearly does the job with a good prompt | It plateaus while a larger one does not |
 | Learning rate | 1e-4 to 2e-4 for LoRA | The loss jumps around (lower it) or barely moves (raise it) |
-| Epochs | 2, with early stopping | Validation loss is still falling at the end (add one) or rises early (remove one) |
+| Epochs | 2, with early stopping | Validation loss is still falling at the end (try one more, and test it) or rises early (remove one) |
 | Batch size | An effective batch of 8 to 16 | You run out of memory (halve the batch, double the accumulation) |
 | LoRA rank | 16 or 32 | Rarely. Try data first |
-| Longest row | The length of your 99th percentile row | Rows are being cut or dropped |
+| Longest row | A limit that fits 99 of every 100 rows | Rows are being cut or dropped |
 
 ## Base model
 

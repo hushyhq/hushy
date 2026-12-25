@@ -111,7 +111,7 @@ EOF_COMPARE
 ```
 
 The last number is a sign test. Above 0.05, treat the two models as equal. A low number still does not cover the luck of the training seed. In
-our runs, seeds alone moved the score by up to 15 of 300.
+our runs, seeds alone moved the score by up to 18 of 300.
 
 Then read every row in the "worse" list. A model can win on the total and start to drop the word "not".
 

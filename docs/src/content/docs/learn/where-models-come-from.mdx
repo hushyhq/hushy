@@ -43,7 +43,7 @@ It is the same loop as before: guess, measure, find the direction, move. Only th
 |---|---|---|
 | Starts from | Random numbers | A model that already knows language |
 | Learns from | Trillions of tokens of any text | Hundreds to thousands of examples of one job |
-| Takes | Weeks on very many GPUs | Minutes to hours on one |
+| Takes | Weeks on thousands of graphics cards | Minutes to hours on one, or on a Mac |
 
 ## The other names you will hear
 
@@ -61,7 +61,7 @@ first model.
 
 Often you do not. Try these in order, and stop when one is good enough:
 
-1. **Write a better instruction.** Say what a good answer is, in the way you would tell a new colleague. This takes minutes.
+1. **Write a better prompt.** The *prompt* is the text that you send to the model: the instruction and the input. Say what a good answer is, in the way you would tell a new colleague. This takes minutes.
 2. **Show examples in the prompt.** Three to five pairs of input and answer fix most problems of format.
 3. **Give it the facts.** If the model has to know your price list, put the right part of the price list in the prompt. A
    program can look it up for each question. This is called *retrieval*, or RAG.
@@ -92,4 +92,4 @@ small, the job was easy to show, and the model had to be small. So we fine-tuned
 
 <Check q="Why does fine-tuning work with 2,000 examples when pre-training needs trillions of tokens?">The model already knows language. Fine-tuning does not teach it English. It teaches it which of the things that it can already do you want here.</Check>
 
-That is the theory you need. In part 2 you train a real model.
+That is the theory you need to begin. Next, you train a real model.

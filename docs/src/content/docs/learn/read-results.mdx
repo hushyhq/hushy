@@ -33,7 +33,8 @@ Look for three things:
 1. **A steep fall, then a long flat part.** Most of the learning happens early. The hands-on lesson went from 2.345 to 0.218
    in 100 steps.
 2. **A validation line that never turns up.** The model is still getting better on rows that it has not seen. This line was
-   still falling at the last step, so the model could take a little more training.
+   still falling at the last step, so a longer run is worth a try. We tried one, and at this learning rate it did not help. A
+   falling line is a hint and not a promise.
 3. **A gap that opens in the second pass.** Around step 440 the training loss drops below the validation loss, because the
    model now sees each row for the second time. A gap alone is normal. A gap with a rising validation loss is not.
 
@@ -55,7 +56,7 @@ points. Judge the trend.
 The validation loss jumps at the point where the model starts to see every row for the third time. The training loss
 drops at the same moment. The model is now remembering rows, and that does not help with new ones.
 
-**Early stopping** protects you. The trainer keeps the checkpoint with the lowest validation loss, and it ends the run
+**Early stopping** protects you. The trainer saves a copy of the model at each check, called a **checkpoint**. It keeps the one with the lowest validation loss, and it ends the run
 after three checks without a better one. Turn it on in every run.
 
 ## A low loss can hide a poor model

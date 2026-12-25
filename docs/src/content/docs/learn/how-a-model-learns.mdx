@@ -7,7 +7,7 @@ import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 import OneWeight from "../../../components/learn/OneWeight.astro";
 
-<Lesson part="1, What training is" time="12 minutes" needs="Python, if you want to run the two small programs">You will be able to explain loss, slope and learning rate with one worked example, and say why the same loop trains a model of any size.</Lesson>
+<Lesson part="1, What training is" time="12 minutes" needs="Nothing to read it. A Mac with Apple silicon to run the second program">You will be able to explain loss, slope and learning rate with one worked example, and say why the same loop trains a model of any size.</Lesson>
 
 ## The job
 
@@ -30,13 +30,20 @@ a large mistake count for much more than a small one.
 
 **3. Find the direction.** Would a larger weight make the loss smaller, or a smaller one? Here you can see that the guess
 was too low, so the weight should go up. For a large model you cannot see it, so you calculate it. The result is called
-the **gradient**. It is the slope of the loss: which way is uphill, and how steep it is. For this example it is
-2 × (2 − 6.2) × 10 = −84. The minus sign says that the loss falls when the weight rises.
+the **gradient**. It is the slope of the loss: which way is uphill, and how steep it is.
+
+You can find it with a nudge. Raise the weight from 0.200 to 0.201. The guess becomes 2.01, the mistake 4.19, and the
+loss 17.556. So a nudge of 0.001 changed the loss by −0.084. For a whole unit that is about −84. The minus sign says that the
+loss falls when the weight rises, and 84 says how steeply. Programs use a formula in place of the nudge, and get the same
+number.
 
 **4. Move a little.** Go against the slope, by a small part of it. The part is the **learning rate**. With a learning rate
 of 0.002, the weight moves by 0.002 × 84 = 0.168, from 0.2 to 0.368.
 
 Now guess again. 0.368 × 10 = 3.68. That is still wrong, and less wrong. The loss fell from 17.64 to 6.35.
+
+The next step is smaller, although the learning rate is the same. The mistake has shrunk, so the slope is less steep. Do the
+nudge again at 0.368 and you get about −50 in place of −84.
 
 That is training. Everything else in this course makes these four steps work better, faster, or on more numbers.
 
@@ -48,7 +55,12 @@ With a small rate the dot creeps. With 0.005 it lands in one step. At 0.010 it j
 because each step goes exactly as far past the bottom as it started. At 0.012 each jump is larger than the last, and the
 model gets worse with every step. When people say that a training run *diverged*, this is what happened.
 
-The same thing is a short program with no packages to install:
+The same thing is a short program with no packages to install. Get the code first, and run every command from its folder:
+
+```bash
+git clone https://github.com/hushyhq/hushy.git
+cd hushy
+```
 
 ```bash
 python3 training/from-scratch/one_number.py
@@ -82,7 +94,8 @@ two times as long as making the guess. Every training library does it for you.
 ### How wrong is a wrong word?
 
 A language model gives likelihoods, so its mistake is measured from the likelihood that it gave the right word. The loss
-is minus the logarithm of that number. You do not need to calculate it. You need a feeling for the scale:
+comes from that likelihood by a fixed rule (its name is the *negative logarithm*, and you will not need it again). What
+matters is the scale:
 
 | Likelihood given to the right word | Loss |
 |---:|---:|
@@ -93,12 +106,13 @@ is minus the logarithm of that number. You do not need to calculate it. You need
 | 1% | 4.61 |
 
 In the last lesson, the model gave *Portugal* 1.2% before training and 96.5% after. Its loss on that one word fell from
-4.41 to 0.04. The loss that a trainer prints is the average over all the words in the batch.
+4.41 to 0.04. The loss that a trainer prints is an average over many words.
 
 ## Watch a model learn to spell
 
 This program builds a small language model with 628,697 weights and fills them with random numbers. Then it reads 7,000
-questions, one letter at a time, and learns to guess the next letter. It takes 20 seconds on an M4 Pro.
+questions, one letter at a time, and learns to guess the next letter. It takes 20 seconds on an M4 Pro. You need a Mac with
+Apple silicon and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the packages.
 
 ```bash
 PY="$(scripts/finetune/venv.sh)"
@@ -135,8 +149,8 @@ the thing that trained every large model you have used.
 
 <Check q="The loss goes 17.6, 34.6, 67.8, 132.8. What is happening, and what do you change?">Each step jumps past the best point and lands further away. The learning rate is too high. Make it smaller.</Check>
 
-<Check q="In the hand example, why did the second step move the weight less than the first, although the learning rate was the same?">The step is the learning rate times the slope. Near the bottom of the bowl the slope is less steep, so the steps shrink by themselves.</Check>
+<Check q="In the hand example, why did the second step move the weight less than the first, although the learning rate was the same?">The step is the learning rate times the slope. The mistake was smaller by then, so the slope was less steep, and the step shrank with it.</Check>
 
 <Check q="A model has a loss of 0.04 on the word “Portugal”. Is the word a fact?">No. It means that the model expected that word there. It is a fact only if your examples were right.</Check>
 
-One learning rate for every weight worked for one number. Next you will see why it is not enough for millions.
+Next, what those millions of numbers do with your sentence.

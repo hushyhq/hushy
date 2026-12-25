@@ -91,6 +91,17 @@ This number is your **baseline**. Without it, you could not say that training he
 "$PY" scripts/finetune/train_mlx.py --config training/first-model/config.yaml
 ```
 
+The settings are in the file at the end. These are the lines that matter:
+
+| Line in `config.yaml` | Meaning |
+|---|---|
+| `model: mlx-community/Qwen3-0.6B-4bit` | The model to start from |
+| `mask_prompt: true` | Learn from the answer only, not from the question |
+| `rank: 16` | The size of the small add-on that you train. [LoRA](/learn/lora/) explains it |
+| `learning_rate: 2.0e-4` | How far each step moves the numbers. This is 0.0002 |
+| `batch_size: 4` | Rows that the model reads before each step |
+| `iters: 500` | Steps. 500 steps of 4 rows read all 2,000 rows once |
+
 Every 25 steps the trainer prints a line, and every 100 steps it checks the validation rows:
 
 ```text
@@ -107,8 +118,8 @@ Saved final weights to .build/first-model/adapter/adapters.safetensors.
 The loss says how surprised the model is by the right answer. It fell from 2.345 to 0.218 in the first 100 steps. That
 is where most of the learning happened.
 
-You trained 10 million numbers out of 596 million. They are in `adapters.safetensors`, a 40 MB file. The original model
-has not changed.
+You trained 10 million numbers out of 596 million. They are in `adapters.safetensors`, a 40 MB file called an **adapter**.
+The original model has not changed. When the two are loaded together, you have your model.
 
 ## 5. Score it again
 
@@ -186,14 +197,14 @@ did for Hushy was the same loop with more rows, larger models and harder tests.
 | `uv: command not found` | Install uv from the link above, then open a new terminal window |
 | `No such file or directory` for a script | Run every command from the `hushy` folder |
 | Training is much slower than ours | Older chips have less memory bandwidth. Add `--iters 200` for a shorter run |
-| The loss is `nan` | The learning rate is too high. Use the value in `config.yaml` |
+| The loss is `nan`, which means *not a number* | The learning rate is too high. Use the value in `config.yaml` |
 
 ## Where to go next
 
 - [What fine-tuning does](/learn/how-it-works/) follows one of your rows through the training.
 - [What a model is](/learn/what-is-a-model/) starts part 1, if you came here first.
 - [Read your results](/learn/read-results/) shows the loss curves and scores of our own runs, and how to tell a real
-  gain from a lucky one. When we ran this lesson again with another seed, it scored 329.
+  gain from a lucky one. When we ran this lesson again with the rows in another order, it scored 329.
 
 :::caution
 We use Disfl-QA only to test Hushy's own models. If you train on it, do not compare your score on it with ours.

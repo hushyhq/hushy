@@ -6,7 +6,7 @@ description: The turning points of six weeks of training, and then every round w
 What does a real training project look like from start to end? Ours had more than 60 trained models, and three of them ship.
 
 This page has the turning points first and the full record after them. The main score is public 300, the number of exact
-matches out of 300 dictations. A gap under about 15 is noise between seeds. [How we measured](/models/measurement/)
+matches out of 300 dictations. A gap under about 18 can be noise between seeds. [How we measured](/models/measurement/)
 explains the tests.
 
 ## The score over time

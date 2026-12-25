@@ -44,7 +44,7 @@ that. For each token, it gives every earlier token a share, and the shares add u
 shares.
 
 Here is a real example. It is the sentence from the tool in [What a model is](/learn/what-is-a-model/), and the model is about to write
-the name of a country:
+the name of a country. The sentence comes after a short instruction, which the model can also look at:
 
 <Attention />
 
@@ -86,8 +86,8 @@ why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design n
 ## What this means for you
 
 - **Cost follows tokens.** Price, memory and time all count tokens, so count tokens and not words or rows.
-- **The context is limited.** The model can only use what is in front of it, up to a maximum length. Text beyond that is
-  cut off without a warning.
+- **The context is limited.** The model can only use what is in front of it, up to a maximum length. Depending on the program,
+  a text that is too long is cut off or left out, often without a warning.
 - **The architecture decides which tools work.** Before you choose a base model, check that your trainer supports it well.
 
 ## Check yourself

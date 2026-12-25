@@ -13,10 +13,10 @@ export const plan = Array.from({ length: 41 }, (_, i) => {
 	return [s, s < warm ? (2 * s) / warm : 1 + Math.cos((Math.PI * (s - warm)) / (all - warm))];
 });
 
-<Lesson part="1, What training is" time="10 minutes">You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
+<Lesson part="2, Fine-tune a model" time="10 minutes">You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
 
-The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In the last
-lesson it was one line: subtract the learning rate times the slope. That is called **gradient descent**. This lesson shows
+The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In
+[How a model learns](/learn/how-a-model-learns/) it was one line: subtract the learning rate times the slope. That is called **gradient descent**. This lesson shows
 what goes wrong with it and what people do about it.
 
 ## Problem 1: the ground is not equally steep
@@ -29,7 +29,7 @@ is small enough for the walls, it crawls along the floor.
 
 <Optimisers />
 
-Raise the step size to 1.75 and plain steps run away, while the other two still arrive. This is what the other two do:
+Step size here is the learning rate. Raise it to 1.75 and plain steps run away, while the other two still arrive. This is what the other two do:
 
 - **Momentum** remembers where it was going. Steps that keep pointing the same way add up, and steps that jump from side
   to side cancel out.
@@ -50,7 +50,7 @@ The exact slope would need every row of your data. For 50,000 rows that is far t
 takes a few rows, works out the slope for those, and moves. That group is a **batch**.
 
 The slope from a batch is an estimate. Another batch would give a slightly different one, so the loss goes up and down on
-its way down. In the [hands-on lesson](/learn/first-model/) the loss on the training rows went 0.218, 0.171, 0.256, 0.209 over four reports, and nothing
+its way down. In the [hands-on lesson](/learn/first-model/) the loss on the training rows went 0.171, 0.256, 0.209, 0.196 over four reports, and nothing
 was wrong.
 
 | | Small batch | Large batch |
@@ -74,7 +74,7 @@ So the learning rate follows a plan, called a **schedule**:
 
 <LineChart
 	title="The plan our runs used: warm up, then fade out"
-	summary="Drawn for a run of 1,000 steps and a learning rate of 2e-4. It climbs from zero over the first 5% of the steps and then follows a cosine curve down to zero."
+	summary="Drawn for a run of 1,000 steps and a learning rate of 2e-4. It climbs from zero over the first 5% of the steps and then falls along a smooth curve, called a cosine, back to zero."
 	y="Learning rate, in units of 1e-4"
 	table={false}
 	series={[{ name: 'Learning rate', points: plan }]}
@@ -90,7 +90,7 @@ cannot take one huge step.
 
 ## Read a config
 
-You can now read this part of a real one. It is from
+You can now read this part of a real one. It trains a 2B model on the same 2,000 rows as the hands-on lesson, and it is from
 [`first-job-2b.yaml`](https://github.com/hushyhq/hushy/blob/main/training/modal/configs/first-job-2b.yaml):
 
 ```yaml
@@ -102,6 +102,9 @@ eval_steps: 50              # check the loss on held-out rows every 50 steps
 patience: 3                 # stop after three checks without a better result
 seed: 7                     # fixes the order of the rows
 ```
+
+`2.0e-4` is a short way to write 0.0002: move the point four places to the left. *Patience* is how many disappointing checks the
+trainer accepts before it stops.
 
 How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for two.
 
@@ -120,4 +123,4 @@ How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for tw
 
 <Check q="Your training loss was 0.21 and is now 0.24. Should you stop the run?">Not for that. Each report covers only a few rows, so it moves up and down. Look at the trend, and at the loss on the validation rows.</Check>
 
-You know how the weights move. Next, what they are for.
+Next, read what a run is telling you.

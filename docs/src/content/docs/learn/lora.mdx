@@ -12,7 +12,7 @@ import LoraSize from "../../../components/learn/LoraSize.astro";
 ## The problem: training everything is expensive
 
 You could let every weight of a model move. That is **full fine-tuning**. For a model with 4 billion weights you then
-need room for the weights, for one slope for each weight, and for the two extra numbers that Adam keeps for each weight. In
+need room for the weights, for one slope for each weight, and for two more numbers that the trainer keeps for each weight. In
 usual formats that is 30 to 50 GB before the model reads a single row. You also get a complete new copy of the model for every job.
 
 **LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used for every model
@@ -64,8 +64,7 @@ One pattern may be too simple. Then use two pairs of lists and add up the two ta
 1. The original weights are **frozen**. They are used for every guess and never change.
 2. A gets small random numbers and B gets zeros. Zero times anything is zero, so the model starts exactly as it was.
 3. Each step moves A and B, and nothing else.
-4. At the end you save A and B for every table. That file is the **adapter**. In the hands-on lesson it is 40 MB, for a model of
-   335 MB.
+4. At the end you save A and B for every table. That file is the **adapter**. In the hands-on lesson it is 40 MB.
 
 You choose which tables get a pair. The names from [Inside a language model](/learn/inside-a-language-model/) are what you
 write in the config: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj`, `gate_proj` and `down_proj`. Training all seven is a
@@ -95,7 +94,10 @@ support and has no extra work to do. Our cleanup models are merged.
 The frozen weights are only read. So they can be stored in a rougher and smaller form, with 4 bits for each number and not
 16. The adapter itself is still trained with 16 or 32 bits. That is **QLoRA**. The Q stands for *quantised*.
 
-It is how we trained a 4B model on a graphics card with 12 GB. It peaked at 9.5 GB. The full-precision base alone would have
+You have already done it. The model in the hands-on lesson ends in `4bit`. Its 596 million numbers take only 335 MB, while your
+10 million take 40 MB, because yours are stored with 32 bits each.
+
+It is also how we trained a 4B model on a graphics card with 12 GB. It peaked at 9.5 GB. The full-precision base alone would have
 taken about 8 GB, and left too little room to train.
 
 There is a price. The model trains against rounded weights, and it runs somewhat slower. When we had a larger card, we
@@ -121,4 +123,4 @@ You will also meet relatives of LoRA with other names, such as DoRA. They change
 
 <Check q="You have one model and five customers who each want their own style. Merge or keep apart?">Keep apart. Store the base model once and five small adapters, and load the one you need.</Check>
 
-Next, read what a run is telling you.
+Next, how the trainer decides how far to move each number.

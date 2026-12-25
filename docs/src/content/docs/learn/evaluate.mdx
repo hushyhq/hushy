@@ -27,7 +27,7 @@ Start with the plainest score that fits the job:
 |---|---|
 | One right answer | Exact match, ignoring case and punctuation |
 | Several good answers | Checks for what must survive: numbers, names, dates, negations |
-| Free rewriting | Checks first, then a person or a model judge on blind pairs |
+| Free rewriting | Checks first, then a person or a large model compares two answers without knowing which is which |
 | Structured output | Does it parse, and is each field right |
 
 The hands-on lesson uses exact match. Exact match is harsh: a good answer in other words counts as wrong. It is also
@@ -38,14 +38,14 @@ cheap, and it gives the same result every time, so it is good for comparing two 
 1. **Doing nothing.** Return the input as the answer. On the hands-on lesson's data that scores 1 of 3,630,
    because almost every question has something to fix. Where most inputs are already right, it can score very high.
 2. **The base model with your best prompt.** If it is already good enough, stop here.
-3. **A larger model with the same prompt.** It shows what is possible, and it may become your teacher.
+3. **A larger model with the same prompt.** It shows what is possible, and it can write training rows for you later.
 
 ## 4. Decide how large a difference counts
 
-Two runs of one recipe give two different scores. The random seed alone moved our 300-case test by up to 15 points.
+Two runs of one recipe give two different scores. The order of the rows is random, and that alone moved our 300-case test by up to 18 points.
 Before you believe a gain:
 
-- Train the winning recipe again with another seed.
+- Train the winning recipe again with another **seed**, the number that fixes the random order.
 - Compare the two models on the same rows. Count the rows where only A is right and the rows where only B is right. If
   those counts are close, you have learned nothing yet.
 - Treat a gap smaller than your seed spread as no gap.
@@ -56,7 +56,7 @@ Before you believe a gain:
 
 Every time you pick a setting because of a score, a little of that test leaks into your choices. Keep a second set that
 you score once, when you think you have finished. We call ours sealed. Nobody reads its rows, and a script refuses to
-train on any file that matches its hash.
+train on them.
 
 ## Use a model judge with care
 

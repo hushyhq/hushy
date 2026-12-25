@@ -15,11 +15,11 @@ Train the same recipe twice with two random seeds and score both. The gap betwee
 that is not a gain.
 
 Ours was large. Round 3 scored 232 of 300, and the same run with another seed scored 221. Over all our runs, seeds alone
-moved the score by up to 15. Rounding a 2B to 4 bits moved it by up to 9, in either direction.
+moved the score by up to 18. Rounding a 2B to 4 bits moved it by up to 9, in either direction.
 
 That one number changed how we worked.
 
-- We ignored any gap under about 15 points on this test until a second seed agreed.
+- We ignored any gap under about 18 points on this test until a second seed agreed.
 - For two models on the same rows, we counted wins and losses row by row and used a sign test. It asks how often a coin
   would give a split like that.
 - We stopped choosing the best of several seeds. That picks luck, because the choice is made on the test itself.
