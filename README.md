@@ -34,11 +34,16 @@ The first launch asks for Microphone and Accessibility access and downloads the 
 (about 610 MB, once). A build from source has no account and sends nothing to the maintainers.
 [BUILDING.md](BUILDING.md) has the details, including what each build setting does.
 
-## Train your own models
+## Learn to train a model
 
-This repository holds the recipe for the on-device cleanup model and the meeting-extract model, and
-the tools that measure them. The recipe uses public data only. Step-by-step instructions are at
-[docs.tryhushy.com/train/overview](https://docs.tryhushy.com/train/overview/).
+You can train a small model on your own Mac in one sitting, with public data and no API key. In the
+[first lesson](https://docs.tryhushy.com/learn/first-model/), a 0.6B model goes from 40 to 318 right
+answers out of 500 after about three minutes of training.
+
+- [The course](https://docs.tryhushy.com/learn/) starts from zero: data, training, reading results and testing.
+- [Larger models](https://docs.tryhushy.com/train/overview/) covers two full recipes with public data, on your own GPU
+  or on [a rented one](https://docs.tryhushy.com/train/modal/) with the kit in [training/modal/](training/modal/).
+- [How we trained Hushy's models](https://docs.tryhushy.com/models/) has our data, scores and mistakes.
 
 ## Model weights
 

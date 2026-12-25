@@ -9,6 +9,9 @@ The configs here are **public recipes**, not the recipe of the models the mainta
 The weights of those models are on Hugging Face under CC BY-NC 4.0, and the top-level README links them. A model
 trained with these configs is not one of the shipped models.
 
+If you have never trained a model, start with [`first-model/`](first-model/) and its
+[lesson](https://docs.tryhushy.com/learn/first-model/). To train on a rented GPU, see [`modal/`](modal/).
+
 ## Licence tags on every row
 
 Every training row says where it came from, so that a model's licence can be checked row by row.
