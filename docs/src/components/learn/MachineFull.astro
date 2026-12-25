@@ -1,0 +1,236 @@
+---
+// The whole machine with one real sentence in it. The odds are from the hands-on lesson's model at its saved checkpoints
+// (the same numbers as NextWord.astro), and the loss is -ln of the odds of the right word.
+import { lessonsAt } from './course';
+import { stations, type StationId } from './stations';
+
+interface Props { here?: StationId[] }
+const { here = [] } = Astro.props;
+const odds = [[0.8327, 0.1447], [0.0007, 0.995], [0.014, 0.9806], [0.1796, 0.8051], [0.009, 0.9765], [0.0097, 0.9856]];
+const chosen = here[0] ?? 'example';
+const at = (id: StationId) => stations.findIndex((s) => s.id === id);
+const pct = (v: number) => (v < 0.01 ? '<1' : v > 0.99 ? '>99' : Math.round(v * 100)) + '%';
+const loss = (right: number) => (-Math.log(right)).toFixed(2);
+// A sketch of seven slopes. Their size follows the loss.
+const slopes = [-0.7, 0.45, 1, -0.35, 0.6, -0.95, 0.3];
+const name = (id: StationId) => stations[at(id)].name;
+const pressed = (id: StationId) => (id === chosen ? 'true' : 'false');
+---
+
+<div class="machine not-content" data-odds={JSON.stringify(odds)} style="--k:1">
+	<div class="body">
+	<div class="drawing">
+		<button type="button" class="st example" data-id="example" aria-pressed={pressed('example')}>
+			<span class="name"><small>1</small>{name('example')}</span>
+			<span class="g pair" aria-hidden="true"><span class="said">send it to maria on tuesday no wait wednesday</span><span class="wrote">Send it to Maria on Wednesday</span></span>
+		</button>
+		<button type="button" class="st tokens" data-id="tokens" aria-pressed={pressed('tokens')}>
+			<span class="name"><small>2</small>{name('tokens')}</span>
+			<span class="g ids" aria-hidden="true">{[11505, 432, 311, 23016, 389, 7589, 902, 3783, 7920].map((n) => <i>{n}</i>)}</span>
+		</button>
+		<span class="return" aria-hidden="true"></span>
+
+		<div class="loop">
+			<span class="track" aria-hidden="true"><i class="dot"></i></span>
+			<button type="button" class="st model" data-id="model" aria-pressed={pressed('model')}>
+				<span class="name"><small>3</small>{name('model')}</span>
+				<span class="g layers" aria-hidden="true">{Array.from({ length: 28 }, () => <i></i>)}</span>
+				<span class="note" aria-hidden="true">28 layers</span>
+			</button>
+			<button type="button" class="st guess" data-id="guess" aria-pressed={pressed('guess')}>
+				<span class="name"><small>4</small>{name('guess')}</span>
+				<span class="g bars" aria-hidden="true">
+					<span>Tuesday <b data-wrong>{pct(odds[0][0])}</b></span><i class="w"><u style={`scale:${odds[0][0]} 1`}></u></i>
+					<span>Wednesday <b data-right>{pct(odds[0][1])}</b></span><i class="r"><u style={`scale:${odds[0][1]} 1`}></u></i>
+				</span>
+			</button>
+			<button type="button" class="st loss" data-id="loss" aria-pressed={pressed('loss')}>
+				<span class="name"><small>5</small>{name('loss')}</span>
+				<span class="g big" aria-hidden="true" data-loss>{loss(odds[0][1])}</span>
+				<span class="note" aria-hidden="true">for “Wednesday”</span>
+			</button>
+			<button type="button" class="st slopes" data-id="slopes" aria-pressed={pressed('slopes')}>
+				<span class="name"><small>6</small>{name('slopes')}</span>
+				<span class="g arrows" aria-hidden="true">{slopes.map((v) => <i class={v < 0 ? 'down' : 'up'} style={`--v:${Math.abs(v)}`}></i>)}</span>
+			</button>
+			<button type="button" class="st update" data-id="update" aria-pressed={pressed('update')}>
+				<span class="name"><small>7</small>{name('update')}</span>
+				<span class="g moves" aria-hidden="true">{slopes.map((v) => <i style={`--v:${v}`}></i>)}</span>
+			</button>
+			<div class="again">
+				<p><output data-step>0</output> of 500 steps</p>
+				<button type="button" class="run" data-run>Run 100 steps</button>
+			</div>
+		</div>
+
+		<button type="button" class="st file" data-id="file" aria-pressed={pressed('file')}>
+			<span class="name"><small>8</small>{name('file')}</span>
+			<span class="g size" aria-hidden="true"><i class="base"></i><i class="new"></i></span>
+			<span class="note" aria-hidden="true">335 MB, and 40 MB that we trained</span>
+		</button>
+		<button type="button" class="st answer" data-id="answer" aria-pressed={pressed('answer')}>
+			<span class="name"><small>9</small>{name('answer')}</span>
+			<span class="g pair" aria-hidden="true"><span class="wrote">Send it to Maria on Wednesday</span></span>
+		</button>
+	</div>
+
+	<div class="side">
+		<div aria-live="polite">
+			{stations.map((s, i) => (
+				<section data-panel={s.id} class:list={{ on: s.id === chosen }}>
+					<p class="title"><small>{i + 1}</small>{s.name}</p>
+					<p>{s.say}</p>
+					<ul>{lessonsAt(s.id).map((l) => <li><a href={`/learn/${l.slug}/`}>{l.title}</a></li>)}</ul>
+				</section>
+			))}
+		</div>
+		<p class="fine">Choose a station to see what it does. The odds and the loss are real, from the model in <a href="/learn/first-model/">the hands-on lesson</a>. The slopes and moves are a sketch.</p>
+		<p class="sr-only" aria-live="polite" data-say></p>
+	</div>
+	</div>
+</div>
+
+<noscript><style>{`.machine section { display: block !important; margin-bottom: 1.25rem; } .machine .again .run { display: none; }`}</style></noscript>
+
+<style>
+	.machine { container-type: inline-size; --gap: 2rem; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+	.drawing { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: var(--gap); }
+	small { font-size: 0.8125rem; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-inline-end: 0.45rem; }
+
+	/* A station */
+	.st { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 7.25rem; padding: 0.7rem 0.85rem 0.8rem; text-align: start; font: inherit; color: inherit;
+		border: 1px solid var(--rule-strong); border-radius: var(--r-m); background: var(--raised); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+	.st:hover { border-color: var(--ink-3); }
+	.st[aria-pressed='true'] { border-color: var(--lime-ink); box-shadow: 0 0 0 1px var(--lime-ink), 0 0 0 5px var(--lime-mark); }
+	.st:focus-visible, .run:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 4px; }
+	.name { color: var(--ink); font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.015em; }
+	.g { margin-block: auto; padding-top: 0.5rem; }
+	.note { font-size: 0.8125rem; color: var(--ink-3); }
+	.example, .answer { grid-column: span 2; }
+
+	/* Arrows sit in the gaps. Each points at the next station. */
+	.st::after, .again::after, .return::after { content: ''; position: absolute; width: 0.7rem; height: 0.7rem; background: var(--indigo); clip-path: polygon(12% 0, 88% 50%, 12% 100%); }
+	.example::after, .file::after, .tokens::after, .answer::after { background: var(--ink-3); }
+	.example::after, .file::after, .model::after, .guess::after { left: calc(100% + var(--gap) / 2 - 0.35rem); top: calc(50% - 0.35rem); }
+	.loss::after { top: calc(100% + var(--gap) / 2 - 0.35rem); left: calc(50% - 0.35rem); rotate: 90deg; }
+	.slopes::after, .update::after { right: calc(100% + var(--gap) / 2 - 0.35rem); top: calc(50% - 0.35rem); rotate: 180deg; }
+	.again::after { bottom: calc(100% + var(--gap) / 2 - 0.35rem); left: calc(50% - 0.35rem); rotate: -90deg; }
+	.tokens::after, .answer::after { display: none; }
+
+	/* From Tokens, back to the start of the next line. */
+	.return { grid-column: 1 / -1; position: relative; height: 3rem; }
+	.return::before { content: ''; position: absolute; top: 0; height: 50%; left: 16%; right: 16%; border: solid var(--rule-strong); border-width: 0 1.5px 1.5px 0; border-radius: 0 0 0.7rem 0; }
+	.return::after { left: calc(16% - 0.3rem); bottom: 0; rotate: 90deg; background: var(--ink-3); }
+	.return { background: linear-gradient(var(--rule-strong), var(--rule-strong)) 16% 100% / 1.5px 50% no-repeat; }
+
+	/* The loop */
+	.loop { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: var(--gap); margin-inline: -1rem; padding: 1rem; border-radius: calc(var(--r-m) + 1rem); background: var(--indigo-tint); }
+	.track { position: absolute; grid-area: 1 / 1 / 3 / 4; inset: calc((100% - var(--gap)) / 4 - 1px) calc((100% - 2 * var(--gap)) / 6 - 1px); border: 2px solid var(--indigo); border-radius: 1rem; }
+	.dot { position: absolute; left: -0.5rem; top: -0.5rem; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--gold-fill); opacity: 0; }
+	.loop .st { border-color: transparent; }
+	.loop .st:hover { border-color: var(--indigo); }
+	.loop .st[aria-pressed='true'] { border-color: var(--lime-ink); }
+	.slopes { grid-area: 2 / 3; } .update { grid-area: 2 / 2; }
+	.again { grid-area: 2 / 1; position: relative; display: grid; align-content: center; justify-items: center; gap: 0.5rem; border-radius: var(--r-m); background: var(--indigo-tint); text-align: center; }
+	.again p { margin: 0; color: var(--ink); } output { font-weight: 600; font-variant-numeric: tabular-nums; }
+	.run { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+	.run:active { scale: 0.97; }
+	.file { margin-top: var(--gap); } .answer { margin-top: var(--gap); }
+	.file::before { content: ''; position: absolute; left: calc(50% - 0.35rem); top: calc(-1 * var(--gap) / 2 - 0.27rem); width: 0.7rem; height: 0.54rem; background: var(--ink-3); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+	/* What is inside each station */
+	.pair { display: grid; gap: 0.3rem; justify-items: start; }
+	.said { font-family: var(--sl-font-mono); font-size: 0.8125rem; padding: 0.1rem 0.4rem; border-radius: 0.25rem; background: var(--lime-mark); color: var(--ink); }
+	.wrote { font-size: 1rem; font-weight: 500; color: var(--indigo); padding-inline: 0.4rem; }
+	.ids { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+	.ids i { font: 0.75rem/1.5 var(--sl-font-mono); padding: 0 0.3rem; border-radius: 0.2rem; background: var(--sunken); color: var(--ink-body); }
+	.layers { display: flex; gap: 2px; height: 2.9rem; } .layers i { flex: 1; border-radius: 2px; background: var(--indigo); }
+	.bars { display: grid; } .bars > span { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8125rem; line-height: 1.6; } .bars b { color: var(--ink); font-variant-numeric: tabular-nums; }
+	.bars i { height: 0.45rem; border-radius: 1rem; background: var(--sunken); overflow: hidden; } .bars u { display: block; height: 100%; transform-origin: left; transition: scale 0.5s var(--settle); }
+	.w u { background: var(--gold-fill); } .r u { background: var(--indigo); }
+	.big { font-size: 2.5rem; line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--gold); font-variant-numeric: tabular-nums; }
+	.arrows, .moves { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; height: 3.5rem; padding: 0; }
+	.arrows i { justify-self: center; width: 0.55rem; height: calc(0.6rem + 1rem * var(--v) * var(--k)); background: var(--gold-fill); clip-path: polygon(50% 0, 100% 0.4rem, 65% 0.4rem, 65% 100%, 35% 100%, 35% 0.4rem, 0 0.4rem); transition: height 0.5s var(--settle); transform-origin: 50% 100%; margin-bottom: auto; margin-top: auto; }
+	.arrows .down { rotate: 180deg; transform-origin: 50% 50%; }
+	.moves i { position: relative; justify-self: center; width: 2px; height: 100%; background: var(--rule-strong); }
+	.moves i::before, .moves i::after { content: ''; position: absolute; left: -0.25rem; top: calc(50% - 0.3rem); width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+	.moves i::before { border: 1.5px solid var(--ink-3); background: var(--raised); }
+	.moves i::after { background: var(--indigo); translate: 0 calc(-1.1rem * var(--v) * var(--k)); transition: translate 0.5s var(--settle); }
+	.size { display: flex; gap: 3px; } .size i { height: 1.6rem; border-radius: 0.2rem; } .size .base { flex: 335; background: var(--rule-strong); } .size .new { flex: 40; background: var(--indigo); }
+
+	/* What the chosen station does */
+	.side { margin-top: 1.75rem; }
+	section { display: none; } section.on { display: block; min-height: 8.5rem; }
+	.side p { margin: 0; max-width: 36rem; } .side section > p:not(.title) { font-size: 1.125rem; color: var(--ink-body); }
+	.side .title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
+	ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; margin: 0.6rem 0 0; padding: 0; }
+	a { color: var(--indigo); text-underline-offset: 0.2em; text-decoration-thickness: 1px; } a:hover { color: var(--ink); }
+	ul a { display: inline-block; padding-block: 0.15rem; }
+	.side .fine { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--ink-3); }
+
+	@container (min-width: 60rem) {
+		.body { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 3.5rem; }
+		.side { margin-top: 0; }
+	}
+	@container (max-width: 38rem) {
+		.drawing { grid-template-columns: 1fr; --gap: 1.5rem; }
+		.example, .answer { grid-column: auto; } .st { min-height: 0; } .g { margin-block: 0; }
+		.tokens, .file, .answer { margin-top: var(--gap); }
+		.tokens::after { display: block; }
+		.example::after, .tokens::after, .file::after { left: calc(50% - 0.35rem); top: calc(100% + var(--gap) / 2 - 0.35rem); rotate: 90deg; }
+		.return { height: var(--gap); background: none; } .return::before, .return::after { display: none; }
+		.loop { grid-template-columns: 1fr 1fr; margin-inline: -0.5rem; padding: 0.5rem; } .loop .st { min-height: 7.5rem; } .loop .g { margin-block: auto; }
+		.track { grid-area: 1 / 1 / 4 / 3; inset: calc((100% - 2 * var(--gap)) / 6 - 1px) calc((100% - var(--gap)) / 4 - 1px); }
+		.loss { grid-area: 2 / 2; } .slopes { grid-area: 3 / 2; } .update { grid-area: 3 / 1; } .again { grid-area: 2 / 1; }
+		.guess::after { top: calc(100% + var(--gap) / 2 - 0.35rem); left: calc(50% - 0.35rem); rotate: 90deg; }
+		.update::after { top: auto; right: auto; bottom: calc(100% + var(--gap) / 2 - 0.35rem); left: calc(50% - 0.35rem); rotate: -90deg; }
+	}
+	@media (prefers-reduced-motion: reduce) { .bars u, .arrows i, .moves i::after { transition: none; } }
+</style>
+
+<script>
+	for (const el of document.querySelectorAll<HTMLElement>('.machine')) {
+		const $ = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
+		const odds: [number, number][] = JSON.parse(el.dataset.odds!);
+		const pct = (v: number) => (v < 0.01 ? '<1' : v > 0.99 ? '>99' : Math.round(v * 100)) + '%';
+		const stations = [...el.querySelectorAll<HTMLElement>('[data-id]')];
+		stations.forEach((b) => b.addEventListener('click', () => {
+			stations.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+			el.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => p.classList.toggle('on', p.dataset.panel === b.dataset.id));
+		}));
+
+		const run = $('[data-run]'), track = $('.track'), dot = $('.dot');
+		let at = 0;
+		const draw = () => {
+			const [wrong, right] = odds[at], loss = -Math.log(right);
+			$('[data-step]').textContent = String(at * 100);
+			$('[data-wrong]').textContent = pct(wrong); $('[data-right]').textContent = pct(right);
+			$('.w u').style.scale = `${wrong} 1`; $('.r u').style.scale = `${right} 1`;
+			$('[data-loss]').textContent = loss.toFixed(2);
+			el.style.setProperty('--k', String(Math.max(0.12, loss / -Math.log(odds[0][1]))));
+			run.textContent = at === odds.length - 1 ? 'Start again' : 'Run 100 steps';
+			$('[data-say]').textContent = `Step ${at * 100}. Tuesday ${pct(wrong)}, Wednesday ${pct(right)}. Loss ${loss.toFixed(2)}.`;
+		};
+		/** One lap of the loop, from Model and back to it. Each station lights as the row passes through it. */
+		const lap = () => {
+			const w = track.offsetWidth, h = track.offsetHeight, duration = 1500;
+			// Six cells, evenly timed. The corners are at different cells when the loop is tall, as on a phone.
+			const [topRight, bottomRight, bottomLeft] = h > w ? [1, 3, 4] : [2, 3, 5];
+			['model', 'guess', 'loss', 'slopes', 'update'].forEach((id, i) => $(`[data-id=${id}]`).animate(
+				[{ outline: '3px solid transparent', outlineOffset: '0px' }, { outline: '3px solid var(--gold-fill)', outlineOffset: '0px', offset: 0.3 }, { outline: '3px solid transparent', outlineOffset: '0px' }],
+				{ duration: duration / 3, delay: (i / 6) * duration },
+			));
+			return dot.animate([
+				{ translate: '0 0', opacity: 1 }, { translate: `${w}px 0`, offset: topRight / 6 }, { translate: `${w}px ${h}px`, offset: bottomRight / 6 },
+				{ translate: `0 ${h}px`, offset: bottomLeft / 6 }, { translate: '0 0', opacity: 1 },
+			], duration).finished;
+		};
+		let busy = false;
+		run.addEventListener('click', async () => {
+			if (busy) return;
+			at = (at + 1) % odds.length;
+			if (at && !matchMedia('(prefers-reduced-motion: reduce)').matches) { busy = true; await lap(); busy = false; }
+			draw();
+		});
+	}
+</script>

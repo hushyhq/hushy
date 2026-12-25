@@ -1,0 +1,60 @@
+---
+// The home page opens with a real training run, drawn as Hushy's waveform: loud while the model is wrong, quiet at the end.
+import Sections from './Sections.astro';
+import runs from '../../data/hushy-runs.json';
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+const loss = runs.good.train as [number, number][];
+const top = Math.max(...loss.map(([, v]) => v));
+const [first, last] = [loss[0], loss[loss.length - 1]];
+---
+
+<div class="hero">
+	<div class="menu md:sl-hidden"><Sections /></div>
+	<div class="words">
+		<h1 id="_top" data-page-title>{title}</h1>
+		<p>{tagline}</p>
+		<div class="go">
+			{actions.map((a) => <a href={a.link} class:list={{ main: a.variant === 'primary' }}>{a.text}</a>)}
+		</div>
+	</div>
+	<figure>
+		<div class="wave" role="img" aria-label={`${loss.length} bars. The first is ${first[1]} high and the last is ${last[1]}.`}>
+			{loss.map(([, v], i) => <i style={`--h:${(v / top).toFixed(3)};--i:${i}`}></i>)}
+		</div>
+		<figcaption>
+			<span>Step {first[0]}, loss {first[1].toFixed(2)}</span>
+			<b>This is a model learning. Each bar is how wrong it was. It is the real run behind the 2B model in Hushy.</b>
+			<span>Step {last[0]}, loss {last[1].toFixed(2)}</span>
+		</figcaption>
+	</figure>
+</div>
+
+<style>
+	.hero { padding-bottom: clamp(3rem, 7vw, 5.5rem); }
+	/* The home page has no side menu, so a phone needs the sections here. */
+	.menu { margin-top: 0.5rem; }
+	.words { max-width: 46rem; padding-top: clamp(2rem, 6vw, 4.5rem); }
+	h1 { font-size: clamp(2.75rem, 1.4rem + 5.4vw, 5.5rem); font-weight: 600; line-height: 0.98; letter-spacing: -0.055em; color: var(--ink); text-wrap: balance; }
+	.words p { margin-top: 1.5rem; max-width: 36rem; font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.4375rem); line-height: 1.45; letter-spacing: -0.015em; color: var(--ink-2); text-wrap: pretty; }
+	.go { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+	.go a { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.5rem; border-radius: 999px; border: 1px solid var(--rule-strong); color: var(--ink); font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; text-decoration: none; transition: border-color 0.15s, box-shadow 0.25s; }
+	.go a:hover { border-color: var(--ink); }
+	.go .main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+	.go .main:hover { box-shadow: 0 0 0 4px var(--lime); }
+	.go a:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 4px; }
+
+	figure { margin: clamp(1.5rem, 4vw, 3rem) 0 0; }
+	.wave { display: flex; align-items: center; justify-content: space-between; height: clamp(9rem, 24vw, 17.5rem); }
+	.wave i { width: 2.05%; min-width: 4px; height: calc(var(--h) * 100%); border-radius: 100vmax; background: var(--gold-fill); }
+	figcaption { display: grid; grid-template-columns: auto minmax(0, 34rem) auto; justify-content: space-between; gap: 1.5rem; margin-top: 1.1rem; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+	b { font-weight: 400; text-align: center; color: var(--ink-body); text-wrap: balance; }
+	@media (max-width: 48rem) {
+		figcaption { grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; } b { grid-row: 2; grid-column: 1 / -1; text-align: start; } figcaption span:last-child { text-align: end; }
+	}
+	/* Once, on arrival: the run plays from left to right. */
+	@media (prefers-reduced-motion: no-preference) {
+		.wave i { animation: learn 0.9s var(--settle) calc(var(--i) * 32ms) backwards; }
+		@keyframes learn { from { scale: 1 0.04; opacity: 0; } 35% { scale: 1 1.12; opacity: 1; } }
+	}
+</style>

@@ -13,7 +13,7 @@ export const plan = Array.from({ length: 41 }, (_, i) => {
 	return [s, s < warm ? (2 * s) / warm : 1 + Math.cos((Math.PI * (s - warm)) / (all - warm))];
 });
 
-<Lesson part="2, Fine-tune a model" time="10 minutes">You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
+<Lesson part="2, Fine-tune a model" time="10 minutes" here={['slopes', 'update']}>You will be able to read the training half of a config file, and say what each line does to the steps.</Lesson>
 
 The **optimiser** is the part of the trainer that takes the slopes and decides how to move the weights. In
 [How a model learns](/learn/how-a-model-learns/) it was one line: subtract the learning rate times the slope. That is called **gradient descent**. This lesson shows

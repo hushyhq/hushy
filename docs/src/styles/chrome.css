@@ -1,0 +1,81 @@
+/* The frame around a page: header, sidebar, contents, search, and the links at the end. */
+:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; }
+::selection { background: var(--lime); color: #0e1014; }
+html { scrollbar-color: var(--rule-strong) transparent; }
+
+.page > header.header { border-bottom: 0; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(14px); }
+@supports not (backdrop-filter: blur(1px)) { .page > header.header { background: var(--paper); } }
+
+/* Search, GitHub and theme */
+site-search > button { border-radius: 999px !important; border-color: var(--rule-strong) !important; background: transparent !important; color: var(--ink-2) !important; min-height: 2.5rem; }
+site-search > button:hover { border-color: var(--ink-3) !important; }
+site-search > button kbd { background: var(--sunken) !important; border-radius: 0.3rem; }
+@media (min-width: 50rem) {
+	site-search > button { width: 11rem !important; max-width: none !important; }
+}
+@media (min-width: 50rem) and (max-width: 68rem) {
+	site-search > button { width: 2.5rem !important; justify-content: center; padding: 0 !important; }
+	site-search > button > :not(svg) { display: none !important; }
+}
+.tools .wide a { color: var(--ink-2); } .tools .wide a:hover { color: var(--ink); }
+starlight-theme-select label { color: var(--ink-2); font-size: 0.875rem; }
+
+/* Sidebar: quiet, with one lit bar where you are */
+.sidebar-pane { border-inline-end: 0 !important; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.sidebar-content { --sl-sidebar-pad-x: 1.5rem; padding-top: 1.25rem !important; padding-bottom: 3rem !important; }
+.sidebar-content .top-level > li + li { margin-top: 0.15rem; }
+.sidebar-content .top-level > li:has(> details) { margin-top: 1.35rem; }
+.sidebar-content .top-level > li:has(> details) + li:not(:has(> details)) { margin-top: 1.35rem; }
+.sidebar-content ul ul li { margin-inline-start: 0; border: 0; padding-inline-start: 0; }
+.sidebar-content summary .large { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.sidebar-content summary .caret { width: 1rem; height: 1rem; color: var(--ink-3); }
+.sidebar-content li a, .sidebar-content li a.large { position: relative; padding: 0.36rem 0.75rem 0.36rem 1rem; border-radius: var(--r-s); font-size: 0.9375rem; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
+.sidebar-content summary { padding-inline-start: 0; }
+.sidebar-content .top-level > li > a { padding-inline-start: 0; }
+.sidebar-content li a:hover { color: var(--ink); }
+.sidebar-content li a[aria-current='page'], .sidebar-content li a[aria-current='page']:is(:hover, :focus) { background: none; color: var(--ink); font-weight: 600; }
+.sidebar-content li a[aria-current='page']::before { content: ''; position: absolute; left: 0.15rem; top: 0.4rem; bottom: 0.4rem; width: 0.3rem; border-radius: 1rem; background: var(--lime-ink); }
+.sidebar-content .top-level > li > a[aria-current='page']::before { left: -0.75rem; }
+@media (max-width: 49.99rem) {
+	.sidebar-content li a, .sidebar-content li a.large { font-size: 1.0625rem; padding-block: 0.55rem; }
+	.sidebar-content summary .large { font-size: 1.0625rem; }
+}
+
+/* On this page: a wave on its side. The section that you are reading is the long, lit bar. */
+.right-sidebar { border-inline-start: 0 !important; }
+.right-sidebar-panel { padding-top: 2.75rem !important; }
+.right-sidebar-panel h2 { font-size: 0.9375rem !important; font-weight: 500 !important; color: var(--ink-3) !important; margin-bottom: 0.7rem !important; }
+.right-sidebar-panel li a { --bar: 0.65rem; position: relative; padding: 0.3rem 0 0.3rem 1.85rem !important; font-size: 0.875rem !important; line-height: 1.35 !important; color: var(--ink-3); text-wrap: balance; }
+.right-sidebar-panel li li a { --bar: 0.3rem; }
+.right-sidebar-panel li a::before { content: ''; position: absolute; left: 0; top: 0.72rem; width: 1.25rem; height: 0.2rem; border-radius: 1rem; background: var(--rule-strong); clip-path: inset(0 calc(1.25rem - var(--bar)) 0 0 round 1rem); transition: clip-path 0.25s var(--settle), background 0.15s; }
+.right-sidebar-panel li a:hover { color: var(--ink); }
+.right-sidebar-panel li a[aria-current='true'] { --bar: 1.25rem; color: var(--ink); font-weight: 500; }
+.right-sidebar-panel li a[aria-current='true']::before { background: var(--lime-ink); }
+
+/* On a phone the contents bar sits under the header */
+mobile-starlight-toc nav { border-top: 0 !important; background: var(--paper) !important; }
+mobile-starlight-toc .toggle { border-radius: 999px !important; border-color: var(--rule-strong) !important; background: transparent !important; }
+mobile-starlight-toc summary { font-size: 0.875rem !important; }
+
+/* Page body */
+.content-panel + .content-panel { border-top: 0 !important; padding-top: 0 !important; }
+.content-panel:first-child { padding-top: clamp(1.5rem, 4vw, 3rem) !important; padding-bottom: 1.25rem !important; }
+[data-has-hero] .content-panel:first-child { padding-top: 0 !important; }
+
+/* The end of a page: the next lesson is the loud one */
+main footer { margin-top: 4.5rem !important; }
+main footer .meta { order: 2; margin-top: 0 !important; }
+main footer .meta a { color: var(--ink-3); font-size: 0.875rem; }
+.pagination-links { display: grid !important; grid-template-columns: 1fr !important; gap: 0.5rem !important; }
+.pagination-links a { border: 0 !important; box-shadow: none !important; padding: 0 !important; text-align: start !important; flex-direction: row !important; justify-content: flex-start !important; font-size: 0.9375rem; line-height: 1.4; color: var(--ink-3) !important; }
+.pagination-links a[rel='next'] { order: -1; padding: 1.4rem 1.6rem !important; border-radius: var(--r-l) !important; background: var(--pill) !important; color: var(--pill-ink-2) !important; flex-direction: row-reverse !important; justify-content: space-between !important; transition: box-shadow 0.25s; }
+.pagination-links a[rel='next']:hover { box-shadow: 0 0 0 4px var(--lime) !important; }
+.pagination-links a[rel='next'] .link-title { color: var(--pill-ink) !important; font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem) !important; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+.pagination-links a[rel='next'] svg { color: var(--lime); }
+.pagination-links a[rel='prev'] { padding: 0.6rem 0 !important; width: fit-content !important; }
+.pagination-links a[rel='prev'] svg { width: 1.1rem; height: 1.1rem; }
+.pagination-links a[rel='prev'] br { display: none; }
+.pagination-links a[rel='prev'] .link-title { margin-inline-start: 0.35em; }
+.pagination-links a[rel='prev'] .link-title { color: var(--ink-2) !important; font-size: inherit !important; }
+.pagination-links a[rel='prev']:hover .link-title { color: var(--ink) !important; text-decoration: underline; text-underline-offset: 0.2em; }
+[data-theme='dark'] .pagination-links a[rel='next'] { background: var(--raised) !important; }

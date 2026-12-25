@@ -1,0 +1,21 @@
+---
+// The title, and one sentence on what the page is for. A lesson says that itself, in its opening.
+import { lessons } from '../learn/course';
+const { data, id } = Astro.locals.starlightRoute.entry;
+const isLesson = lessons.some((lesson) => `learn/${lesson.slug}` === id);
+---
+
+<h1 id="_top">{data.title}</h1>
+{!isLesson && data.description && <p>{data.description}</p>}
+
+<script>
+	// A table that is wider than the page scrolls sideways. Let the keyboard reach it too.
+	document.querySelectorAll<HTMLElement>('.sl-markdown-content table').forEach((table) => {
+		if (table.scrollWidth > table.clientWidth) table.tabIndex = 0;
+	});
+</script>
+
+<style>
+	h1 { font-size: var(--sl-text-h1); line-height: 1.04; letter-spacing: -0.042em; font-weight: 600; color: var(--ink); text-wrap: balance; }
+	p { margin-top: 1rem; max-width: 38rem; font-size: 1.25rem; line-height: 1.5; letter-spacing: -0.012em; color: var(--ink-2); text-wrap: pretty; }
+</style>

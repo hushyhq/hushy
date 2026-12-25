@@ -1,0 +1,8 @@
+---
+// Starlight's head, and an early request for the one font that every page starts with.
+import Default from '@astrojs/starlight/components/Head.astro';
+import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+---
+
+<link rel="preload" href={geist} as="font" type="font/woff2" crossorigin />
+<Default />

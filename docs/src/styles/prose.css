@@ -1,0 +1,78 @@
+/* What a reader spends hours with. Text keeps a narrow measure. Figures, tables and code use the whole column. */
+.sl-markdown-content { font-size: 1.0625rem; line-height: 1.7; color: var(--ink-body); --sl-content-gap-y: 1.15rem; }
+.sl-markdown-content > :is(p, ul, ol, h2, h3, h4, blockquote, details, .sl-heading-wrapper):not(.not-content) { max-width: var(--measure); }
+.sl-markdown-content > p { text-wrap: pretty; }
+.sl-markdown-content strong:not(:where(.not-content, .not-content *)) { color: var(--ink); font-weight: 600; }
+
+/* Headings belong to what follows them */
+.sl-markdown-content :is(h2, h3, h4):not(:where(.not-content, .not-content *)) { text-wrap: balance; }
+.sl-markdown-content h2:not(:where(.not-content, .not-content *)) { letter-spacing: -0.035em; line-height: 1.12; }
+.sl-markdown-content h3:not(:where(.not-content, .not-content *)) { letter-spacing: -0.02em; line-height: 1.25; }
+.sl-markdown-content h4:not(:where(.not-content, .not-content *)) { letter-spacing: -0.01em; }
+.sl-markdown-content :not(h1, h2, h3, h4, h5, h6) + .sl-heading-wrapper.level-h2:not(:where(.not-content, .not-content *)) { margin-top: 3.75rem; }
+.sl-markdown-content :not(h1, h2, h3, h4, h5, h6) + .sl-heading-wrapper.level-h3:not(:where(.not-content, .not-content *)) { margin-top: 2.5rem; }
+.sl-markdown-content .sl-heading-wrapper + p { margin-top: 0.85rem; }
+.sl-anchor-link { color: var(--ink-3) !important; }
+
+.sl-markdown-content a:not(:where(.not-content, .not-content *)) { color: var(--indigo); text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.sl-markdown-content a:hover:not(:where(.not-content, .not-content *)) { color: var(--ink); text-decoration-color: currentColor; }
+
+/* Figures and other blocks get room */
+.sl-markdown-content > :is(figure, .expressive-code, table, .starlight-aside, .machine) { margin-block: 2rem !important; }
+.sl-markdown-content > :is(figure, .machine):not(.expressive-code) { margin-block: 2.75rem !important; }
+.sl-markdown-content > .lesson { margin-bottom: 3.25rem; }
+
+/* Lists */
+.sl-markdown-content :is(ul, ol):not(:where(.not-content, .not-content *)) { padding-inline-start: 1.35rem; }
+.sl-markdown-content li + li:not(:where(.not-content, .not-content *)) { margin-top: 0.5rem; }
+.sl-markdown-content li:not(:where(.not-content, .not-content *))::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* A line that someone said, or a sum worked out in the open */
+.sl-markdown-content blockquote:not(:where(.not-content, .not-content *)) { position: relative; border: 0; padding: 0.35rem 0 0.35rem 1.5rem; font-size: 1.25rem; line-height: 1.5; letter-spacing: -0.012em; color: var(--ink); }
+.sl-markdown-content blockquote:not(:where(.not-content, .not-content *))::before { content: ''; position: absolute; left: 0; top: 0.35rem; bottom: 0.35rem; width: 0.375rem; border-radius: 1rem; background: var(--lime-ink); }
+
+.sl-markdown-content blockquote:has(p + p):not(:where(.not-content, .not-content *)) { font-size: 1.125rem; line-height: 1.6; }
+
+/* Tables */
+.sl-markdown-content table:not(:where(.not-content, .not-content *)) { font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; scrollbar-width: thin; }
+.sl-markdown-content :is(th, td):not(:where(.not-content, .not-content *)) { padding: 0.7rem 1.25rem 0.7rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.sl-markdown-content :is(th, td)[align='right']:not(:where(.not-content, .not-content *)) { text-align: end; }
+.sl-markdown-content th:not(:where(.not-content, .not-content *)) { padding-block: 0 0.6rem; border-bottom: 1.5px solid var(--ink); font-size: 0.9375rem; font-weight: 500; color: var(--ink-2); }
+.sl-markdown-content thead:not(:has(th:not(:empty))):not(:where(.not-content, .not-content *)) { display: none; }
+.sl-markdown-content td:first-child:not(:where(.not-content, .not-content *)) { color: var(--ink); }
+.sl-markdown-content :is(th, td) code:not(:where(.not-content, .not-content *)) { white-space: nowrap; }
+
+/* Code. Commands are typed into a graphite terminal. Everything else is read on paper. */
+.sl-markdown-content code:not(:where(.not-content, .not-content *)) { padding: 0.12em 0.38em; border-radius: 0.3rem; font-size: 0.875em; color: var(--ink); }
+.expressive-code .frame { border-radius: var(--r-m); overflow: hidden; }
+.expressive-code .frame.is-terminal { --code-background: var(--pill); }
+.expressive-code .frame.is-terminal pre { background: var(--pill) !important; }
+.expressive-code .frame.is-terminal .header { display: none; }
+.expressive-code .frame.is-terminal pre, .expressive-code .frame.is-terminal pre > code { border-radius: var(--r-m) !important; }
+[data-theme='light'] .expressive-code .frame.is-terminal .ec-line { color: var(--pill-ink); }
+[data-theme='light'] .expressive-code .frame.is-terminal .ec-line :where(span[style^='--']) { color: var(--0, inherit) !important; }
+[data-theme='light'] .expressive-code .frame.is-terminal .copy button { color: var(--pill-ink); }
+
+/* Notes: a tint and a plain title. The colour carries the brand's meaning. */
+.starlight-aside { padding: 1.15rem 1.35rem 1.25rem; border: 0; border-radius: var(--r-m); font-size: 1rem; color: var(--ink-body); }
+.starlight-aside--note { --sl-color-asides-text-accent: var(--indigo); background: var(--indigo-tint); }
+.starlight-aside--tip { --sl-color-asides-text-accent: var(--lime-ink); background: var(--lime-tint); }
+.starlight-aside--caution { --sl-color-asides-text-accent: var(--gold); background: var(--gold-tint); }
+.starlight-aside--danger { --sl-color-asides-text-accent: light-dark(#b02a3f, #ff8596); background: light-dark(#fbe3e5, #35151b); }
+.starlight-aside__title { font-size: 1rem; }
+.starlight-aside__title + .starlight-aside__content { margin-top: 0.4rem; }
+.starlight-aside__content > * { max-width: 40rem; }
+
+.sl-markdown-content details:not(:where(.not-content, .not-content *)) { border-inline-start: 0; padding: 0.75rem 1.25rem; border-radius: var(--r-m); background: var(--sunken); }
+
+/* Two hand-drawn figures inside the case study pages */
+.sl-markdown-content figure:is(.journey, .runs) { border: 0; border-top: 1.5px solid var(--ink); border-radius: 0; padding: 1.25rem 0 0; font-size: 0.9375rem; }
+
+[data-has-hero] .sl-markdown-content > .machine { margin-bottom: 5.5rem !important; }
+
+/* Two short sections side by side, where the page is wide enough */
+.sl-markdown-content > .pair-of-sections { display: grid; gap: 0 4rem; margin-top: 4.5rem; }
+.sl-markdown-content > .pair-of-sections > div { min-width: 0; margin-top: 0; }
+.sl-markdown-content > .pair-of-sections .sl-heading-wrapper { margin-top: 0; }
+@media (min-width: 64rem) { .sl-markdown-content > .pair-of-sections { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@media (max-width: 63.99rem) { .sl-markdown-content > .pair-of-sections > div + div { margin-top: 3.5rem; } }

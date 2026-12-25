@@ -5,17 +5,23 @@ const { q } = Astro.props;
 ---
 
 <details class="check not-content">
-	<summary><span class="mark" aria-hidden="true">?</span><span>{q}</span></summary>
+	<summary><span>{q}</span><i aria-hidden="true"></i></summary>
 	<div class="answer"><slot /></div>
 </details>
 
 <style>
-	.check { border: 1px solid var(--sl-color-gray-5); border-radius: 0.375rem; margin: 0.6rem 0 0; }
-	summary { display: flex; gap: 0.7rem; align-items: baseline; padding: 0.7rem 0.9rem; cursor: pointer; color: var(--sl-color-white); list-style: none; line-height: 1.5; }
+	details.check { max-width: var(--measure); padding: 0; border: 0; border-top: 1px solid var(--rule-strong); }
+	:global(.sl-markdown-content) .check + .check { margin-top: 0; }
+	details.check:not(:has(+ .check)) { border-bottom: 1px solid var(--rule-strong); }
+	summary { display: grid; grid-template-columns: 1fr auto; gap: 1.25rem; align-items: start; padding: 1.1rem 0; cursor: pointer; color: var(--ink); font-weight: 500; font-size: 1.125rem; letter-spacing: -0.01em; list-style: none; line-height: 1.45; text-wrap: pretty; }
 	summary::-webkit-details-marker { display: none; }
-	summary:hover { background: var(--sl-color-gray-6); border-radius: 0.375rem; }
-	summary:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: 2px; border-radius: 0.375rem; }
-	.mark { flex: none; width: 1.35rem; height: 1.35rem; line-height: 1.35rem; text-align: center; border-radius: 50%; font-size: 0.8rem; font-weight: 700; background: var(--sl-color-accent); color: #fff; }
-	.answer { padding: 0 0.9rem 0.8rem 2.95rem; color: var(--sl-color-gray-2); line-height: 1.6; }
-	.answer :global(p) { margin: 0 0 0.5rem; } .answer :global(p:last-child) { margin: 0; }
+	/* Two bars from the wave: a plus when closed, a minus when open. */
+	i { position: relative; width: 1.5rem; height: 1.5rem; margin-top: 0.05rem; }
+	i::before, i::after { content: ''; position: absolute; left: calc(50% - 0.55rem); top: calc(50% - 1.5px); width: 1.1rem; height: 3px; border-radius: 3px; background: var(--ink-3); transition: rotate 0.25s var(--settle), background 0.15s; }
+	i::after { rotate: 90deg; } [open] i::after { rotate: 0deg; }
+	summary:hover i::before, summary:hover i::after { background: var(--lime-ink); }
+	summary:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 4px; border-radius: var(--r-s); }
+	.answer { padding: 0 2.75rem 1.4rem 1rem; margin-inline-start: 0.1rem; color: var(--ink-body); line-height: 1.65; border-inline-start: 3px solid var(--indigo); padding-bottom: 0; margin-bottom: 1.4rem; }
+	.answer :global(p) { margin: 0 0 0.6rem; } .answer :global(p:last-child) { margin: 0; }
+	@media (prefers-reduced-motion: reduce) { i::before, i::after { transition: none; } }
 </style>

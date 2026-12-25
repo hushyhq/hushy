@@ -8,7 +8,7 @@ import Check from "../../../components/learn/Check.astro";
 import LineChart from '../../../components/LineChart.astro';
 import runs from '../../../data/hushy-runs.json';
 
-<Lesson part="2, Fine-tune a model" time="11 minutes">You will be able to look at a loss curve and say if a model is learning or memorising, and to tell a real gain from a lucky one.</Lesson>
+<Lesson part="2, Fine-tune a model" time="11 minutes" here={['loss']}>You will be able to look at a loss curve and say if a model is learning or memorising, and to tell a real gain from a lucky one.</Lesson>
 
 A training run gives you two kinds of number. The **loss** tells you how the run went. The **score** on your test tells
 you whether the model is better. This page shows both, from the runs behind Hushy's own 2B model.

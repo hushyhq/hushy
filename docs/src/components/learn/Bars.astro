@@ -1,0 +1,16 @@
+---
+// The nine bars of the machine at the size of a word: which stations one lesson is about.
+import { loudness, nameThe, stations, type StationId } from './stations';
+interface Props { here: StationId[] }
+const { here } = Astro.props;
+const loud = loudness(here);
+---
+
+<svg viewBox="0 0 79 22" width="79" height="22" role="img" aria-label={`About ${nameThe(here)}`}>
+	{stations.map((s, i) => { const h = Math.max(5, loud[i] * 22); return <rect class:list={{ on: here.includes(s.id) }} x={i * 9.25} y={11 - h / 2} width="5" height={h} rx="2.5" />; })}
+</svg>
+
+<style>
+	svg { display: block; }
+	rect { fill: var(--rule-strong); } .on { fill: var(--lime-ink); }
+</style>
