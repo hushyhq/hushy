@@ -6,7 +6,7 @@ description: Fine-tune a 0.6B model on your Mac in about three minutes, and watc
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 
-<Lesson part="2, Fine-tune a model" time="15 minutes, hands on" here={['example', 'tokens', 'model', 'guess', 'loss', 'slopes', 'update', 'file', 'answer']} needs="a Mac with Apple silicon">You will have trained a language model, measured it before and after, and talked to it. New to all of this? You can do this lesson first, and read part 1 to find out what you did.</Lesson>
+<Lesson time="15 minutes, hands on" here={['example', 'tokens', 'model', 'guess', 'loss', 'slopes', 'update', 'file', 'answer']} needs="a Mac with Apple silicon" />
 
 You will teach a small language model to tidy up a spoken question. Someone says this:
 
@@ -22,7 +22,7 @@ Before training, the model gets 40 of 500 test questions right. After about thre
 
 You need:
 
-- a Mac with Apple silicon and 8 GB of memory or more. We ran the lesson on an M4 Pro with 24 GB, where training used
+- a Mac with Apple silicon and 8 GB of memory or more. We ran it on an M4 Pro with 24 GB, where training used
   2.4 GB
 - about 2 GB of free disk space
 - `git` and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python and the packages
@@ -209,9 +209,9 @@ did for Hushy was the same loop, with more rows, larger models and harder tests.
 ## Where to go next
 
 - [What fine-tuning does](/learn/how-it-works/) follows one of your rows through the training.
-- [What a model is](/learn/what-is-a-model/) starts part 1, if you came here first.
+- [What a model is](/learn/what-is-a-model/) starts from zero, if you came here first.
 - [Read your results](/learn/read-results/) shows the loss curves and scores of our own runs, and how to tell a real
-  gain from a lucky one. When we ran this lesson again with the rows in another order, it scored 329.
+  gain from a lucky one. When we ran it again with the rows in another order, it scored 329.
 
 :::caution
 We use Disfl-QA only to test Hushy's own models. If you train on it, don't compare your score on it with ours.

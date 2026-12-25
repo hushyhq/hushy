@@ -1,22 +1,22 @@
 ---
 title: The whole machine
-description: Follow one sentence all the way through training and out the other side, and see how every part of this course is one small loop.
+description: Follow one sentence all the way through training and out the other side, and see how every part of it is one small loop.
 ---
 
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 import Machine from "../../../components/learn/Machine.astro";
 
-<Lesson part="5, Put it together" time="15 minutes" needs="Parts 1 to 3" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]}>You will be able to draw the whole of training from memory, and to explain any part of it by saying what comes before it and what comes after.</Lesson>
+<Lesson time="15 minutes" needs="How a model learns, and LoRA" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]} />
 
-You have met every part on its own, and it may still feel like a pile of parts. This lesson puts them on one page and
+You have met every part on its own, and it may still feel like a pile of parts. This page puts them on one page and
 runs a sentence through.
 
 <Machine size="full" />
 
 ## One sentence, start to finish
 
-Here is a single training row from the hands-on lesson, and everything that happens to it.
+Here is a single training row from [your first model](/learn/first-model/), and everything that happens to it.
 
 **Example.** Someone said, *"How is income inequality generally viewed by organizations no sorry how is it viewed by
 workers?"* A person wrote what they meant: *"How is income inequality generally viewed by workers?"* This pair is all
@@ -57,13 +57,13 @@ Look at the drawing again. Nine stations are a lot to remember, but they are rea
 2. **The loop:** guess, measure, blame, move. Nothing else ever happens in training.
 3. **After the loop:** store the numbers and use them.
 
-Between the smallest model in this course and the largest in the world, the size changes and the loop doesn't:
+Between the smallest model on these pages and the largest in the world, the size changes and the loop doesn't:
 
 | | Numbers that train | What it learned from | Time |
 |---|---:|---|---|
 | [Kilometres to miles](/learn/how-a-model-learns/) | 1 | 1 example | 12 steps, by hand |
 | [The tiny speller](/learn/how-a-model-learns/) | 628,697 | 427,445 letters | 20 seconds on a Mac |
-| [The hands-on model](/learn/first-model/) | 10 million of 596 million | 2,000 rows | 3 minutes on a Mac |
+| [Your first model](/learn/first-model/) | 10 million of 596 million | 2,000 rows | 3 minutes on a Mac |
 | [Hushy’s 4B](/models/) | 61 million of 4.2 billion | 52,659 rows | 52 minutes on one H100 |
 | Pre-training of the [Qwen3 family](https://arxiv.org/abs/2505.09388) | All of them | 36 trillion tokens | Very many GPUs |
 
@@ -123,7 +123,7 @@ have read everything it takes to train a model.
 | Tokens | [`training/chat_rows.py`](https://github.com/hushyhq/hushy/blob/main/training/chat_rows.py), [`packing.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/packing.py) | How a row becomes a chat, and how rows share a line |
 | Model | [`tiny_model.py`](https://github.com/hushyhq/hushy/blob/main/training/from-scratch/tiny_model.py) | A whole transformer in 40 lines |
 | Guess | [`fastpath.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/fastpath.py) | LoRA without wasted conversions |
-| Loss and slopes | [`by_hand.py`](https://github.com/hushyhq/hushy/blob/main/training/from-scratch/by_hand.py) | The sums of [the next lesson](/learn/by-hand/) |
+| Loss and slopes | [`by_hand.py`](https://github.com/hushyhq/hushy/blob/main/training/from-scratch/by_hand.py) | The sums of [the next page](/learn/by-hand/) |
 | Update | [`train_cuda.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/train_cuda.py) | The real loop: schedule, early stopping, checkpoints |
 | File | [`merge.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/merge.py), [`convert_mlx.sh`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/convert_mlx.sh) | Adapter to one file, then to fewer bits |
 | Answer | [`score.py`](https://github.com/hushyhq/hushy/blob/main/training/first-model/score.py) | Load, ask, count |

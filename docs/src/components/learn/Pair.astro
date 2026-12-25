@@ -1,0 +1,25 @@
+---
+// What happened to us, beside what you can take from it.
+import { learnt } from '../../data/learnt';
+interface Props { slug: string; title?: string; href?: string }
+const { slug, title, href } = Astro.props;
+const l = learnt[slug];
+if (!l) throw new Error(`src/data/learnt.ts has no entry for ${slug}.`);
+---
+
+<div class="pair">
+	<div class="us"><p class="who">What happened to us</p><p class="moment">{l.moment}</p><p>{l.detail}</p></div>
+	<div class="you"><p class="who">What you can learn</p><p class="take">{l.take}</p>{href && <a href={href}>{title}</a>}</div>
+</div>
+
+<style>
+	.pair { display: grid; gap: 1.5rem clamp(2rem, 5vw, 4.5rem); }
+	p { margin: 0; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+	.who { margin-bottom: 0.5rem; font-size: 0.9375rem; line-height: 1.4; } .us .who { color: var(--gold); } .you .who { color: var(--lime-ink); }
+	.moment { margin-bottom: 0.5rem; color: var(--ink); font-size: clamp(1.375rem, 1.2rem + 0.75vw, 1.75rem); font-weight: 600; line-height: 1.18; letter-spacing: -0.032em; text-wrap: balance; }
+	.take { color: var(--ink-body); font-size: 1.125rem; }
+	a { display: inline-block; margin-top: 0.75rem; color: var(--indigo); font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+	a:hover { color: var(--ink); }
+	a:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; border-radius: 3px; }
+	@media (min-width: 46rem) { .pair { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+</style>

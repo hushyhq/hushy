@@ -23,11 +23,11 @@ const read = (id: string): Lesson => {
 };
 
 type Group = { label: string; items: string[] };
-const course = sections[0].groups![0] as unknown as { items: (Group | string | { slug: string })[] };
+const course = sections.find((section) => section.name === 'Learn')!.groups![0] as unknown as { items: (Group | string | { slug: string })[] };
 
 export const parts = course.items
 	.filter((item): item is Group => typeof item === 'object' && 'items' in item)
-	.map((group, i) => ({ n: i + 1, name: group.label.replace(/^\d+\.\s*/, ''), lessons: group.items.map(read) }));
+	.map((group, i) => ({ n: i + 1, name: group.label, lessons: group.items.map(read) }));
 
 export const lessons = parts.flatMap((part) => part.lessons);
 

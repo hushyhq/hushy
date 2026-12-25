@@ -4,7 +4,7 @@ description: The two public recipes, the three places you can train, and the ord
 ---
 
 These guides train the kind of model that Hushy runs, with public data and the scripts in this repository. If you have
-never trained a model, do [the hands-on lesson](/learn/first-model/) first. It is free, it takes a few minutes, and
+never trained a model, [train a small one on your Mac](/learn/first-model/) first. It is free, it takes a few minutes, and
 every idea in it comes back here at a larger size.
 
 ## The two recipes
@@ -25,7 +25,7 @@ Both recipes begin with `Qwen/Qwen3.5-4B` and train a LoRA adapter on a base sto
 
 | Place | Good for | Guide |
 |---|---|---|
-| A Mac with Apple silicon | Building data, small models, converting and testing | [The hands-on lesson](/learn/first-model/) |
+| A Mac with Apple silicon | Building data, small models, converting and testing | [Train your first model](/learn/first-model/) |
 | Your own NVIDIA card under Linux or WSL2 | Many runs, 2B models, 4B models at 4 bits | [Set up](/train/setup/) |
 | A rented H100, billed by the second | 4B models at full precision, large sets, a teacher model | [Rent a GPU](/train/modal/) |
 

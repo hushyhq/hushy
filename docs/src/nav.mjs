@@ -7,28 +7,45 @@
 /** @type {Section[]} */
 export const sections = [
   {
+    name: 'Our story',
+    href: '/models/',
+    groups: [
+      {
+        label: 'How we trained our models',
+        items: [
+          { slug: 'models', label: 'The story' },
+          'models/data',
+          'models/recipe',
+          'models/measurement',
+          'models/history',
+          'models/lessons',
+        ],
+      },
+    ],
+  },
+  {
     name: 'Learn',
     href: '/learn/',
     groups: [
       {
-        label: 'Learn to train a model',
+        label: 'What you can learn',
         items: [
-          { slug: 'learn', label: 'Course overview' },
+          { slug: 'learn', label: 'What our runs can teach you' },
           {
-            label: '1. What training is',
+            label: 'What training is',
             items: ['learn/what-is-a-model', 'learn/how-a-model-learns', 'learn/inside-a-language-model', 'learn/where-models-come-from'],
           },
           {
-            label: '2. Fine-tune a model',
+            label: 'Fine-tune a model',
             items: ['learn/first-model', 'learn/how-it-works', 'learn/lora', 'learn/optimisers', 'learn/read-results', 'learn/evaluate', 'learn/data', 'learn/settings'],
           },
           {
-            label: '3. Make it fit, make it fast',
+            label: 'Make it fit, make it fast',
             items: ['learn/memory', 'learn/faster-training', 'learn/teraflops', 'learn/faster-answers'],
           },
-          { label: '4. Go further', items: ['learn/beyond-examples'] },
+          { label: 'Go further', items: ['learn/beyond-examples'] },
           {
-            label: '5. Put it together',
+            label: 'Put it together',
             items: ['learn/the-whole-machine', 'learn/by-hand', 'learn/run-logs', 'learn/test-yourself'],
           },
           'learn/glossary',
@@ -37,7 +54,7 @@ export const sections = [
     ],
   },
   {
-    name: 'Train',
+    name: 'Train yours',
     href: '/train/overview/',
     groups: [
       {
@@ -52,23 +69,6 @@ export const sections = [
           'measure/accuracy',
           'train/speed',
           'train/reinforcement',
-        ],
-      },
-    ],
-  },
-  {
-    name: 'Our models',
-    href: '/models/',
-    groups: [
-      {
-        label: 'How we trained our models',
-        items: [
-          { slug: 'models', label: 'The story' },
-          'models/data',
-          'models/recipe',
-          'models/measurement',
-          'models/history',
-          'models/lessons',
         ],
       },
     ],

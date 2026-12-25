@@ -7,10 +7,10 @@ import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 import Figure from "../../../components/learn/Figure.astro";
 
-<Lesson part="2, Fine-tune a model" time="9 minutes" here={['example', 'tokens', 'loss']}>You will be able to say what a training row looks like to the model, which part of it is learned, and what can go wrong with the rest.</Lesson>
+<Lesson time="9 minutes" here={['example', 'tokens', 'loss']} />
 
 You have trained a model, or you are about to. Three minutes went by and a score went up, but what happened in between?
-This lesson follows a single row through the training to find out.
+This page follows a single row through the training to find out.
 
 ## A row is a chat
 
@@ -69,7 +69,7 @@ what users say, so there is no use in practising those. The loss counts only the
 .mask.lab span { padding: 0.35rem 0.2rem 0; font-size: 0.85em; }
 `}</style>
 
-In the config of the hands-on lesson, this is the line `mask_prompt: true`. It makes a large difference. Before any
+In the config of [Train your first model](/learn/first-model/), this is the line `mask_prompt: true`. It makes a large difference. Before any
 training, the loss on this whole text is about 5.5, and on the answer alone it is 0.5. Without the mask, most of the
 training would go into the other parts, which you don't care about.
 

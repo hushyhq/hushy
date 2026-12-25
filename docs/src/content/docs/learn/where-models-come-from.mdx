@@ -6,7 +6,7 @@ description: Pre-training, instruction training, fine-tuning, distillation and r
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 
-<Lesson part="1, What training is" time="8 minutes" here={['example', 'model']}>You will be able to name the stages that a model goes through, and to decide if your problem needs training at all.</Lesson>
+<Lesson time="8 minutes" here={['example', 'model']} />
 
 A model you download has already been trained, usually more than once. Each stage starts from the weights the stage
 before it left behind.
@@ -17,7 +17,7 @@ Someone fills the formula with random numbers, and has it guess the next token o
 you did with a tiny model in [How a model learns](/learn/how-a-model-learns/), and that one learned to spell.
 
 The scale is hard to picture. The team behind Qwen3 reports [36 trillion tokens](https://arxiv.org/abs/2505.09388) of
-pre-training text for the family our first model belongs to. The hands-on lesson in part 2 learns from about 25,000
+pre-training text for the family our first model belongs to. [Train your first model](/learn/first-model/) learns from about 25,000
 tokens of answers, which is about a billion times less.
 
 So you will not pre-train a language model. You don't need to, either, because the result is free to download.
@@ -49,7 +49,7 @@ It is the same loop as before: guess, measure, find the direction, move. Only th
 ## The other names you will hear
 
 - **LoRA** is a way to do fine-tuning. It trains a small add-on and leaves the original weights alone. [It has its own
-  lesson](/learn/lora/).
+  page](/learn/lora/).
 - **Distillation** says where the examples come from. A large model writes the answers, and a small one learns from them.
 - **Reinforcement learning** has no right answer to copy. The model tries, a program scores the tries, and training
   makes the good ones more likely.

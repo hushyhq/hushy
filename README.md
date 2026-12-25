@@ -34,17 +34,18 @@ The first launch asks for Microphone and Accessibility access and downloads the 
 (about 610 MB, once). A build from source has no account and sends nothing to the maintainers.
 [BUILDING.md](BUILDING.md) has the details, including what each build setting does.
 
-## Learn to train a model
+## How we trained our model, and what you can learn from it
 
-You can train a small model on your own Mac in one sitting, with public data and no API key. In the
-[hands-on lesson](https://docs.tryhushy.com/learn/first-model/), a 0.6B model goes from 40 to 318 right
-answers out of 500 after about three minutes of training.
+We trained more than 60 models to get to the ones Hushy runs, and most of them failed. The docs tell what happened, with
+the data, the scores and the logs, and explain each idea from the beginning.
 
-- [The course](https://docs.tryhushy.com/learn/) starts from zero: what a model is, how it learns, fine-tuning, LoRA,
-  reading results, and making models small and fast.
-- [Larger models](https://docs.tryhushy.com/train/overview/) covers two full recipes with public data, on your own GPU
+- [How we trained Hushy's models](https://docs.tryhushy.com/models/) is the story, mistakes included.
+- [What our runs can teach you](https://docs.tryhushy.com/learn/) starts from zero: what a model is, how it learns,
+  fine-tuning, LoRA, reading results, and making models small and fast.
+- [Train your first model](https://docs.tryhushy.com/learn/first-model/) runs on your own Mac, with public data and no API
+  key. A 0.6B model goes from 40 to 318 right answers out of 500 after about three minutes of training.
+- [Train a larger one](https://docs.tryhushy.com/train/overview/) has two full recipes with public data, on your own GPU
   or on [a rented one](https://docs.tryhushy.com/train/modal/) with the kit in [training/modal/](training/modal/).
-- [How we trained Hushy's models](https://docs.tryhushy.com/models/) has our data, scores and mistakes.
 
 ## Model weights
 

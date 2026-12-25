@@ -12,7 +12,7 @@ You can train in three places. Whichever you choose, the data steps, the convers
 | [A rented GPU](#on-a-rented-gpu) | A 4B in full precision, large datasets, a teacher model | A Modal account with a payment method | About $1 for a small job |
 
 If you have never trained a model, start on the Mac with [your first model](/learn/first-model/). The training takes
-three minutes, and the lesson teaches the words that the other pages use.
+three minutes, and that page teaches the words that the other pages use.
 
 ## On your Mac
 

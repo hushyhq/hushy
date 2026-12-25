@@ -9,9 +9,7 @@ import Reveal from '../../../components/learn/Reveal.astro';
 import Figure from '../../../components/learn/Figure.astro';
 import RunExplorer from '../../../components/learn/RunExplorer.astro';
 
-<Lesson part="5, Put it together" time="45 minutes, hands on" needs="Read your results, and Python 3.9 or later" here={['loss', 'update']}>
-Take a folder of training logs that you have never seen, find what happened in it, and say which of its numbers you do not trust.
-</Lesson>
+<Lesson time="45 minutes, hands on" needs="Read your results, and Python 3.9 or later" here={['loss', 'update']} />
 
 Most courses show you one clean curve. Real work looks like this instead: the logs of 74 of our own runs, from 27
 September to 25 October 2026, with the lucky ones, the beaten ones and two records that are wrong. You have met every
@@ -97,7 +95,7 @@ The run has 876 steps, and the second command prints the first five logged ones.
 It climbs in a straight line: 0.00004 at step 10, 0.00009 at step 20, 0.00013 at step 30, 0.00018 at step 40. It reaches
 0.0002 at about step 44, which is 5% of 876. Then it falls along a curve, to 0.00000003 at step 870.
 
-This is the warm-up and the cosine from [the optimiser lesson](/learn/optimisers/). The same formula gives the logged
+This is the warm-up and the cosine from [the page on optimisers](/learn/optimisers/). The same formula gives the logged
 rate at every step of all the runs. Notice that the fall depends on the number of steps you **asked** for. You will
 need that for question 4.
 

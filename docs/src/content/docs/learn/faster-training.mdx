@@ -9,9 +9,7 @@ import Figure from '../../../components/learn/Figure.astro';
 import BusyOrWaiting from '../../../components/learn/BusyOrWaiting.astro';
 import PaddingAndPacks from '../../../components/learn/PaddingAndPacks.astro';
 
-<Lesson part="3, Make it fit, make it fast" time="12 minutes" here={['model', 'guess', 'loss', 'slopes', 'update']} needs="Fit a model in memory">
-Say why a training run is slow, and know which setting to try first.
-</Lesson>
+<Lesson time="12 minutes" here={['model', 'guess', 'loss', 'slopes', 'update']} needs="Fit a model in memory" />
 
 Our first run on a rented H100, a GPU with 80 GB of memory, took 41.6 seconds a step. The same recipe took 4.3 seconds
 on the 12 GB card at home. We were paying for a machine that was ten times slower. Nothing was wrong with the GPU
@@ -101,7 +99,7 @@ those instead.
 
 ### 6. Turn off gradient checkpointing if you can
 
-In the memory lesson, **gradient checkpointing** saved memory by computing results twice. For LoRA that adds about half
+**Gradient checkpointing** saves [memory](/learn/memory/) by computing results twice. For LoRA that adds about half
 as much multiplication again. If the model fits without it, turn it off. Do this after step 5, because packing decides
 how much memory you need.
 
@@ -129,7 +127,7 @@ needed so much memory that our packs had to get narrower. Then fused kernels sav
 
 Measure with care, too. Our first reading after we turned checkpointing off was 8,010, slower than before, because a
 profiler was running in some of the timed steps. We nearly threw away a good change. [The next
-lesson](/learn/teraflops/) shows how to count what a GPU really does.
+page](/learn/teraflops/) shows how to count what a GPU really does.
 
 Our H100 ended at 15,770 tokens a second. That is about 23% of the arithmetic it can do on paper, and we expect no more
 than 25% to 30% for this kind of training, so full use is not the target. [How we made training faster](/train/speed/)

@@ -11,12 +11,10 @@ import FlopsCalculator from '../../../components/learn/FlopsCalculator.astro';
 import Roofline from '../../../components/learn/Roofline.astro';
 import StepBudget from '../../../components/learn/StepBudget.astro';
 
-<Lesson part="3, Make it fit, make it fast" time="16 minutes" needs="Train faster" here={['slopes', 'update']}>
-Work out on a whiteboard how fast a training job runs, how fast it could run, and what stops it.
-</Lesson>
+<Lesson time="16 minutes" needs="Train faster" here={['slopes', 'update']} />
 
 NVIDIA says that an H100 can do 989 trillion operations a second. Our 4B training job got 87 trillion out of one. We
-kept the GPU, changed the software around it, and got 225. This lesson shows how to count those numbers yourself, where
+kept the GPU, changed the software around it, and got 225. This page shows how to count those numbers yourself, where
 the gain came from, and why nobody should expect 989.
 
 ## Count one multiplication

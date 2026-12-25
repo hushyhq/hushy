@@ -6,7 +6,7 @@ description: What a good row looks like, where to get rows, how to write the mis
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 
-<Lesson part="2, Fine-tune a model" time="10 minutes" here={['example']}>You will be able to plan a data set for your own job: where the rows come from, how to check them, and how to keep the test out.</Lesson>
+<Lesson time="10 minutes" here={['example']} />
 
 The data decides more than any setting. When our runs failed, it was mostly because of the rows. These are the steps in
 the order we would take them if we started again.
@@ -82,7 +82,7 @@ training row with every test row, and drop any that share a run of eight words.
 Keep related rows together, too. All the passages from one meeting belong on one side of the split. Otherwise the model
 is tested on a voice and a topic it has already seen.
 
-`prepare.py` in the hands-on lesson does a small version. It drops the training rows whose answer is also in the test file.
+`prepare.py`, from [Train your first model](/learn/first-model/), does a small version. It drops the training rows whose answer is also in the test file.
 
 ## 8. Record where each row came from
 
@@ -96,7 +96,7 @@ Fewer than you think. Start with a few hundred and train. If the model learns th
 more rows of that kind. More rows of what it can already do change nothing, as [our own runs
 show](/learn/read-results/#more-rows-help-until-they-do-not).
 
-For scale: the hands-on lesson uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
+For scale: [Train your first model](/learn/first-model/) uses 2,000 rows for one skill. Our 2B model used about 7,000. Our 4B used 52,659, because it
 does five kinds of rewriting, meeting notes and tool calls.
 
 ## Check yourself

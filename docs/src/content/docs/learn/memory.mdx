@@ -9,12 +9,10 @@ import Figure from '../../../components/learn/Figure.astro';
 import RoundWeights from '../../../components/learn/RoundWeights.astro';
 import MemoryEstimate from '../../../components/learn/MemoryEstimate.astro';
 
-<Lesson part="3, Make it fit, make it fast" time="12 minutes" here={['model', 'slopes', 'update']} needs="The LoRA lesson">
-Estimate whether a model will fit on a machine, for training and for use, and choose how many bits to store it in.
-</Lesson>
+<Lesson time="12 minutes" here={['model', 'slopes', 'update']} needs="LoRA and QLoRA" />
 
 Qwen3.5-4B has 4.21 billion weights, and its file is 8.4 GB. Hushy ships the same model, after training, in 3.42 GB. We
-didn't remove a single weight. Each one takes less space, and this lesson explains how that is possible and what it
+didn't remove a single weight. Each one takes less space, and this page explains how that is possible and what it
 costs.
 
 ## A number takes bits

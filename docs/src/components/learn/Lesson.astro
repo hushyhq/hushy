@@ -1,26 +1,20 @@
 ---
-// The opening of each lesson: what you will be able to do, what it takes, and where in the machine you are.
+// The top of each page under /learn/: what happened to us, what you can take from it, and where in training you are.
 import Machine from './Machine.astro';
+import Pair from './Pair.astro';
 import type { StationId } from './stations';
 
-interface Props { part: string; time: string; needs?: string; here?: StationId[] }
-const { part, time, needs = 'Nothing but this page', here = [] } = Astro.props;
+interface Props { time: string; needs?: string; here?: StationId[] }
+const { time, needs, here = [] } = Astro.props;
+const slug = Astro.locals.starlightRoute.id.replace('learn/', '');
 ---
 
-<aside class="lesson not-content" aria-label="About this lesson">
-	<div class="goal"><slot /></div>
-	<dl>
-		<div><dt>Part</dt><dd>{part}</dd></div>
-		<div><dt>Reading time</dt><dd>{time}</dd></div>
-		<div><dt>You need</dt><dd>{needs}</dd></div>
-	</dl>
+<aside class="lesson not-content" aria-label="What this page is about">
+	<Pair slug={slug} />
+	<p class="takes">{time}{needs && <>. You need: {needs}</>}</p>
 	{here.length > 0 && <Machine here={here} />}
 </aside>
 
 <style>
-	.goal { max-width: 38rem; font-size: 1.25rem; line-height: 1.5; letter-spacing: -0.012em; color: var(--ink-2); text-wrap: pretty; }
-	.goal :global(p) { margin: 0; }
-	dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 1.5rem 0 1.75rem; font-size: 0.9375rem; line-height: 1.45; }
-	dl div { max-width: 21rem; }
-	dt { color: var(--ink-3); } dd { margin: 0; color: var(--ink); font-weight: 500; }
+	.takes { margin: 1.5rem 0 1.25rem; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-3); }
 </style>

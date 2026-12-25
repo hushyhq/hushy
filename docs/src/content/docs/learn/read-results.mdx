@@ -8,7 +8,7 @@ import Check from "../../../components/learn/Check.astro";
 import LineChart from '../../../components/LineChart.astro';
 import runs from '../../../data/hushy-runs.json';
 
-<Lesson part="2, Fine-tune a model" time="11 minutes" here={['loss']}>You will be able to look at a loss curve and say if a model is learning or memorising, and to tell a real gain from a lucky one.</Lesson>
+<Lesson time="11 minutes" here={['loss']} />
 
 A training run gives you two kinds of number, and they answer different questions. The **loss** tells you how the run
 went. The **score** on your test tells you whether the model is better. This page shows both, from the runs behind
@@ -31,7 +31,7 @@ one changes a single setting. The score is the number of exact answers on a publ
 
 Look for three things:
 
-1. **A steep fall, then a long flat part.** Most of the learning happens early. In the hands-on lesson, the loss
+1. **A steep fall, then a long flat part.** Most of the learning happens early. In [your first model](/learn/first-model/), the loss
    on the answers fell from 0.53 to 0.20 in 100 steps, and to 0.15 in the next 400.
 2. **A validation line that never turns up.** The model is still getting better on rows it has not seen. This line was
    almost flat at the end. We tried a third pass at the same learning rate, and it didn't help.
@@ -143,7 +143,7 @@ That is no gain. The model could already do what the new rows showed.
 What did move our scores was changing the job itself. In October we changed what a good answer is, and trained on real
 speech and a public dictation set instead of invented sentences. The same size of model went from 137 to over 200.
 
-So read the misses first, as in [the hands-on lesson](/learn/first-model/#7-read-what-it-still-gets-wrong). Then add rows
+So read the misses first, as you did [with your first model](/learn/first-model/#7-read-what-it-still-gets-wrong). Then add rows
 for a mistake you can see.
 
 ## Check yourself

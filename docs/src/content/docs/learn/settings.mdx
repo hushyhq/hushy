@@ -6,7 +6,7 @@ description: The six settings worth your attention, a starting value for each, a
 import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 
-<Lesson part="2, Fine-tune a model" time="7 minutes" here={['model', 'update']} needs="Optimisers and LoRA, from the lessons before">You will be able to write a first config for your own job and know which line to change when it goes wrong.</Lesson>
+<Lesson time="7 minutes" here={['model', 'update']} needs="Optimisers, and LoRA" />
 
 A training config has dozens of settings, and it looks as if you should have an opinion on all of them. Six deserve
 thought. Leave the rest at their defaults until something goes wrong.
@@ -32,7 +32,7 @@ Check these before you commit:
 
 - **The licence** allows what you plan to do.
 - **It trains on your hardware.** Qwen3.5 has linear-attention layers that need a lot of memory to train on a Mac. When
-  we wrote the hands-on lesson, Qwen3.5-0.8B reached 20 GB and stopped at the first step. Qwen3-0.6B, which has ordinary
+  we looked for a small model to teach with, Qwen3.5-0.8B reached 20 GB and stopped at the first step. Qwen3-0.6B, which has ordinary
   attention, needed 2.4 GB.
 - **It survives quantisation.** Convert an early checkpoint to the size you will ship and score that file.
 

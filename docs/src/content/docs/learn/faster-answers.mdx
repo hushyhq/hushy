@@ -9,9 +9,7 @@ import Figure from '../../../components/learn/Figure.astro';
 import ReadThenWrite from '../../../components/learn/ReadThenWrite.astro';
 import SpeedLimit from '../../../components/learn/SpeedLimit.astro';
 
-<Lesson part="3, Make it fit, make it fast" time="12 minutes" here={['file', 'answer']} needs="Fit a model in memory">
-Work out how fast a model can answer on your machine, find which half of the wait to fix, and measure the result fairly.
-</Lesson>
+<Lesson time="12 minutes" here={['file', 'answer']} needs="Fit a model in memory" />
 
 Qwen3.5-2B took 1,848 ms to clean up a 15-word sentence on an M4 Pro Mac. After one change it took 214 ms, with the same
 model on the same machine. All we did was stop it from reading the same instructions again.

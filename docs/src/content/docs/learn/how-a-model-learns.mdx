@@ -7,11 +7,11 @@ import Lesson from "../../../components/learn/Lesson.astro";
 import Check from "../../../components/learn/Check.astro";
 import OneWeight from "../../../components/learn/OneWeight.astro";
 
-<Lesson part="1, What training is" time="12 minutes" here={['guess', 'loss', 'slopes', 'update']} needs="Nothing to read it. A Mac with Apple silicon to run the second program">You will be able to explain loss, slope and learning rate with one worked example, and say why the same loop trains a model of any size.</Lesson>
+<Lesson time="12 minutes" here={['guess', 'loss', 'slopes', 'update']} needs="a Mac with Apple silicon, only for the second program" />
 
 ## The job
 
-Take the smallest model from the last lesson:
+Take the smallest model from the last page:
 
 ```text
 miles = weight × kilometres
@@ -46,7 +46,7 @@ The next step will be smaller, although the learning rate is the same. The mista
 steep. Do the nudge again at 0.368, and you get about −50 instead of −84. The model slows down by itself as it gets
 close.
 
-That is training, all of it. Everything else in this course makes these four steps work better, faster, or on more
+That is training, all of it. Everything else here makes these four steps work better, faster, or on more
 numbers.
 
 ## Do it yourself
@@ -109,7 +109,7 @@ into the loss. (Its name is the *negative logarithm*, and you will not need it a
 | 10% | 2.30 |
 | 1% | 4.61 |
 
-In the last lesson, the model gave *Portugal* 1.2% before training and 96.5% after. Its loss on that one word fell from
+On the last page, the model gave *Portugal* 1.2% before training and 96.5% after. Its loss on that one word fell from
 4.41 to 0.04. The loss a trainer prints is an average over many words.
 
 ## Watch a model learn to spell

@@ -13,7 +13,7 @@ const cases = [
 const pct = (v: number) => (v < 0.01 ? '<1' : v > 0.99 ? '>99' : Math.round(v * 100)) + '%';
 ---
 
-<Figure title="What does the model want to write next?" tryIt caption="Real odds from the model in the hands-on lesson. They don’t rise in a straight line: at step 300 the model was briefly less sure again.">
+<Figure title="What does the model want to write next?" tryIt caption="Real odds from the small model you can train yourself. They don’t rise in a straight line: at step 300 the model was briefly less sure again.">
 	<div class="next-word" data-cases={JSON.stringify(cases)} data-steps={JSON.stringify(steps)}>
 		<div class="controls" role="group" aria-label="Sentence">
 			{cases.map((c, i) => <button type="button" data-case={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.wrong} or {c.right}</button>)}
