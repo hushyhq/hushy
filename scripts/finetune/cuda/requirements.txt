@@ -13,3 +13,8 @@ bitsandbytes>=0.48         # only for quantization: 4bit (QLoRA)
 # back to a slower pure-PyTorch path:
 # flash-linear-attention
 # causal-conv1d
+# Optional, only for the fast path (train.liger, attn_implementation: kernels-community/flash-attn3); the Modal image in
+# training/modal pins liger-kernel==0.8.4 and kernels==0.16.2 (transformers 5.17 accepts kernels >=0.16,<0.17):
+# liger-kernel
+# kernels
+# Tests (CPU): pip install pytest; cd scripts/finetune/cuda && python -m pytest tests -q
