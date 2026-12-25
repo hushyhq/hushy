@@ -36,9 +36,14 @@ Rewrite the spoken question as the speaker meant it. [...]<|im_end|>
 <|im_start|>user
 How is income inequality [...] by workers?<|im_end|>
 <|im_start|>assistant
+<think>
+
+</think>
+
 ```
 
-The text ends where the model has to start writing. When you use the model later, the text must be put together in exactly
+The empty `think` part tells this model to answer at once and not to reason first. The text ends where the model has to start
+writing. When you use the model later, the text must be put together in exactly
 the same way. A model that seems broken after training has very often been given another template or another instruction.
 
 ## Only the answer is learned
@@ -61,8 +66,9 @@ write what users say. So the loss counts only the answer:
 .mask.lab span { padding: 0.35rem 0.2rem 0; font-size: 0.85em; }
 `}</style>
 
-In the config of the hands-on lesson, this is the line `mask_prompt: true`. Without it, most of the loss would come from
-text that is the same in every row, and it would look very low while the model learned little.
+In the config of the hands-on lesson, this is the line `mask_prompt: true`. Without it, the model would spend its
+training on text that you never want it to write. Before any training, its loss on this whole text is about 5.5. On the answer
+alone it is 0.5, and that is the part you care about.
 
 ## Where the learning happens in this row
 
@@ -71,8 +77,8 @@ Put your finger on each word of the answer and ask how hard it is to guess.
 *How is income inequality generally viewed by* is easy. Those words are in the input, in that order. The model gets them
 right before any training, so their loss is almost zero, and they move almost nothing.
 
-Then comes the next word. The input offers two: *organizations* and *workers*. Before training the model prefers the one
-that was said first. The loss on this one word is large, so it moves the weights.
+Then comes the next word. The input offers two: *organizations* and *workers*. Before training, the model gives
+each of them 40%. It cannot decide. So the loss on this one word is large, and it moves the weights.
 
 So nearly everything this row teaches is in one place. That has a practical meaning. If most of your rows have no such
 place, because the answer is a copy of the input, they teach the model to copy. Our first model was trained like that, and
@@ -111,7 +117,7 @@ You cannot see it in the training loss. You see it by keeping some rows out of t
 
 ## Check yourself
 
-<Check q="Your validation loss is very low before you have trained at all. What is a likely reason?">Most of the counted tokens are easy to guess. Either the prompt is not masked, or the answers are nearly copies of the inputs.</Check>
+<Check q="Your validation loss is very low before you have trained at all. What is a likely reason?">Most of the counted tokens are easy to guess. The usual cause is answers that are nearly copies of the inputs.</Check>
 
 <Check q="You trained with the instruction “Rewrite the spoken question”. In your app you send “Clean up this text”. What do you expect?">Worse answers. The model learned the job together with that instruction. Use the same words in both places.</Check>
 

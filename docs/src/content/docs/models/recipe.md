@@ -100,8 +100,8 @@ Read the second column before you trust the first. Four epochs looked like the b
 gave 215. A learning rate of 2e-4 held up twice. It also took half the time of four epochs, so it became the model that
 ships.
 
-The 2B needed more training than we gave it. The 4B did not. A third epoch gave the 4B 222 and 218 at 6 bits, against 230
-for two epochs. A larger model learns the same rows faster and starts to memorise them sooner.
+The 2B needed more training than we gave it. The 4B did not. With a third epoch, two seeds of the 4B scored 222 and 218 at 6
+bits. With two epochs they scored 230 and 219. The extra epoch gave nothing, and its validation loss was already rising.
 
 Three things did nothing that we could measure. A higher rank, 335 more rows of patterns that the model already handled,
 and averaging the weights of several seeds all stayed inside the noise.

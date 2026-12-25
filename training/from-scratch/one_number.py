@@ -26,6 +26,6 @@ for step in range(args.steps + 1):
         answer = weight * km                    # 1. the model answers
         error = answer - miles                  # 2. how far off is it?
         loss += error ** 2 / len(EXAMPLES)      # 3. one number for "how wrong"
-        slope += 2 * error * km / len(EXAMPLES)  # 4. which way makes the loss smaller, and how strongly
+        slope += 2 * error * km / len(EXAMPLES)  # 4. the slope: which way the loss grows, and how fast
     print(f"{step:4d}  {weight:6.3f}  {weight * EXAMPLES[0][0]:6.2f}  {loss:6.3f}")
-    weight -= args.rate * slope                 # 5. move the weight a little that way
+    weight -= args.rate * slope                 # 5. move the weight a little the other way

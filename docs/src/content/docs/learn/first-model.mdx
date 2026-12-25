@@ -115,8 +115,12 @@ Iter 500: Val loss 0.156
 Saved final weights to .build/first-model/adapter/adapters.safetensors.
 ```
 
-The loss says how surprised the model is by the right answer. It fell from 2.345 to 0.218 in the first 100 steps. That
-is where most of the learning happened.
+The **loss** says how surprised the model is by the right answer. Lower is better, and most of the fall comes in the first
+100 steps.
+
+The first number looks worse than the model was. This trainer also counts one blank filler token after each answer, and the
+untrained model finds that token very surprising. We counted the answers alone: the loss went from 0.53 to 0.20 by step 100,
+and to 0.15 by step 500. Keep this in mind for later. Before you trust a loss, find out what it counts.
 
 You trained 10 million numbers out of 596 million. They are in `adapters.safetensors`, a 40 MB file called an **adapter**.
 The original model has not changed. When the two are loaded together, you have your model.

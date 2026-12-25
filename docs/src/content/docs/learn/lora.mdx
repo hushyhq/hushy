@@ -72,8 +72,8 @@ good default.
 
 ## The settings
 
-- **Rank (`r`)** is how complicated the change may be. Start with 16 or 32. We compared 32 with 64 on the same rows, twice,
-  and the difference was smaller than the luck of the seed.
+- **Rank (`r`)** is how complicated the change may be. Start with 16 or 32. We compared 32 with 64 on the same rows, twice.
+  The gaps were 5 and 2 points of 300, and the luck of the seed alone can move that score by 18.
 - **Alpha** sets how loud the correction is. The product of A and B is multiplied by alpha ÷ rank before it is added. We used
   rank 32 and alpha 64, so by 2. Keep that ratio when you change the rank, and you can leave the learning rate alone. Some
   tools ask for the result directly and call it `scale`.
@@ -97,7 +97,7 @@ The frozen weights are only read. So they can be stored in a rougher and smaller
 You have already done it. The model in the hands-on lesson ends in `4bit`. Its 596 million numbers take only 335 MB, while your
 10 million take 40 MB, because yours are stored with 32 bits each.
 
-It is also how we trained a 4B model on a graphics card with 12 GB. It peaked at 9.5 GB. The full-precision base alone would have
+It is also how we trained a 4B model on a graphics card with 12 GB. It peaked at 9.5 GB. The 16-bit base alone would have
 taken about 8 GB, and left too little room to train.
 
 There is a price. The model trains against rounded weights, and it runs somewhat slower. When we had a larger card, we

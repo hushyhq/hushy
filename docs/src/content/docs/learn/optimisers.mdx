@@ -59,8 +59,8 @@ was wrong.
 | Memory | Little | A lot |
 | Steps in one pass over the data | Many | Few |
 
-A batch of 8 to 32 rows is a normal start for fine-tuning. If your memory holds only 2, use **gradient accumulation**: work
-out the slopes for 2 rows, keep them, do that 8 times, add them up, and take one step. The step is the same as for a
+A batch of 8 to 16 rows is a normal start for fine-tuning. If your memory holds only 2, use **gradient accumulation**: work
+out the slopes for 2 rows, keep them, do that 8 times, average them, and take one step. The step is the same as for a
 batch of 16. It takes longer and needs only the memory of 2.
 
 ## Problem 3: the right step size changes during the run
@@ -97,7 +97,7 @@ You can now read this part of a real one. It trains a 2B model on the same 2,000
 epochs: 2                   # read all the rows twice
 learning_rate: 2.0e-4       # the top of the schedule: 0.0002
 batch_size: 16              # rows for one estimate of the slope
-grad_accumulation_steps: 1  # estimates that are added up before one step
+grad_accumulation_steps: 1  # estimates that are averaged for one step
 eval_steps: 50              # check the loss on held-out rows every 50 steps
 patience: 3                 # stop after three checks without a better result
 seed: 7                     # fixes the order of the rows
@@ -110,7 +110,8 @@ How many steps is that? 2,000 rows ÷ 16 = 125 steps for one pass, so 250 for tw
 
 ## What this means for you
 
-- Use AdamW, warm-up and a cosine decay. They are the defaults in most trainers, and they are rarely what is wrong.
+- AdamW with warm-up and a decay is a common, safe choice. Check what your trainer does, because many leave warm-up off. The
+  hands-on lesson uses Adam at a constant rate, which is fine for a run that short.
 - Spend your time on two numbers: the learning rate and how many passes you make. [Choose your
   settings](/learn/settings/) has starting values.
 - When you halve the batch to save memory, double the accumulation. Then the step stays the same.

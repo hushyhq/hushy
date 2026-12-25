@@ -20,7 +20,7 @@ one changes a single setting. The score is the number of exact answers on a publ
 
 <LineChart
 	title="A good run: the validation loss falls to the end"
-	summary="Validation loss falls from 0.205 at step 109 to 0.115 at step 876 and is still edging down at the end. This model scored 234 of 300 and is the 2B that Hushy ships."
+	summary="Validation loss falls from 0.205 at step 109 to 0.115 at step 876 and is almost flat at the end. This model scored 234 of 300 and is the 2B that Hushy ships."
 	yMax={0.4}
 	series={[
 		{ name: 'Training loss', points: runs.good.train },
@@ -30,11 +30,10 @@ one changes a single setting. The score is the number of exact answers on a publ
 
 Look for three things:
 
-1. **A steep fall, then a long flat part.** Most of the learning happens early. The hands-on lesson went from 2.345 to 0.218
-   in 100 steps.
+1. **A steep fall, then a long flat part.** Most of the learning happens early. In the hands-on lesson, the loss
+   on the answers fell from 0.53 to 0.20 in 100 steps, and to 0.15 in the next 400.
 2. **A validation line that never turns up.** The model is still getting better on rows that it has not seen. This line was
-   still falling at the last step, so a longer run is worth a try. We tried one, and at this learning rate it did not help. A
-   falling line is a hint and not a promise.
+   almost flat at the end. We tried a third pass at the same learning rate, and it did not help.
 3. **A gap that opens in the second pass.** Around step 440 the training loss drops below the validation loss, because the
    model now sees each row for the second time. A gap alone is normal. A gap with a rising validation loss is not.
 
@@ -100,11 +99,12 @@ you decide.
 | 2e-4 | **234** |
 | 3e-4 | 229 |
 
-The score rises, levels off and starts to fall. Adding a third epoch at 2e-4 gave 225, so the model had already had
-enough.
+Going from 1e-4 to 2e-4 helped, and the second seed agreed. 2e-4 and 3e-4 are too close to separate with one run each. A third
+epoch at 2e-4 gave 225, so more training did not help either.
 
-The 4B wanted less training from the same rows. It scored 230 with 2 epochs at 1e-4, and 222 with 3. A larger model
-learns faster, so do not copy settings from one size to another without a test.
+The 4B wanted less training from the same rows. With 2 epochs at 1e-4, two seeds
+scored 230 and 219. With 3 epochs they scored 222 and 218, so the extra epoch gave nothing. The 2B did gain from more
+training. Do not copy settings from one size to another without a test.
 
 ## Rank did not matter
 
@@ -113,7 +113,7 @@ learns faster, so do not copy settings from one size to another without a test.
 | 32 | 217 | 225 |
 | 64 | 222 | 227 |
 
-Each gap is smaller than the difference between two seeds. We kept rank 32.
+The gaps are 5 and 2 points, and seeds alone have moved this score by up to 18. We kept rank 32.
 
 ## More rows help until they do not
 

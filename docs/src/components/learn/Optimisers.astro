@@ -3,7 +3,7 @@
 import Figure from './Figure.astro';
 ---
 
-<Figure title="Three ways down the same valley" tryIt caption="A simulation with two weights. The valley is steep from top to bottom and shallow from left to right, which is normal in real models. The cross marks the best answer. Every method takes 60 steps.">
+<Figure title="Three ways down the same valley" tryIt caption="A simulation with two weights. The valley is steep from top to bottom and shallow from left to right, which is normal in real models. The cross marks the best answer. Every method takes 60 steps. Adam’s steps also shrink to zero towards the end, as they do in most real runs.">
 	<div class="opt">
 		<svg viewBox="0 0 640 300" role="img" aria-label="Contour lines of a long narrow valley, with the path that each method takes to the lowest point.">
 			<g class="rings">{[0.12, 0.3, 0.55, 0.85, 1.2].map((k) => <ellipse cx="470" cy="150" rx={330 * k} ry={104 * k} />)}</g>

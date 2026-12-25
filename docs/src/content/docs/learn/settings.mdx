@@ -40,9 +40,9 @@ Check these before you commit:
 These two decide how far the model moves from where it started. Too little and it keeps its old habits. Too much and it
 memorises.
 
-Two of our models wanted opposite things from the same data. Doubling the learning rate for the 2B, from 1e-4 to 2e-4,
-raised it by about 10 points of 300. For the 4B, one extra epoch cost 8 to 12 points. A larger model learns the same
-rows faster, so give it less.
+Two of our models wanted different things from the same data. Doubling the learning rate for the 2B, from 1e-4 to 2e-4,
+raised it by 9 and 17 points of 300 on two seeds. For the 4B, an extra epoch gave nothing. A larger model often needs less
+training on the same rows, so start it lower.
 
 [Read your results](/learn/read-results/#the-learning-rate-has-a-range-that-works) has our 2B at three
 learning rates.

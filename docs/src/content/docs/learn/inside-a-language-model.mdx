@@ -15,7 +15,7 @@ helps to have seen the inside once. We use the model from the hands-on lesson, Q
 
 ## 1. Text becomes tokens
 
-The model has a fixed list of 151,936 pieces of text, called its **vocabulary**. A **tokeniser** cuts your text into those
+The model has a fixed list of about 152,000 pieces of text, called its **vocabulary**. A **tokeniser** cuts your text into those
 pieces and replaces each one with its place in the list:
 
 | Token | How | is | income | inequality | generally | viewed | by | workers | ? |
@@ -59,8 +59,8 @@ that it has to guess.
 ### A small network works on each word
 
 After attention, each token's list goes through a small network by itself. It is called the **MLP**, or the feed-forward
-network. It makes the list three times longer, applies a bend to the numbers, and shortens it again. Without the bend, all
-the layers together could only do what a single multiplication can do.
+network. It makes the list three times longer, applies a bend to the numbers, and shortens it again. Without the bend, this
+network could only do what a single multiplication can do.
 
 ## 4. The last list becomes a score for each word
 
@@ -87,12 +87,12 @@ why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design n
 
 - **Cost follows tokens.** Price, memory and time all count tokens, so count tokens and not words or rows.
 - **The context is limited.** The model can only use what is in front of it, up to a maximum length. Depending on the program,
-  a text that is too long is cut off or left out, often without a warning.
+  a text that is too long is cut off or left out, sometimes without a warning.
 - **The architecture decides which tools work.** Before you choose a base model, check that your trainer supports it well.
 
 ## Check yourself
 
-<Check q="Why does the model need attention at all? Could it guess the next word from the last word?">It could, badly. After “of” almost anything can follow. To choose Portugal, it has to bring in what was said eight words earlier. Attention is the part that does.</Check>
+<Check q="Why does the model need attention at all? Could it guess the next word from the last word?">It could, badly. After “of” almost anything can follow. To choose Portugal, it has to bring in what was said earlier in the sentence. Attention is the part that does.</Check>
 
 <Check q="You train with one model's tokeniser and run with another model. What happens?">The numbers point at the wrong rows of the table. Token 7911 is “income” in one vocabulary and something else in the other, so the model reads nonsense.</Check>
 
