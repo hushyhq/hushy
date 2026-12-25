@@ -1,0 +1,20 @@
+# Your first job on a rented GPU: the tutorial's 2,000 Disfl-QA questions on Qwen3.5-2B.
+# Make the data first, from the repository root: python training/first-model/prepare.py
+# https://docs.tryhushy.com/train/modal/ walks through it.
+base_model: Qwen/Qwen3.5-2B
+data_dir: .build/first-model/data
+output_dir: .build/runs/first-job-2b
+quantization: none
+lora: {rank: 32, alpha: 64, dropout: 0.05}
+train:
+  epochs: 2
+  learning_rate: 2.0e-4          # what our shipped 2B trained with; the 4B wants 1.0e-4
+  batch_size: 16                 # rows on the GPU at once
+  grad_accumulation_steps: 1
+  max_seq_length: 256
+  pad_multiple: 128              # the longest row is 126 tokens, so every batch has the same width: one compile
+  answer_only_logits: true
+  max_valid_rows: 200
+  eval_steps: 50
+  patience: 3
+  seed: 7

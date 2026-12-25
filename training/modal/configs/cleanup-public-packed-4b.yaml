@@ -1,0 +1,26 @@
+# The public cleanup recipe (training/configs/cleanup-public.yaml) with the speed settings of our October 4B, round 10d.
+# Use it when you have tens of thousands of rows. With a few hundred rows a pack this wide gives you too few steps.
+# It needs the H100 image in training/modal: the attention kernel and Liger are not in scripts/finetune/cuda/requirements.txt.
+# https://docs.tryhushy.com/train/speed/ explains every line.
+base_model: Qwen/Qwen3.5-4B
+data_dir: .build/public-data/cleanup-public
+output_dir: .build/runs/cleanup-public-packed-4b
+quantization: none
+attn_implementation: kernels-community/flash-attn3@7cb368cf8278b583132eb72cbf312d54586df2e2
+lora: {rank: 32, alpha: 64, dropout: 0.0}
+train:
+  epochs: 1
+  learning_rate: 1.0e-4
+  packing: true
+  pack_tokens: 10240             # tokens in one pack
+  batch_size: 1                  # one pack on the GPU at once
+  grad_accumulation_steps: 2     # 20,480 tokens per step
+  max_seq_length: 6144
+  gradient_checkpointing: false
+  liger: true
+  lora_lean: true
+  answer_only_logits: true
+  max_valid_rows: 400
+  eval_steps: 300
+  patience: 3
+  seed: 7
