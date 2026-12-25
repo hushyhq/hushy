@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { sections } from './src/nav.mjs';
+import { codeThemes } from './src/styles/code-themes.mjs';
 
 const repo = 'https://github.com/hushyhq/hushy';
 
@@ -14,60 +16,29 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/docs/` },
       lastUpdated: false,
-      sidebar: [
-        { label: 'Start here', items: [{ slug: 'index', label: 'Home' }, 'build/from-source'] },
-        { label: 'Using Hushy', items: [{ slug: 'using', label: 'Keys, tones and notes' }, 'using/privacy'] },
-        {
-          label: 'How it works',
-          items: ['how-it-works/pipeline', 'how-it-works/cleanup-and-guards'],
+      customCss: ['./src/styles/tokens.css', './src/styles/chrome.css', './src/styles/prose.css'],
+      routeMiddleware: './src/sectionSidebar.ts',
+      components: {
+        Head: './src/components/site/Head.astro',
+        Header: './src/components/site/Header.astro',
+        Hero: './src/components/site/Hero.astro',
+        PageTitle: './src/components/site/PageTitle.astro',
+        Sidebar: './src/components/site/Sidebar.astro',
+      },
+      expressiveCode: {
+        themes: /** @type {any} */ (codeThemes),
+        styleOverrides: {
+          borderRadius: '0.625rem',
+          borderWidth: '0px',
+          codeFontFamily: 'var(--sl-font-mono)',
+          codeFontSize: '0.875rem',
+          codeLineHeight: '1.7',
+          codePaddingBlock: '1rem',
+          codePaddingInline: '1.25rem',
+          frames: { shadowColor: 'transparent' },
         },
-        {
-          label: 'Learn to train a model',
-          items: [
-            { slug: 'learn', label: 'Course overview' },
-            {
-              label: '1. What training is',
-              items: ['learn/what-is-a-model', 'learn/how-a-model-learns', 'learn/inside-a-language-model', 'learn/where-models-come-from'],
-            },
-            {
-              label: '2. Fine-tune a model',
-              items: ['learn/first-model', 'learn/how-it-works', 'learn/lora', 'learn/optimisers', 'learn/read-results', 'learn/evaluate', 'learn/data', 'learn/settings'],
-            },
-            {
-              label: '3. Make it fit, make it fast',
-              items: ['learn/memory', 'learn/faster-training', 'learn/faster-answers'],
-            },
-            { label: '4. Go further', items: ['learn/beyond-examples'] },
-            'learn/glossary',
-          ],
-        },
-        {
-          label: 'Train a larger model',
-          items: [
-            'train/overview',
-            'train/setup',
-            'train/modal',
-            'train/meeting-extract',
-            'train/cleanup',
-            'train/convert-and-run',
-            'measure/accuracy',
-            'train/speed',
-            'train/reinforcement',
-          ],
-        },
-        {
-          label: 'How we trained our models',
-          items: [
-            { slug: 'models', label: 'The story' },
-            'models/data',
-            'models/recipe',
-            'models/measurement',
-            'models/history',
-            'models/lessons',
-          ],
-        },
-        { label: 'Contributing', items: ['contributing'] },
-      ],
+      },
+      sidebar: sections.flatMap((section) => section.groups ?? []),
     }),
   ],
 });

@@ -1,0 +1,65 @@
+---
+title: Learn to train a model
+description: A free course on training AI models, from zero, by the people who make Hushy. Also how to use Hushy, how it works, and how to build it.
+template: splash
+next: false
+prev: false
+editUrl: false
+hero:
+  title: Learn to train a model
+  tagline: A free course from zero. You train a real one on your Mac in 15 minutes, and then you find out why it worked.
+  actions:
+    - text: Start the course
+      link: /learn/
+      variant: primary
+    - text: Train one first
+      link: /learn/first-model/
+      variant: secondary
+---
+
+import Machine from "../../components/learn/Machine.astro";
+import Routes from "../../components/site/Routes.astro";
+
+## Everything you will learn fits in one drawing
+
+One row of text goes in. The model guesses, finds out how wrong it was, and moves its weights a little. Run the loop, and
+watch it change its mind about a day of the week.
+
+<Machine size="full" />
+
+## Pick where to start
+
+Hushy is a voice layer for the Mac. You talk, and the text you meant appears where your cursor is. It also takes notes and
+meeting notes. Speech recognition and cleanup run on your Mac. The app, its models and the way we trained them are open.
+
+<Routes />
+
+<div class="pair-of-sections">
+<div>
+
+## Get the app running
+
+You need a Mac with Apple silicon, macOS 15 or later, and Xcode 26. The signed app is at
+[tryhushy.com](https://tryhushy.com) if you do not want to build it.
+
+```bash
+git clone https://github.com/hushyhq/hushy.git
+cd hushy
+HUSHY_SERVICES=none scripts/build-app.sh --open
+```
+
+The first launch asks for Microphone and Accessibility access and downloads the speech model (about 610 MB, once).
+Then double-tap fn, talk, and press Return to paste.
+
+</div>
+<div>
+
+## Source, models and licences
+
+- The source is at [github.com/hushyhq/hushy](https://github.com/hushyhq/hushy) under GPL-3.0-or-later.
+- The models are at [huggingface.co/HushyHq](https://huggingface.co/HushyHq) under CC BY-NC 4.0, which allows
+  non-commercial use only.
+- The Hushy name and logo are not covered by those licences.
+
+</div>
+</div>

@@ -1,0 +1,13 @@
+---
+// One drawing of how a model is trained and used, the same on every page.
+//   <Machine here={['slopes', 'update']} />   the strip that says where a lesson sits. <Lesson here> draws it for you.
+//   <Machine size="full" />                   the large one. Choose a station, or run the loop.
+import MachineStrip from './MachineStrip.astro';
+import MachineFull from './MachineFull.astro';
+import type { StationId } from './stations';
+
+interface Props { here?: StationId[]; size?: 'strip' | 'full' }
+const { here = [], size = here.length ? 'strip' : 'full' } = Astro.props;
+---
+
+{size === 'full' ? <MachineFull here={here} /> : <MachineStrip here={here} />}

@@ -26,8 +26,9 @@ const rows = [
 
 <style>
 	.att { display: grid; gap: 1rem; } .line > b { color: var(--ink); }
+	.att { --full: 100%; } :global([data-theme='dark']) .att { --full: 85%; }
 	.words { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.4rem 0 0.3rem; }
-	.words span { padding: 0.35rem 0.5rem; border-radius: 0.25rem; color: var(--ink); background: color-mix(in srgb, var(--b) calc(var(--w) * 100%), var(--fill)); }
+	.words span { padding: 0.35rem 0.5rem; border-radius: 0.25rem; color: var(--ink); background: color-mix(in srgb, var(--b) calc(var(--w) * var(--full)), var(--fill)); }
 	.words .strong { color: #fff; font-weight: 700; } .words .some { font-weight: 700; }
 	:global([data-theme='dark']) .words .strong { color: #17181c; }
 	small { margin-left: 0.35rem; font-variant-numeric: tabular-nums; font-size: 0.8em; }
