@@ -1,0 +1,60 @@
+---
+// Sixteen rows of different lengths on a GPU, laid out three ways. All three layouts are in the HTML; the buttons pick one.
+import { ROWS, layOut, type Layout } from './fit-math';
+const count = (n: number) => n.toLocaleString('en-US');
+const views: { id: Layout; name: string; about: string }[] = [
+	{ id: 'pad', name: 'Pad', about: 'Four batches of four rows, in the order they came. Each row is filled up to the longest in its batch.' },
+	{ id: 'sort', name: 'Sort, then pad', about: 'The same batches of four, but rows of similar length go together.' },
+	{ id: 'pack', name: 'Pack', about: 'Rows go end to end in lines of 4,096 tokens. Only the end of a line is empty.' },
+];
+const widest = Math.max(4096, ...ROWS);
+---
+
+<div class="packs">
+	<div class="controls" role="group" aria-label="How to lay out the rows">
+		{views.map((v, i) => <button type="button" data-show={v.id} aria-pressed={i === 0 ? 'true' : 'false'}>{v.name}</button>)}
+	</div>
+	<div aria-live="polite">
+		{views.map((v, i) => {
+			const { batches, real, space, wasted } = layOut(ROWS, v.id);
+			return (
+				<div data-view={v.id} hidden={i > 0}>
+					<p>{v.about}</p>
+					<div class="lanes" aria-hidden="true">
+						{batches.map((b) => (
+							<div class="batch">{b.lanes.map((lane) => (
+								<div class="lane" style={`width:${(b.width / widest) * 100}%`}>
+									{lane.map((r) => <span style={`width:${(r.tokens / b.width) * 100}%`}>{r.id}</span>)}
+								</div>
+							))}</div>
+						))}
+					</div>
+					<p class="sum">The GPU works on <b>{count(space)}</b> tokens to learn from <b>{count(real)}</b>. Wasted: <b>{Math.round(wasted * 100)}%</b>.</p>
+				</div>
+			);
+		})}
+	</div>
+</div>
+
+<script>
+	document.querySelectorAll<HTMLElement>('.packs').forEach((root) => {
+		const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-show]')];
+		buttons.forEach((b) => b.addEventListener('click', () => {
+			buttons.forEach((other) => { other.ariaPressed = String(other === b); });
+			root.querySelectorAll<HTMLElement>('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== b.dataset.show; });
+		}));
+	});
+</script>
+
+<style>
+	.controls { margin: 0; }
+	p { margin: 0.8rem 0 0.6rem; line-height: 1.5; }
+	.batch { padding: 0.3rem 0; }
+	.batch + .batch { border-top: 1px dashed var(--line); }
+	.lane { display: flex; height: 1.2rem; margin: 2px 0; border: 1px solid var(--line); border-radius: 2px; overflow: hidden;
+		background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px); }
+	.lane span { flex: none; box-sizing: border-box; overflow: hidden; text-align: center; font-size: 0.72rem; line-height: 1.15rem; font-weight: 700; background: var(--a); color: #fff; }
+	.lane span + span { border-inline-start: 2px solid var(--sl-color-bg); }
+	:global([data-theme='dark']) .lane span { color: #0b1626; }
+	.sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+</style>

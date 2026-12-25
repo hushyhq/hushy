@@ -1,0 +1,22 @@
+---
+// Two timelines of the same six pieces of GPU work. Made-up times.
+const small = Array.from({ length: 6 }, (_, i) => i);
+---
+
+<div class="busy" role="img" aria-label="Top: the CPU spends 3 ms preparing each piece of work and the GPU spends 1 ms on it, so six pieces take 19 ms and the GPU is busy for 6. Bottom: the CPU prepares one large piece in 3 ms and the GPU works for 6 ms, so the same work takes 9 ms.">
+	<p>Six small pieces: 19 ms</p>
+	<div class="line"><b>CPU</b><div class="track">{small.map((i) => <i class="cpu" style={`left:${(i * 3 / 19) * 100}%;width:${(3 / 19) * 100}%`}></i>)}</div></div>
+	<div class="line"><b>GPU</b><div class="track">{small.map((i) => <i class="gpu" style={`left:${((i * 3 + 3) / 19) * 100}%;width:${(1 / 19) * 100}%`}></i>)}</div></div>
+	<p>The same work in one piece: 9 ms</p>
+	<div class="line"><b>CPU</b><div class="track"><i class="cpu" style={`left:0;width:${(3 / 19) * 100}%`}></i></div></div>
+	<div class="line"><b>GPU</b><div class="track"><i class="gpu" style={`left:${(3 / 19) * 100}%;width:${(6 / 19) * 100}%`}></i></div></div>
+</div>
+
+<style>
+	p { margin: 0.7rem 0 0.3rem; color: var(--ink); }
+	.line { display: grid; grid-template-columns: 2.6rem 1fr; align-items: center; margin: 3px 0; }
+	b { color: var(--mute); font-weight: 600; }
+	.track { position: relative; height: 1.2rem; background: var(--fill); border-radius: 2px; }
+	i { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-inline-end: 2px solid var(--fill); border-radius: 2px; }
+	.cpu { background: var(--b); } .gpu { background: var(--a); }
+</style>

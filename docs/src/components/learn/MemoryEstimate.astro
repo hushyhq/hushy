@@ -1,0 +1,77 @@
+---
+// A rough training peak from model size, method and tokens. The assumptions are in the lesson text.
+import { MODELS, TOKENS, trainingMemory } from './fit-math';
+const start = trainingMemory(MODELS[2], 'lora', 1024, true);
+const rows = [
+	['frozen', 'Frozen weights'], ['trained', 'Trained numbers, with gradients and optimiser'],
+	['kept', 'Results kept for the way back'], ['scores', 'Word scores'],
+] as const;
+const methods = [['full', 'Full'], ['lora', 'LoRA'], ['qlora', 'QLoRA']];
+---
+
+<div class="mem">
+	<div class="inputs">
+		<label for="mem-model">Model
+			<select id="mem-model">{MODELS.map((m) => <option value={m.id} selected={m.id === '4B'}>{m.name}</option>)}</select>
+		</label>
+		<div role="group" aria-label="Method" class="methods">
+			{methods.map(([id, name]) => <button type="button" data-method={id} aria-pressed={id === 'lora' ? 'true' : 'false'}>{name}</button>)}
+		</div>
+	</div>
+	<label for="mem-tokens" class="tok">Tokens on the GPU at once: <output id="mem-tokens-now">1,024</output></label>
+	<input id="mem-tokens" type="range" min="0" max={TOKENS.length - 1} step="1" value={TOKENS.indexOf(1024)} aria-valuetext="1,024 tokens" />
+	<label class="check"><input id="mem-ck" type="checkbox" checked /> Gradient checkpointing: recompute results to save memory</label>
+	<ul>
+		{rows.map(([id, name]) => (
+			<li data-part={id}><span>{name}</span><b>{start.parts[id].toFixed(1)} GB</b><i style={`width:${(start.parts[id] / start.total) * 100}%`}></i></li>
+		))}
+	</ul>
+	<p class="total" aria-live="polite">About <output id="mem-total">{start.total.toFixed(0)} GB</output> at the peak. <span id="mem-card">Smallest card with room to spare: {start.card} GB.</span></p>
+</div>
+
+<script>
+	import { MODELS, TOKENS, trainingMemory, type Method } from './fit-math';
+	const root = document.querySelector<HTMLElement>('.mem');
+	if (root) {
+		const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+		const model = $<HTMLSelectElement>('#mem-model'), tokens = $<HTMLInputElement>('#mem-tokens'), ck = $<HTMLInputElement>('#mem-ck');
+		const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-method]')];
+		const draw = () => {
+			const method = buttons.find((b) => b.ariaPressed === 'true')!.dataset.method as Method;
+			const n = TOKENS[Number(tokens.value)], shown = n.toLocaleString('en-US');
+			const { parts, total, card } = trainingMemory(MODELS.find((m) => m.id === model.value)!, method, n, ck.checked);
+			$('#mem-tokens-now').textContent = shown;
+			tokens.setAttribute('aria-valuetext', `${shown} tokens`);
+			for (const [id, gb] of Object.entries(parts)) {
+				$(`[data-part='${id}'] b`).textContent = `${gb.toFixed(1)} GB`;
+				$(`[data-part='${id}'] i`).style.width = `${(gb / total) * 100}%`;
+			}
+			$('#mem-total').textContent = `${total.toFixed(0)} GB`;
+			$('#mem-card').textContent = card ? `Smallest card with room to spare: ${card} GB.` : 'Too much for one 80 GB card.';
+		};
+		buttons.forEach((b) => b.addEventListener('click', () => {
+			buttons.forEach((other) => { other.ariaPressed = String(other === b); });
+			draw();
+		}));
+		[model, tokens, ck].forEach((el) => el.addEventListener('input', draw));
+		draw();
+	}
+</script>
+
+<style>
+	.inputs { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: end; }
+	label { color: var(--ink); font-weight: 600; }
+	select { display: block; font: inherit; font-weight: 400; min-height: 2.5rem; padding: 0.3rem 0.6rem; margin-top: 0.25rem; border-radius: 0.375rem; border: 1px solid var(--line); background: var(--fill); color: var(--ink); }
+	.methods { display: flex; gap: 0.4rem; }
+	.tok { display: block; margin-top: 1rem; }
+	.check { display: flex; gap: 0.6rem; align-items: center; font-weight: 400; min-height: 2.5rem; cursor: pointer; }
+	.check input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--sl-color-accent); }
+	ul { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+	li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 0.4rem 0; }
+	li b { color: var(--ink); font-variant-numeric: tabular-nums; }
+	li i { grid-column: 1 / -1; height: 0.6rem; min-width: 2px; border-radius: 2px; background: var(--a); }
+	li[data-part='trained'] i { background: var(--b); }
+	li[data-part='kept'] i { background: var(--c); }
+	li[data-part='scores'] i { background: var(--mute); }
+	.total { margin: 0.7rem 0 0; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: var(--sl-text-base); color: var(--ink); }
+</style>
