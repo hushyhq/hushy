@@ -1,124 +1,148 @@
 ---
 title: What did not work
-description: The approaches we dropped, the data and reward mistakes we made, and the app checks and process faults that hid a model's real quality.
+description: The mistakes that cost us the most, grouped by cause, each with the number that showed it and the check that now catches it.
 ---
 
-Most of what we learned came from runs that failed. This page groups the failures by cause. Each entry gives the date,
-the number that showed the problem and what we changed. [Training history](/models/history/) has the same runs in date
+Which of our mistakes can you skip?
+
+Most of what we learned came from runs that failed. This page groups them by cause, with the most expensive first. Each
+one has the number that gave it away, and what we do now. [Training history](/models/history/) has the same runs in date
 order.
 
-## Teaching restraint instead of repair (September and early October)
+## Mistakes in the data
 
-The September models trained on invented rows in which 40% of the targets were the input unchanged. They learned to
-leave text alone. A fixed set of 20 hard dictations was our yardstick at the time, and no system passed more than 12
-of them. Before the task changed on 10 October, we tried these ways to make the model repair more:
+These cost the most. They were also the easiest to catch before training, if we had looked.
 
-- **A narrow grammar prompt (3 October).** We limited repairs to articles and verb agreement. On 16 authored repairs,
-  v5.4 made 0, Apple's model made 4 and the untuned 2B made 3. The same v5.4 repaired 7 of 16 when asked for the
-  Polished level, so the ability was there and the Clean task suppressed it.
-- **The same model as its own verifier (3 October).** A second call to the loaded model approved or rejected each
-  repair. On 100 labelled proposals, v5.4 accepted 27 of 40 harmful ones, and the untuned 2B accepted 0 of 50 good ones.
-  Apple's model abstained on all 100 within the 900 ms budget. Before the verifier, the first call had already matched
-  24 of 60 reference repairs, and the verifier discarded most of them.
-- **Edits instead of whole text (3 October).** The model listed replacements anchored to the source, and code applied
-  them. It reached the exact repair on 23 of 50 cases, against 43 of 50 when the model wrote the whole text.
-- **A small adapter trained on the Mac (3 October).** We trained a rank-8 adapter on the last 4 layers of the 4-bit 2B,
-  with 282 rows, in 1,164 seconds and 5.36 GB of memory. On 60 fresh controls it left all 60 intact, against 48 before.
-  Useful repairs stayed at 44 of 60. Two of its repairs changed a plural and a tense, and the app's checks let both
-  through.
-- **More reviewed rows.** A review of 120 proposed rows approved 105, from only 68 independent families. Many labels
-  depended on context the app never sees, such as a pronoun's gender. The existing 300 rows held only 220 distinct
-  inputs, and only 5.3% of target words differed from the input.
+### 1. Answers that were not what we wanted
 
-The lesson was that the objective and the data, not the prompt, decided what the model did. Targets that are mostly
-copies teach copying. From 10 October the targets were real written text, and the task became writing what the person
-meant.
+Round 10 used real text as answers. Some of it was transcripts of speech, so it kept the fillers that we want removed. 28%
+of the Switchboard answers opened with "okay", "so" or "well", and 20% kept "I guess" or "you know". Four sources of casual
+chat had the opposite fault. A quarter of their answers were almost the same as the input, so they taught copying. Round 10
+fell from 230 to 204.
 
-## Data mistakes
+**Now.** We profile each source before training for openers, fillers and similarity. A source has to read the way the
+output should read.
 
-- **Verbatim speech as the target (round 10, 27 October).** Switchboard, GigaSpeech and Earnings-21 targets are
-  transcripts of speech, so they keep the fillers we want removed. 28% of Switchboard targets opened with "okay", "so"
-  or "well", and 20% kept "I guess" or "you know". The four public Casual parts, 5,768 rows, used raw informal text as
-  the target, and a quarter of those rows were near-copies of their input. Round 10 fell from round 9's 230 to 204 on
-  the public test. Now we measure every part of the data before training: how often a target opens with a spoken word,
-  how many fillers it keeps, and how similar it is to its input.
-- **No corrections that change a value (round 10).** Only 150 of 40,686 rows had a self-correction, and in none of them
-  did the correction change a value. The model kept "Oops, sorry, not five". Round 10c wrote 5,371 such corrections into
-  the spoken side.
-- **Teacher labels taken on trust (round 9, 26 October).** A judge read a stratified sample of 400 rows from the
-  Qwen3.8-27B teacher and found 18% unusable. Real-meeting digests were 32% to 45% bad, with proposals listed as
-  decisions and guessed owners. Prompt rows were 50% bad, because the teacher added headings the speaker never asked
-  for. Now every teacher is judged on a sample before its rows train anything. A GPT model's labels were 96% usable.
-  Claude Sonnet wrote tones too literally. Gemini wrote good meeting notes at high reasoning effort and failed 4 of 20
-  at low effort.
-- **Prompt rows that failed twice (round 10).** A judge rated 40 unfiltered Prompt rows 6 good, 30 with minor faults
-  and 4 bad. After clean-up the counts were 13, 22 and 5. Only after the targets were rewritten into the Prompt register
-  did they reach 33, 7 and 0.
-- **A benchmark inside a training source (October).** About 8% of one training source matched Disfl-QA, a test set. We
-  removed the matches, and the builder now drops any row that matches benchmark text.
-- **A broken long-speech extractor (11 to 12 October).** It lost about one word in ten from ICSI meetings and split
-  decimals in Earnings-21 calls. Both the training rows and the long test were rebuilt.
-- **A validation set that could not see the task.** None of the 255 validation rows in one round used the rewrite
-  instruction, so its loss said nothing about rewrites. In round 8 early stopping followed the loss of other tasks for
-  the same reason.
-- **A token limit that dropped real meetings.** A 4,096-token limit dropped 2,051 of 3,566 meeting rows, because real
-  meeting rows run to about 4,900 tokens. The limit became 6,144.
+### 2. A skill that no row showed
 
-## Reward mistakes (November)
+After round 10f the model wrote "Oops, sorry, not five" into the message. Only 150 of 40,686 rows had a spoken correction,
+and in none of them did the value change.
 
-- **A meaning-only reward taught copying.** A copy keeps the meaning by construction. In rl-v1 and rl-v2, Professional
-  near-copies rose from 34% to 43%, and from 68% to 81% at a stricter line. Every register now needs a style term in
-  the reward.
-- **A judge reward drifted from people.** rl-v5 won the blind audit 122 to 30 and lost the public scorecard: ParaDetox
-  fell from 55.5 to 38.4 and the public 300 from 232 to 223. The judge rewarded heavy rewording. The model's output kept
-  0.68 similarity to its input, against 0.82 in the human references. It also wrote out contractions and, in some rows,
-  changed the meaning.
-- **Human references were noisy.** The meaning judge said the human rewrite lost meaning on 209 of 385 GYAFC rows and
-  129 of 279 ParaDetox rows. ParaDetox references often delete the point together with the insult. rl-v7, trained to
-  match them, deleted criticism along with swearing in 20 rows that both blind judges flagged. rl-v9 trained only on
-  the references the judge passed.
-- **Repairs in another model's voice.** rl-v10 added 236 Professional rows that a model had repaired. Their wording
-  pulled the model away from the human style of the public references. It scored worse than rl-v9 on the public
-  300, ParaDetox and the Prompt test.
+**Now.** We list what the tests check and count the rows that show each skill.
 
-## App checks that hid the model
+### 3. A teacher we believed
 
-- **A number check refused correct corrections (23 October).** It refused any answer that left out a spoken value,
-  including "five hundred dollars, make it a hundred euros". 28 dictations fell back to uncleaned text, and the public
-  score dropped from 234 to 211. The check now compares values, and the score came back to 230.
-- **List and digit checks (22 October).** `ListStructureGuard` rejected lists that the prompt asked for. The digit
-  check rejected correct forms such as "Q3 2026" and "half past 10", and accepted a phone number with a missing digit.
-- **A short answer instead of a rewrite (13 October).** The model answered a dictated question instead of rewriting it.
-  A new check rejects answers that keep too little of the speech. The next day it refused a correct rewrite that had
-  reordered the words, so we relaxed its weight for moved words.
-- **A word-count rule kept Professional literal (5 November).** A rule in `RewriteAccount` refused faithful word swaps,
-  so Professional output through the app stayed closer to the speech than the model wrote it.
-- **The app ran the old model (23 October).** Every dictation in one test build ran v5.4, because the new weights were
-  never uploaded and the download failed six times. Now we check which model answered before we read a score.
+In round 9 a teacher wrote thousands of rows, and 18% of a sample was unusable. Tool calls were fine. Half of the prompt rows
+had sections that the speaker never asked for.
 
-## Training settings that did not matter
+**Now.** Every teacher is judged on a sample of each kind of row before anything trains.
+[Training data](/models/data/#when-the-teacher-writes-bad-rows) shows how we fixed the prompt.
 
-- Random seed noise was up to 15 points of 300, so several early "wins" were seeds.
-- LoRA rank 64 did no better than rank 32.
-- More rows of patterns the model already handled, in rounds 5 and 6, moved nothing.
-- GRPO on rows the model already answered well gave 229 against 230.
-- Averaging the weights of several seeds was steadier than the best seed, but never beat the shipped model.
+### 4. Teaching the model to do nothing
 
-## Compression
+40% of the September answers were the input, unchanged. We feared a model that rewrites good text. We got one that would not
+rewrite bad text. A set of 20 hard dictations was our yardstick, and no version passed more than 12.
 
-- Gemma 4 E2B lost most of its fine-tune at 4-bit: 122 matching outputs of 300 at 8-bit, 85 at 4-bit after merging.
-- The 4B lost 29 on Disfl-QA and 6 on the Prompt test at 4-bit, so it ships at 6-bit.
-- The 2B lost nothing systematic at 4-bit, so it ships at 4-bit.
+Before we saw that the data was the cause, we tried to work around it. These all failed in early October.
 
-## Machines and process
+| What we tried | Result |
+|---|---|
+| A prompt for grammar repairs only | v5.4 made 0 of 16 repairs. The same model made 7 of 16 when it was asked for more polish |
+| The same model as its own checker | It accepted 27 of 40 harmful repairs. The model before fine-tuning accepted 0 of 50 good ones |
+| A list of edits instead of the whole text | 23 of 50 exact repairs, against 43 of 50 when the model wrote the whole text |
+| A small adapter trained on a Mac with 282 rows | It left all 60 clean texts alone, against 48 before. Useful repairs stayed at 44 of 60 |
+| More reviewed rows of the same kind | 105 of 120 approved, from only 68 different patterns |
 
-- **A full disk (11 to 12 October).** The training PC's Linux side stopped five times. The host drive had 0.04 GB free
-  of 592 GB, because 37 runs had each left 4 to 10 GB of merged copies, 176 GB in total. Four of the five stops came as a
-  merge started writing 9 GB. We had blamed a closed window and then memory, and both were wrong. Now merged copies are
-  deleted after scoring, and every heavy step checks free space first.
-- **Starved kernel launches.** The rented GPU containers defaulted to an eighth of a CPU core, and steps took 20 to 40
-  seconds instead of 1.5.
-- **A profiler that slowed what it measured.** Running the profiler inside the timed window made speeds 30% to 40% too
-  low. A speed we had read as a quarter of the H100's peak was really 8.8%.
-- **A stop that stopped the wrong job.** Stopping one job also stopped round 10d at step 600. It resumed from its
-  checkpoint.
+**Now.** Some rows still show "change nothing". We choose their share on purpose, and we test both directions.
+
+### 5. A template that taught a side effect
+
+A template removed "a" and "an" from good sentences, so that the model would learn to put them back. It learned that
+every single noun needs one, and shopping lists came back with an article in front of each item. Another template moved "I think" to
+the front of a sentence. The model learned to start there and delete what came before it. That version beat Apple's model on
+grammar, 60 against 57, while it lost whole clauses.
+
+**Now.** Each new pattern gets rows where it must not apply, and we read the answers that lose words.
+
+### 6. A test inside the training data
+
+About 8% of one source was also in Disfl-QA, which we test with. We removed 118 rows.
+
+**Now.** The builder drops any row that shares eight words in a row with a test text.
+
+### 7. Rows dropped in silence
+
+A limit of 4,096 tokens dropped 2,051 of 3,566 meeting rows, because we had estimated their length from characters. Real rows
+ran to about 4,900 tokens. In another round, a broken extractor lost one word in ten from one meeting source.
+
+**Now.** We count tokens with the model's own tokenizer, read the "skipped" line that the trainer prints, and read 20 rows
+of the final file.
+
+### 8. A validation file without the job in it
+
+In one October round none of the 255 validation rows was a rewrite. In another, early stopping followed the loss of other
+tasks. The loss looked healthy both times.
+
+**Now.** Each kind of row is in the validation file.
+
+## Mistakes in the reward
+
+Reinforcement learning gives the model whatever you pay for. [Reinforcement learning](/train/reinforcement/) explains the
+method. These are the ways that we paid for the wrong thing.
+
+- **We paid for meaning only.** A copy keeps the meaning perfectly. Near-copies in Professional rose from 34% to 43%, and
+  from 68% to 81% at a stricter line. Every tone now has a reward for style too.
+- **The judge liked heavy rewording.** The fifth run won a blind comparison 122 to 30. On human references its score fell
+  from 55.5 to 38.4 on ParaDetox. It kept 0.68 similarity to its input, and people keep 0.82.
+- **We matched human answers that were wrong.** Our meaning judge said that the human rewrite lost meaning in 209 of 385
+  GYAFC rows and 129 of 279 ParaDetox rows. Many delete the criticism with the insult. The seventh run learned to do the
+  same. The ninth trained only on the references that the judge passed, and it was the best.
+- **We repaired rows in another model's voice.** The tenth run added 236 rows that a model had rewritten. They passed the
+  judge, pulled the style away from the human text, and made three tests worse.
+
+## The app hid the model
+
+- **A number check refused right answers.** It cost 23 points in one day. [How we
+  measured](/models/measurement/#test-the-product-not-only-the-model) has the story.
+- **A list check refused the lists that the prompt asked for,** and a digit check refused "Q3 2026" and let a phone number
+  with a missing digit through.
+- **A word-count rule kept Professional literal.** It refused faithful word swaps, so the app's output stayed closer to the
+  speech than the model wrote it.
+- **The app ran the old model.** In one test build, every dictation went through v5.4. The new weights had never been
+  uploaded, and the download had failed six times. Now we check which model answered before we read a score.
+
+## Settings that did not matter
+
+- **LoRA rank 64** did no better than rank 32.
+- **More rows of patterns that the model already handled** moved nothing, in two rounds.
+- **Reinforcement learning on rows that the model already got right** gave 229 against 230.
+- **Averaging the weights of several seeds** was steadier than picking one, and never beat the model that shipped.
+- **Early "wins" of 5 or 10 points** were seeds.
+
+## Compression changed the winner
+
+- Gemma 4 E2B matched 122 answers of 300 at 8 bits and 85 at 4 bits.
+- The 4B lost 29 of 500 on spoken corrections and 6 of 50 on prompts at 4 bits, so it ships at 6.
+- The 2B lost nothing that repeats at 4 bits, so it ships at 4.
+
+## Machines and habits
+
+- **A full disk looked like a crash.** The training PC stopped five times in two days. We blamed a closed window, and then
+  memory. The drive had 0.04 GB free, because 37 runs had each left 4 to 10 GB of merged copies. Delete merged copies after
+  you score them, and check free space before each heavy step.
+- **A rented GPU waited for its processor.** The default container had an eighth of a CPU core. Steps took 20 to 40 seconds
+  instead of 1.5. [Rent a GPU](/train/modal/) has the settings.
+- **We misread our own speed.** A profiler ran inside the timed part and made it 30% to 40% slower. A GPU that we thought was a
+  quarter busy was at 8.8% of its peak. [Make training faster](/train/speed/) has the method that we trust now.
+- **We stopped the wrong job.** That stopped round 10d at step 600. It went on from its last checkpoint.
+  Save checkpoints often.
+
+## Do this in your own project
+
+1. Read 50 rows of the final training file before each run. Do it after every filter has run.
+2. For each source, write down copies, unwanted words and similarity. Reject a source that does not read like your output.
+3. For each skill that you test, count the rows that show it.
+4. For each pattern that you add, add rows where it must not apply.
+5. Before you add a reward, ask what a lazy model would do to earn it.
+6. Before you blame the model, check which file ran and what the product did to its answer.
+7. When two fixes in a row fail, look at the data. Ours was the cause more often than anything else.
