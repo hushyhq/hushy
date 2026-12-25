@@ -1,0 +1,31 @@
+---
+// A framed figure or small tool. Put the drawing in the slot. `caption` says what to see in it.
+interface Props { title: string; caption?: string; tryIt?: boolean }
+const { title, caption, tryIt = false } = Astro.props;
+---
+
+<figure class="fig not-content">
+	<figcaption>{tryIt && <span class="tag">Try it</span>}{title}</figcaption>
+	<slot />
+	{caption && <p class="cap">{caption}</p>}
+</figure>
+
+<style is:global>
+	/* Colours shared by every learning figure. a: input or before. b: result or after. c: neutral extra. */
+	.fig { --a: #2a78d6; --b: #c9501c; --c: #5b8a3a; --ink: var(--sl-color-white); --soft: var(--sl-color-gray-2); --mute: var(--sl-color-gray-3); --line: var(--sl-color-gray-5); --fill: var(--sl-color-gray-6);
+		margin: 1.5rem 0; padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--line); border-radius: 0.5rem; font-size: var(--sl-text-sm); color: var(--soft); }
+	[data-theme='dark'] .fig { --a: #5a9ff0; --b: #ee7f4d; --c: #8fbf6a; }
+	.fig figcaption { font-weight: 600; color: var(--ink); margin-bottom: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: var(--sl-text-base); }
+	.fig .tag { font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 1rem; background: var(--sl-color-accent); color: #fff; }
+	.fig .cap { margin: 0.8rem 0 0; line-height: 1.55; }
+	.fig svg { width: 100%; height: auto; display: block; }
+	.fig svg text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+	.fig button { font: inherit; font-weight: 600; padding: 0.4rem 0.85rem; min-height: 2.5rem; border-radius: 0.375rem; border: 1px solid var(--line); background: var(--fill); color: var(--ink); cursor: pointer; }
+	.fig button:hover { border-color: var(--sl-color-accent-high); }
+	.fig button[aria-pressed='true'], .fig button.primary { background: var(--sl-color-accent); border-color: var(--sl-color-accent); color: #fff; }
+	.fig button:focus-visible, .fig input:focus-visible, .fig select:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: 2px; }
+	.fig input[type='range'] { width: 100%; accent-color: var(--sl-color-accent); min-height: 1.75rem; }
+	.fig .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.8rem; }
+	.fig output, .fig .num { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+	@media (max-width: 40rem) { .fig { padding: 0.9rem; } .fig svg text { font-size: 19px; } }
+</style>

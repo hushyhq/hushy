@@ -1,0 +1,23 @@
+---
+// The strip at the top of each lesson: what you will be able to do, and what it takes.
+interface Props { part: string; time: string; needs?: string }
+const { part, time, needs = 'Nothing but this page' } = Astro.props;
+---
+
+<aside class="lesson not-content" aria-label="About this lesson">
+	<dl>
+		<div><dt>Part</dt><dd>{part}</dd></div>
+		<div><dt>Reading time</dt><dd>{time}</dd></div>
+		<div><dt>You need</dt><dd>{needs}</dd></div>
+	</dl>
+	<div class="goal"><slot /></div>
+</aside>
+
+<style>
+	.lesson { border: 1px solid var(--sl-color-gray-5); border-inline-start: 3px solid var(--sl-color-accent); border-radius: 0.375rem; padding: 0.9rem 1.1rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+	dl { display: flex; flex-wrap: wrap; gap: 0.35rem 1.75rem; margin: 0; }
+	dl div { display: flex; gap: 0.4rem; }
+	dt { color: var(--sl-color-gray-3); } dd { margin: 0; color: var(--sl-color-white); font-weight: 600; }
+	.goal { margin-top: 0.6rem; color: var(--sl-color-gray-1); font-size: var(--sl-text-base); line-height: 1.55; }
+	.goal :global(p) { margin: 0; }
+</style>
