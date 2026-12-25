@@ -52,9 +52,9 @@ const [first, last] = [loss[0], loss[loss.length - 1]];
 	@media (max-width: 48rem) {
 		figcaption { grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; } b { grid-row: 2; grid-column: 1 / -1; text-align: start; } figcaption span:last-child { text-align: end; }
 	}
-	/* Once, on arrival: the run plays from left to right. */
+	/* Once, on arrival: the run plays from left to right. The bars are never hidden, so a paused animation still shows the run. */
 	@media (prefers-reduced-motion: no-preference) {
 		.wave i { animation: learn 0.9s var(--settle) calc(var(--i) * 32ms) backwards; }
-		@keyframes learn { from { scale: 1 0.04; opacity: 0; } 35% { scale: 1 1.12; opacity: 1; } }
+		@keyframes learn { from { scale: 1 0.4; } 35% { scale: 1 1.12; } }
 	}
 </style>
