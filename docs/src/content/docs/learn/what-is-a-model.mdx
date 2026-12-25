@@ -15,11 +15,11 @@ Read this and stop at the gap:
 
 > I would like a cup of \_\_\_\_
 
-You thought of *coffee* or *tea*. You did not think of *Tuesday*. You have read and heard enough English to know what
-tends to come next.
+You probably thought of *coffee* or *tea*, and certainly not of *Tuesday*. Nobody gave you a rule for this. You have
+read and heard so much English that you know what tends to come next.
 
-A language model does that one thing. We gave the same words to Qwen3-0.6B, a small open model, and asked what comes
-next:
+A language model does that one thing, and nothing else. We gave the same words to Qwen3-0.6B, a small open model, and
+asked it what comes next:
 
 | Next word | How likely the model thinks it is |
 |---|---:|
@@ -28,24 +28,25 @@ next:
 | hot | 1% |
 | anything else | 22% |
 
-That list is the whole output of a language model. It has some text, and it gives every possible next word a
-likelihood. The likelihoods add up to 100%.
+That list is everything a language model gives you. Text goes in, and out comes a likelihood for every possible next
+word. The likelihoods add up to 100%.
 
 ## Long answers are one guess after another
 
-To write a sentence, the program around the model picks a word from the list, adds it to the text, and asks again:
+So how does it write a whole sentence? The program around the model picks a word from the list, adds it to the text, and
+asks again:
 
 1. *I would like a cup of* → **coffee**
 2. *I would like a cup of coffee* → **,**
 3. *I would like a cup of coffee,* → **please**
 
-A chat assistant that writes you a page does this many hundreds of times. There is no plan stored somewhere and no
-second machine that checks the facts.
+When a chat assistant writes you a page, it does this many hundreds of times. No plan is stored somewhere, and no second
+machine checks the facts.
 
 ## The guess comes from numbers
 
-Where does 43% come from? From arithmetic. The text is turned into numbers, those numbers are multiplied and added with
-the numbers inside the model, and the result is one score for each word.
+Where does 43% come from? From arithmetic. Your text is turned into numbers, those are multiplied by and added to the
+numbers inside the model, and what comes out at the end is one score for each word.
 
 The numbers inside the model are called **weights**, or **parameters**. Here is the smallest model that can exist. It
 turns kilometres into miles, and it has one weight:
@@ -54,53 +55,58 @@ turns kilometres into miles, and it has one weight:
 miles = weight × kilometres
 ```
 
-With a weight of 0.62, 10 kilometres gives 6.2 miles, which is right. With a weight of 0.2 the same model says 2 miles.
-The formula did not change. Only the number did.
+With a weight of 0.62, 10 kilometres gives 6.2 miles, which is right. With a weight of 0.2, the same model says 2 miles,
+which is badly wrong. The formula is the same both times. Only the number changed.
 
-Qwen3-0.6B is a much longer formula with 596 million weights. Nobody chose them by hand, and nobody can point at one and
-say what it means. Together they turn *a cup of* into *coffee*.
+Qwen3-0.6B is the same kind of thing: a much longer formula, with 596 million weights. Nobody chose them by hand, and
+nobody can point at one and say what it means. But together they turn *a cup of* into *coffee*.
 
 So a model has two parts:
 
 - the **architecture**, which is the formula. People design it.
 - the **weights**, which are the numbers in the formula. Training finds them.
 
-When you download a model, you download a large file of weights and a small file that says which formula they belong to.
+That is also what you get when you download a model: a large file of weights, and a small file that says which formula
+they belong to.
 
 ## Training changes the numbers
 
-If the weights decide the guess, then better weights give better guesses. **Training** is the search for them.
+If the weights decide the guess, then better weights give better guesses. **Training** is the search for those better
+weights.
 
-You can watch it here. This is the model from [the hands-on lesson](/learn/first-model/). It learns to write what
-a person meant when they correct themselves. 
-The model is given a short instruction and the sentence that someone said. It writes its answer one word at a time, as
-above. The tool stops it halfway, at the word that matters. Move the slider to see its guess change during training.
+You can watch that search here. This is the model from [the hands-on lesson](/learn/first-model/), and its job is to
+write what a person meant when they correct themselves halfway through a sentence. It gets a short instruction and the
+sentence someone said, and it writes its answer one word at a time, as above. The tool stops it halfway, at the
+word that matters. Move the slider to see its guess change during training.
 
 <NextWord />
 
 Before training, the model falls for the word that was said first. After training, it picks the correction. The formula
-is the same, and nobody wrote a rule about *no sorry*. The numbers moved.
+is still the same, and nobody wrote a rule about *no sorry*. The numbers moved, and that was enough.
 
 ## What a model does not have
 
-Knowing that it is a set of numbers helps you expect the right things.
+Once you see a model as a formula full of numbers, some of its odd behaviour stops being odd.
 
-- **It has no list of facts to look up.** It says *Lisbon* after *The capital of Portugal is* because its weights make that
-  word likely. We tried it, and this small model gave Lisbon only 25%.
-- **It does not learn while you use it.** The weights stay the same until someone trains it again.
-- **It can be sure and wrong.** 97% means that the model finds the word likely. It does not mean that the word is true.
+- **It has no list of facts to look up.** If it says *Lisbon* after *The capital of Portugal is*, that is because its
+  weights make the word likely. We tried it, and this small model gave Lisbon only 25%.
+- **It doesn't learn while you use it.** You can chat with it all day, and the weights stay the same until someone
+  trains it again.
+- **It can be sure and wrong.** 97% means that the model finds the word likely. It says nothing about whether the word
+  is true.
 
 ## Words you now know
 
-A **token** is the piece of text that a model really works with. It is a whole word, or a part of one. *Portugal* is one
-token, and *unbelievably* is three: *un*, *belie*, *vably*. This course says "word" where the difference does not matter.
+**Weights** and **training**, from this page, and one more. A **token** is the piece of text a model really works
+with: a whole word, or a part of one. *Portugal* is one token, and *unbelievably* is three: *un*, *belie*, *vably*. This
+course says "word" wherever the difference doesn't matter.
 
 ## Check yourself
 
 <Check q="Two people download the same model. One of them trains it for an hour. What is different between their two files?">The weights. The formula is the same, so both files have the same number of weights, and some of them have different values.</Check>
 
-<Check q="A model gives “Tuesday” 83% and “Wednesday” 14%. You wanted Wednesday. What should training do?">It should change the weights so that, in a sentence like this one, Wednesday becomes likely and Tuesday does not. In the tool above, choose “Tuesday or Wednesday” and move the slider.</Check>
+<Check q="A model gives “Tuesday” 83% and “Wednesday” 14%. You wanted Wednesday. What should training do?">It should change the weights so that, in a sentence like this one, Wednesday becomes likely and Tuesday doesn't. In the tool above, choose “Tuesday or Wednesday” and move the slider.</Check>
 
-<Check q="Why can a model with 600 million weights still get a simple fact wrong?">It does not look facts up. It has learned which words tend to follow which, and a small model has not kept every fact. A high likelihood is not proof.</Check>
+<Check q="Why can a model with 600 million weights still get a simple fact wrong?">It doesn't look facts up. It has learned which words tend to follow which, and a small model has no room to keep every fact. A high likelihood is not proof.</Check>
 
-Next, you will train a model with one weight, by hand.
+Next, you take that kilometres model with its one weight, and train it by hand.

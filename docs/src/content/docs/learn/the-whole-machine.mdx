@@ -9,7 +9,8 @@ import Machine from "../../../components/learn/Machine.astro";
 
 <Lesson part="5, Put it together" time="15 minutes" needs="Parts 1 to 3" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]}>You will be able to draw the whole of training from memory, and to explain any part of it by saying what comes before it and what comes after.</Lesson>
 
-You have met every part on its own. This lesson puts them on one page and runs a sentence through.
+You have met every part on its own, and it may still feel like a pile of parts. This lesson puts them on one page and
+runs a sentence through.
 
 <Machine size="full" />
 
@@ -17,18 +18,18 @@ You have met every part on its own. This lesson puts them on one page and runs a
 
 Here is a single training row from the hands-on lesson, and everything that happens to it.
 
-**Example.** Someone said, *"How is income inequality generally viewed by organizations no sorry how is it viewed by workers?"* A
-person wrote what they meant: *"How is income inequality generally viewed by workers?"* This pair is all the teaching there is. If
-it is wrong, everything after it works perfectly and learns the wrong thing.
+**Example.** Someone said, *"How is income inequality generally viewed by organizations no sorry how is it viewed by
+workers?"* A person wrote what they meant: *"How is income inequality generally viewed by workers?"* This pair is all
+the teaching there is. If the pair is wrong, everything after it still works perfectly, and learns the wrong thing.
 
-**Tokens.** The text is cut into pieces, and each piece becomes a number. *workers* is 7337. The instruction and the special marks
-are added in the exact order that this model expects.
+**Tokens.** The text is cut into pieces, and each piece becomes a number. *workers* is 7337. The instruction and the
+special marks go around it, in the exact order this model expects.
 
 **Model.** Each number becomes a list of 1,024 numbers. The lists pass through 28 layers. In each layer, attention lets a word
 take something from the words before it, and a small network works on the result.
 
-**Guess.** After *viewed by*, the model has a score for each of about 152,000 tokens. Softmax turns the scores into odds.
-*organizations* and *workers* both get 40%.
+**Guess.** After *viewed by*, the model has a score for each of about 152,000 tokens. Softmax turns the scores into
+odds. *organizations* and *workers* both get 40%, so the model is torn.
 
 **Loss.** The right word is *workers*. The model gave it 40%, so the loss on this word is −log(0.4) = 0.92. On *income* it is
 close to 0, because the model was sure and right.
@@ -36,25 +37,27 @@ close to 0, because the model was sure and right.
 **Slopes.** The blame goes back through all 28 layers in one sweep. Each of the 10 million LoRA numbers gets a slope. The 596
 million original weights are frozen, so the blame passes through them and they stay as they are.
 
-**Update.** Adam moves each LoRA number by at most about 0.0002. The change is far too small to see. Then the next four rows arrive.
+**Update.** Adam moves each LoRA number by at most about 0.0002. If you asked the model again now, you would hardly
+notice a difference. Then the next four rows arrive.
 
 That is one step, and it takes a quarter of a second on a Mac. Do it 500 times.
 
 **File.** The 10 million numbers are saved. For a phone or a laptop they are added into the original weights and rounded to 4 or 6
 bits.
 
-**Answer.** Someone says a sentence that was never in the training data. The same model runs, forward only. There is no loss and no
-slope now. It writes one token, reads it back, and writes the next. Where it was once torn between two words, it now picks the one that the speaker meant.
+**Answer.** Someone says a sentence that was never in the training data. The model runs again, but only forward: there
+is no loss now, and no slope. It writes one token, reads it back, and writes the next. And where it was once torn
+between two words, it now picks the one the speaker meant.
 
 ## It is one loop
 
-Look at the drawing again. The nine stations are really three things:
+Look at the drawing again. Nine stations are a lot to remember, but they are really three things:
 
 1. **Before the loop:** decide what a good answer is, and turn it into numbers.
 2. **The loop:** guess, measure, blame, move. Nothing else ever happens in training.
 3. **After the loop:** store the numbers and use them.
 
-The size changes. The loop does not:
+Between the smallest model in this course and the largest in the world, the size changes and the loop doesn't:
 
 | | Numbers that train | What it learned from | Time |
 |---|---:|---|---|
@@ -64,11 +67,13 @@ The size changes. The loop does not:
 | [Hushy’s 4B](/models/) | 61 million of 4.2 billion | 52,659 rows | 52 minutes on one H100 |
 | Pre-training of the [Qwen3 family](https://arxiv.org/abs/2505.09388) | All of them | 36 trillion tokens | Very many GPUs |
 
-If you understand the first row, you understand the last. The rest is engineering, and engineering has a shape too.
+If you understand the first row, you understand what the last one does. What is left is engineering: making the same
+loop cheap enough to run at that size. And that has a map too.
 
 ## Every technique is an answer to one question
 
-When you meet a new name, ask which station it changes and what it saves there. You will place it in seconds.
+New names arrive in this field every week. When you meet one, ask which station it changes and what it saves there, and
+you will know most of what you need.
 
 | Station | The question | The techniques that answer it |
 |---|---|---|
@@ -82,13 +87,14 @@ When you meet a new name, ask which station it changes and what it saves there. 
 | File | How small can it be? | Merging, quantisation |
 | Answer | How do I serve it quickly? | KV cache, prompt caching, speculative decoding |
 
-Reinforcement learning looks like a different subject. Put it on the map: the *Example* has no answer, the model’s own tries take its
-place, and a score decides how strongly each try is made more or less likely. The rest of the machine is the same.
+Try it with reinforcement learning, which looks like a different subject. The *Example* has no answer, so the model’s
+own tries take its place, and a score decides how strongly each try is made more or less likely. That is all that
+changed. The rest of the machine is the same.
 
 ## When it breaks, ask which station
 
-Debugging is the same map, read as a list of suspects. Go in order, because a fault in an early station looks like a fault in every
-later one.
+The same map tells you where to look when a run goes wrong. Go through the stations in order, because a fault in an
+early one looks like a fault in every later one.
 
 | What you see | Look at | Why |
 |---|---|---|
@@ -108,7 +114,8 @@ We hit every one of these. [What did not work](/models/lessons/) has the dates a
 
 ## The same map, as code
 
-This is where each station lives in the repository. Read one file for each, and you have read a complete training stack.
+None of this is hidden in a library. Here is where each station lives in the repository. Read one file for each, and you
+have read everything it takes to train a model.
 
 | Station | File | What to look for |
 |---|---|---|
@@ -124,14 +131,15 @@ This is where each station lives in the repository. Read one file for each, and 
 
 ## Now draw it
 
-Close this page. On paper, draw nine boxes and an arrow that goes back. Under each box, write one sentence and one thing that goes
-wrong there. Then open the page and compare.
+Close this page and take a sheet of paper. Draw nine boxes and an arrow that goes back. Under each box, write one
+sentence about what happens there and one thing that goes wrong. Then open the page and compare.
 
-Do it again tomorrow. When you can draw it while you talk, you can explain training to anyone, and you can hang any new idea on it.
+Do it again tomorrow. When you can draw it while you talk, you can explain training to anyone, and every new idea has a
+place to go.
 
 ## Check yourself
 
-<Check q="Someone tells you about a new method that “prunes the optimiser state”. You have never heard of it. What can you say?">It sits at Update, and it must save memory there, because the optimiser keeps two extra numbers for each trained weight. Then ask what it costs: probably some accuracy in how far each weight moves. You placed it without knowing it.</Check>
+<Check q="Someone tells you about a new method that “prunes the optimiser state”. You have never heard of it. What can you say?">It sits at Update, and it must save memory there, because the optimiser keeps two extra numbers for each trained weight. Then ask what it costs: probably some accuracy in how far each weight moves. You had never heard of the method, and you already know what to ask about it.</Check>
 
 <Check q="Which stations run when a person uses the finished model?">Tokens, Model, Guess and Answer. Loss, Slopes and Update exist only in training. That is why using a model needs so much less memory than training it.</Check>
 

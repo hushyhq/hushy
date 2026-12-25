@@ -30,9 +30,8 @@ The tone decides how your words are written. Pick a default in Settings.
 | Casual | The same, in a relaxed register. |
 | As spoken | Every word you said, including the fillers and the ones you took back. |
 
-Every tone but As spoken writes what you meant, not a word-for-word copy. Cleanup keeps
-certainty, negation, numbers and names. [How it works](/how-it-works/cleanup-and-guards/)
-explains the checks that enforce this.
+Every tone except As spoken writes what you meant, not a word-for-word copy. Cleanup keeps certainty, negation, numbers
+and names. [How it works](/how-it-works/cleanup-and-guards/) explains the checks that enforce this.
 
 ## Restyle selected text
 
@@ -45,8 +44,8 @@ keeps your original text.
 
 ## Notes and meetings
 
-Notes record your voice or a call and produce a title, a summary and action items. A note can be
-exported as Markdown or to Apple Notes.
+Notes record your voice or a call, and give you a title, a summary and action items. You can export a note as Markdown
+or to Apple Notes.
 
 In a build from source, notes and meetings are on in debug builds and in builds made with
 `scripts/build-app.sh --meetings-preview`. A normal release build leaves them off.

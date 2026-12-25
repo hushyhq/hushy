@@ -13,22 +13,22 @@ import PaddingAndPacks from '../../../components/learn/PaddingAndPacks.astro';
 Say why a training run is slow, and know which setting to try first.
 </Lesson>
 
-Our first run on a rented H100, a GPU with 80 GB of memory, took 41.6 seconds a step. The same recipe took 4.3 seconds on
-the 12 GB card at home. The expensive machine was ten times slower. The cause was around the GPU, not in it: too little CPU,
-one row at a time, and setup that ran again for almost every batch.
+Our first run on a rented H100, a GPU with 80 GB of memory, took 41.6 seconds a step. The same recipe took 4.3 seconds
+on the 12 GB card at home. We were paying for a machine that was ten times slower. Nothing was wrong with the GPU
+itself. We gave it too little CPU and one row at a time, and the setup ran again for almost every batch.
 
 ## A GPU does one kind of work very well
 
-Most of the work in a model is multiplying tables of numbers. A table of numbers is a **matrix**. A CPU has a few fast
-workers, and a GPU has thousands of slower ones that all do the same operation on different numbers. A large
-multiplication keeps them all busy.
+Most of the work in a model is multiplying tables of numbers. (A table of numbers is a **matrix**.) A CPU has a few fast
+workers. A GPU has thousands of slower ones, all doing the same operation on different numbers. A large multiplication
+keeps every one of them busy.
 
 Three things leave them idle:
 
 - **The CPU is late.** The GPU runs small programs called **kernels**, and the CPU has to start each one.
-- **The numbers are late.** Values must travel from the GPU's memory to its workers. An operation that does little
-  arithmetic on each value, such as a copy, spends its time on the journey. The speed of that journey is the **memory
-  bandwidth**.
+- **The numbers are late.** Values must travel from the GPU's memory to its workers, and the speed of that journey is
+  the **memory bandwidth**. An operation that does little arithmetic on each value, such as a copy, spends nearly all
+  its time on the journey.
 - **The work is useless.** The GPU is busy, but with empty space.
 
 <Figure title="Small pieces of work leave the GPU waiting" caption="Orange is the CPU preparing work, blue is the GPU doing it. In this made-up case the CPU needs 3 ms for each piece, whatever its size.">
@@ -37,24 +37,28 @@ Three things leave them idle:
 
 ## Watch tokens per second
 
-Seconds per step tells you little, because you choose how much is in a step. Suppose that run A takes 2 seconds for 4,000
-tokens, and run B takes 5 seconds for 20,000. B looks slower. It learns from 4,000 tokens a second, and A from 2,000.
+Your trainer probably prints seconds per step. That tells you little, because you choose how much is in a step. Suppose
+run A takes 2 seconds for 4,000 tokens, and run B takes 5 seconds for 20,000. B looks slower, but it learns from 4,000
+tokens a second and A from only 2,000.
 
-So count **real tokens per second**: tokens from your rows, divided by time. Do not count the filler described below. Skip
-the first steps too, because they include one-time setup.
+So count **real tokens per second**: tokens from your rows, divided by time. Leave out the filler described below, and
+skip the first steps, because they include one-time setup.
 
 ## Try these in order
 
-The first ones cost nothing and help on any GPU. The last ones need particular software.
+The first ones cost nothing and help on any GPU. The last ones need particular software, and a run long enough to be
+worth it.
 
 ### 1. Do less work
 
-Stop when the validation loss stops falling. One of our runs trained 600 steps past its best point. That took 27 of its
-83 minutes, and we threw the result away. Early stopping and fewer evaluations beat most of the ideas below.
+The fastest step is the one you skip. Stop when the validation loss stops falling. One of our runs trained 600 steps
+past its best point, which took 27 of its 83 minutes, and we threw the result away. Early stopping and fewer evaluations
+beat most of the ideas below.
 
 ### 2. Check that the CPU keeps up
 
-Ask for enough CPU when you rent. Modal gives a container an eighth of a core unless you ask for more. We ask for 8 cores.
+When you rent a GPU, you also choose how much CPU comes with it, and the default can be tiny. Modal gives a container an
+eighth of a core unless you ask for more. We ask for 8 cores.
 
 ### 3. Use bf16
 
@@ -64,42 +68,46 @@ trainers offer it as one setting. [The paper](https://arxiv.org/abs/1710.03740) 
 
 ### 4. Raise the batch size until memory is nearly full
 
-The **batch size** is how many rows go through the GPU together. The CPU does about the same work for a batch of 16 as for
-a batch of 4, and the GPU gets four times as much to do. On our H100, 16 rows took 3.9 seconds as one batch and 9.5
-seconds as four batches of 4. Part of that gap was setup: some kernels are prepared again for each new batch width, and four
-small batches bring more widths than one large one.
+The **batch size** is how many rows go through the GPU together. The CPU does about the same work for a batch of 16 as
+for a batch of 4, and the GPU gets four times as much to do. On our H100, 16 rows took 3.9 seconds as one batch and 9.5
+seconds as four batches of 4. (Part of that gap was setup. Some kernels are prepared again for each new batch width, and
+four small batches bring more widths than one large one.)
 
-A larger batch also means fewer weight updates in each pass over the data, so it is a training setting and not only a speed
-setting. **Gradient accumulation** separates the two. It adds up the gradients of several batches and then updates once:
+Be aware of what else you change. A larger batch means fewer weight updates in each pass over the data, so this is a
+training setting and not only a speed setting. **Gradient accumulation** separates the two. It adds up the gradients of
+several batches and then updates once:
 
 > 4 rows on the GPU × 4 batches added up = 16 rows for each update
 
-Use it when 16 rows do not fit. It saves memory. It does not save time.
+Use it when 16 rows don't fit. It saves memory, not time.
 
 ### 5. Stop training on empty space
 
-Rows have different lengths, and a matrix has straight edges. So the short rows in a batch are filled with **padding**
-tokens until they are as long as the longest. The GPU multiplies the padding too, and the result is thrown away.
+Rows have different lengths, and a matrix has straight edges. So the short rows in a batch are filled up with
+**padding** tokens until they are as long as the longest. The GPU multiplies the padding as carefully as everything
+else, and then the result is thrown away.
 
 <Figure tryIt title="Sixteen rows, three ways to lay them out" caption="Numbered blocks are rows, and striped space is padding. The lengths are made up. Real sets have more rows, so they pack better: ours filled 98% of each line.">
   <PaddingAndPacks />
 </Figure>
 
-**Sorting** by length is safe and usually one setting, `group_by_length`. **Packing** wastes least. The danger is that rows
-on the same line can read each other. The trainer has to tell every layer where each row ends. If one layer ignores it,
-nothing fails and the loss still falls. Compare the loss of a few rows alone and packed before you trust it.
+**Sorting** by length is safe, and is usually one setting, `group_by_length`. **Packing** wastes least, but it has a
+danger: rows on the same line can read each other. The trainer has to tell every layer where each row ends. If one layer
+ignores it, nothing crashes and the loss still falls. So before you trust packing, compute the loss of a few rows alone
+and then packed, and compare.
 
-Packing also puts many rows into each update. With a few hundred rows, you would get too few updates. Sort those instead.
+Packing also puts many rows into each update. If you have only a few hundred rows, that leaves too few updates, so sort
+those instead.
 
 ### 6. Turn off gradient checkpointing if you can
 
-The memory lesson used **gradient checkpointing** to save memory by computing results twice. For LoRA it adds about half as
-much multiplication again. If the model fits without it, turn it off. Do this after step 5, because packing decides how
-much memory you need.
+In the memory lesson, **gradient checkpointing** saved memory by computing results twice. For LoRA that adds about half
+as much multiplication again. If the model fits without it, turn it off. Do this after step 5, because packing decides
+how much memory you need.
 
 ### 7. Use better kernels
 
-These do the same arithmetic with fewer trips to memory.
+A better kernel does the same arithmetic with fewer trips to memory.
 
 - **Attention kernels.** In attention, each token looks at the tokens before it. For a line of 10,240 tokens that is a table of
   about 105 million scores. [FlashAttention](https://arxiv.org/abs/2205.14135) works through it in small tiles and
@@ -110,27 +118,28 @@ These do the same arithmetic with fewer trips to memory.
 
 ### 8. Compile, last
 
-`torch.compile` reads your model and writes fused kernels for it. That takes time at the start, and it can happen again when the
-shape of a batch changes, so fix your widths first. We tried it on one part of our model after step 7 and gained nothing. A model with no ready-made
-kernels may gain more.
+`torch.compile` reads your model and writes fused kernels for it. That takes time at the start, and again whenever the
+shape of a batch changes, so fix your widths first. We tried it on one part of our model after step 7 and gained
+nothing, because the good kernels were already there. A model with no ready-made kernels may gain more.
 
 ## Change one thing, then measure
 
-These ideas depend on each other. Turning off checkpointing gave us 29%, from 8,785 to 11,356 tokens a second. It also needed
-so much memory that our packs had to get narrower. Fused kernels then saved memory, and wider packs fitted again.
+These ideas depend on each other. Turning off checkpointing gave us 29%, from 8,785 to 11,356 tokens a second, but it
+needed so much memory that our packs had to get narrower. Then fused kernels saved memory, and wider packs fitted again.
 
-Measure with care too. Our first reading for that change was 8,010, slower than before it, because a profiler was running in some
-of the timed steps. We nearly threw away a good change. [The next lesson](/learn/teraflops/) shows how to count what a GPU really does.
+Measure with care, too. Our first reading after we turned checkpointing off was 8,010, slower than before, because a
+profiler was running in some of the timed steps. We nearly threw away a good change. [The next
+lesson](/learn/teraflops/) shows how to count what a GPU really does.
 
-Our H100 ended at 15,770 tokens a second. That is about 22% of the arithmetic it can do on paper, and we expect no more
-than 25% to 30% for this kind of training. Full use is not the target. [How we made training faster](/train/speed/) has
-every step, what failed and the settings to copy.
+Our H100 ended at 15,770 tokens a second. That is about 23% of the arithmetic it can do on paper, and we expect no more
+than 25% to 30% for this kind of training, so full use is not the target. [How we made training faster](/train/speed/)
+has every step, what failed and the settings to copy.
 
 ## What this means for you
 
-On a first run, do steps 1 to 4 and sort by length. That takes ten minutes. Go further only when a run is long enough to
-repay the effort. If a run takes three minutes, as in your [first model](/learn/first-model/), leave it alone and spend the time on
-your data.
+On a first run, do steps 1 to 4 and sort by length. That takes ten minutes. Go further only when your runs are long
+enough to repay the effort. If a run takes three minutes, as your [first model](/learn/first-model/) did, leave it alone
+and spend the time on your data.
 
 For more on waiting and bandwidth, read [Making Deep Learning Go Brrrr From First
 Principles](https://horace.io/brrr_intro.html).

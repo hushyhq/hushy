@@ -10,10 +10,11 @@ import runs from '../../../data/hushy-runs.json';
 
 <Lesson part="2, Fine-tune a model" time="11 minutes" here={['loss']}>You will be able to look at a loss curve and say if a model is learning or memorising, and to tell a real gain from a lucky one.</Lesson>
 
-A training run gives you two kinds of number. The **loss** tells you how the run went. The **score** on your test tells
-you whether the model is better. This page shows both, from the runs behind Hushy's own 2B model.
+A training run gives you two kinds of number, and they answer different questions. The **loss** tells you how the run
+went. The **score** on your test tells you whether the model is better. This page shows both, from the runs behind
+Hushy's own 2B model, and you will see them disagree.
 
-Most of these runs are a fair comparison. They share one base model, Qwen3.5-2B, and one set of 7,002 rows, and each
+Most of these runs can be compared fairly. They share one base model, Qwen3.5-2B, and one set of 7,002 rows, and each
 one changes a single setting. The score is the number of exact answers on a public test of 300 dictations.
 
 ## What a good run looks like
@@ -32,13 +33,13 @@ Look for three things:
 
 1. **A steep fall, then a long flat part.** Most of the learning happens early. In the hands-on lesson, the loss
    on the answers fell from 0.53 to 0.20 in 100 steps, and to 0.15 in the next 400.
-2. **A validation line that never turns up.** The model is still getting better on rows that it has not seen. This line was
-   almost flat at the end. We tried a third pass at the same learning rate, and it did not help.
+2. **A validation line that never turns up.** The model is still getting better on rows it has not seen. This line was
+   almost flat at the end. We tried a third pass at the same learning rate, and it didn't help.
 3. **A gap that opens in the second pass.** Around step 440 the training loss drops below the validation loss, because the
    model now sees each row for the second time. A gap alone is normal. A gap with a rising validation loss is not.
 
-Your own training loss will jump up and down, because each point covers only a few rows. We smoothed ours over nine
-points. Judge the trend.
+Do not worry when your own training loss jumps up and down. Each point covers only a few rows, and we smoothed ours over
+nine points to make the drawing calm. Judge the trend.
 
 ## What memorising looks like
 
@@ -52,11 +53,12 @@ points. Judge the trend.
 	]}
 />
 
-The validation loss jumps at the point where the model starts to see every row for the third time. The training loss
-drops at the same moment. The model is now remembering rows, and that does not help with new ones.
+Look at the point where the model starts to see every row for the third time. The validation loss jumps up, and at the
+same moment the training loss drops. The model is now remembering rows, and that doesn't help with new ones.
 
-**Early stopping** protects you. The trainer saves a copy of the model at each check, called a **checkpoint**. It keeps the one with the lowest validation loss, and it ends the run
-after three checks without a better one. Turn it on in every run.
+**Early stopping** protects you from this. At each check, the trainer saves a copy of the model, called a
+**checkpoint**. It keeps the one with the lowest validation loss, and it ends the run after three checks without a
+better one. Turn it on in every run.
 
 ## A low loss can hide a poor model
 
@@ -67,16 +69,17 @@ after three checks without a better one. Turn it on in every run.
 	series={[{ name: 'Validation loss', points: runs.copy.valid, color: 'b', mark: 545 }]}
 />
 
-In that data, 40% of the answers were the same as the input. Copying is easy to predict, so the loss was tiny. The model
-had learned to copy.
+How can that be? In that data, 40% of the answers were the same as the input. A copy is easy to predict, so the loss was
+tiny, and what the model had learned was to copy.
 
-Compare losses only between runs that use the same validation rows. Even then, the lower loss does not always win. Two
-of the runs in the next table show it. Seed 11 at the lower learning rate reached 0.114 and scored 220. The model that
+So compare losses only between runs that use the same validation rows. Even then, the lower loss doesn't always win.
+Take two of the runs in the next table: seed 11 at the lower learning rate reached 0.114 and scored 220, and the model
 we shipped reached 0.115 and scored 234.
 
 ## Measure your luck before you trust a gain
 
-The **seed** decides random things, such as the order of the rows. It should not matter, and it does.
+The **seed** is a number that decides the random things in a run, such as the order of the rows. You would hope that it
+doesn't matter. It does:
 
 | Recipe for the 2B | Seed 7 | Seed 11 | Seed 23 | Average |
 |---|---:|---:|---:|---:|
@@ -85,14 +88,15 @@ The **seed** decides random things, such as the order of the rows. It should not
 | Learning rate 1e-4, 4 epochs | **233** | 215 | | 224 |
 | Learning rate 2e-4, 2 epochs | **234** | 229 | 220 | 227.7 |
 
-Look at the third row. Its first run scored 233, our best 2B at that time. The same recipe with another seed scored 215, below
-where we had started.
+Look at the third row. Its first run scored 233, our best 2B at that time, and we could have stopped there and been
+pleased. The same recipe with another seed scored 215, below where we had started.
 
-The fourth row looks better, and we shipped its first run. But its third seed scored 220, no better than the old recipe. The
-honest claim is that the new rate is probably better, by about 9 points, and that the 234 we shipped was also a lucky draw.
+The fourth row looks better, and we shipped its first run. But its third seed scored 220, no better than the old recipe.
+So the honest claim is a modest one. The new rate is probably better, by about 9 points, and the 234 we shipped was also
+a lucky draw.
 
-One run is an anecdote. Before you keep a change, train it again with another seed. Use the worse of the two scores when
-you decide.
+One run is only one draw. Before you keep a change, train it again with another seed, and use the worse of the two
+scores when you decide.
 
 ## The learning rate has a range that works
 
@@ -102,15 +106,17 @@ you decide.
 | 2e-4 | 234, 229, 220 |
 | 3e-4 | 229 |
 
-Going from 1e-4 to 2e-4 probably helped. 2e-4 and 3e-4 are too close to separate. The larger 4B did not gain from more
-training: at full size it scored 229 and 226 when we asked for two epochs, and 223 and 217 when we asked for three. Do not copy settings
-from one size to another without a test.
+Going from 1e-4 to 2e-4 probably helped, and 2e-4 and 3e-4 are too close to tell apart.
+
+The larger 4B didn't gain from more training. At full size it scored 229 and 226 when we asked for two epochs, and 223
+and 217 when we asked for three. So don't copy settings from one size to another without a test.
 
 ### "More epochs" can mean something else
 
-Every run above kept a model from its first two epochs, even the ones that asked for four. Early stopping threw the rest away. So
-why did they score higher? The learning rate falls over all the steps that you ask for. Ask for more epochs, and the rate stays
-higher during the first two. We had changed the learning rate without knowing it.
+Here is a puzzle from the seed table. Every run there kept a model from its first two epochs, even the ones that asked
+for four, because early stopping threw the rest away. So why did the longer runs score higher? The learning rate falls
+over all the steps you ask for. Ask for more epochs, and it falls more slowly, so the rate is higher during the
+first two. We had changed the learning rate without knowing it.
 
 [The lab](/learn/run-logs/) lets you find this in the logs yourself.
 
@@ -121,29 +127,30 @@ higher during the first two. We had changed the learning rate without knowing it
 | 32 | 217 | 225 |
 | 64 | 222 | 227 |
 
-The gaps are 5 and 2 points, and seeds alone have moved this score by up to 18. We kept rank 32.
+The gaps are 5 and 2 points, and you have just seen seeds move this score by up to 18. We kept rank 32.
 
 ## More rows help until they do not
 
-We added rows to this recipe, to teach the model skills that we thought it lacked:
+We thought that the model lacked some skills, so we wrote rows to teach them:
 
 | Rows | What we added | Score of the 2B |
 |---:|---|---:|
 | 7,002 | | 217 |
 | 7,337 | 335 invented rows with corrections, layouts and lists | 220 |
 
-That is no gain. The model could already do what the new rows showed. What moved our scores was a different job and
-different data. In October we changed what a good answer is, and trained on real speech and a public dictation set in
-place of invented sentences. The same size of model went from 137 to over 200.
+That is no gain. The model could already do what the new rows showed.
+
+What did move our scores was changing the job itself. In October we changed what a good answer is, and trained on real
+speech and a public dictation set instead of invented sentences. The same size of model went from 137 to over 200.
 
 So read the misses first, as in [the hands-on lesson](/learn/first-model/#7-read-what-it-still-gets-wrong). Then add rows
-for a mistake that you can see.
+for a mistake you can see.
 
 ## Check yourself
 
 <Check q="Training loss falls to 0.03 and validation loss rises from 0.12 to 0.16. What happened, and which checkpoint do you keep?">The model is memorising its rows. Keep the checkpoint from before the validation loss turned up.</Check>
 
-<Check q="Your change gave 226 of 300 and the old recipe gave 220. Do you keep the change?">Not yet. Our seeds alone moved this score by more than that. Run both again with another seed, or compare them row by row.</Check>
+<Check q="Your change gave 226 of 300 and the old recipe gave 220. Do you keep the change?">Not yet. For us, the seed alone moved this score by more than that. Run both again with another seed, or compare them row by row.</Check>
 
 <Check q="Run A has a loss of 0.05 and run B has 0.30, on different data. Which model is better?">You cannot say. Loss compares only on the same validation rows. Score both on the same test.</Check>
 
@@ -151,7 +158,7 @@ for a mistake that you can see.
 
 1. Did the validation loss fall and then level off? If it rose, use the best checkpoint.
 2. Did the score on your test go up by more than your seed spread?
-3. Which rows did the new model get right that the old one got wrong, and the other way round?
+3. Which rows did the new model get right the old one got wrong, and the other way round?
 4. What do the remaining misses have in common?
 5. Write down the date, the one thing you changed, the score and your decision.
 

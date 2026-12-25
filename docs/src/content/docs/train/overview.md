@@ -4,20 +4,20 @@ description: The two public recipes, the three places you can train, and the ord
 ---
 
 These guides train the kind of model that Hushy runs, with public data and the scripts in this repository. If you have
-never trained a model, do [the hands-on lesson](/learn/first-model/) before you start. It takes a few minutes, it is free,
-and the ideas are the same.
+never trained a model, do [the hands-on lesson](/learn/first-model/) first. It is free, it takes a few minutes, and
+every idea in it comes back here at a larger size.
 
 ## The two recipes
 
 | | [Meeting extract](/train/meeting-extract/) | [Dictation cleanup](/train/cleanup/) |
 |---|---|---|
 | What the model does | Reads part of a meeting transcript and lists decisions, actions, open questions and changes | Turns what the recogniser heard into the text a person would have typed |
-| Where the answers come from | People marked them in the AMI and ICSI corpora | A teacher model that you choose |
+| Where the answers come from | People marked them in the AMI and ICSI corpora | A teacher model you choose |
 | API key | Not needed | Needed, unless you [run an open teacher yourself](/train/modal/) |
 | Rows in our build | 404 for training, 56 for validation | 691 passages for training, 169 held back |
 | GPU memory | About 24 GB | 12 GB |
 
-Start with meeting extract. It has no teacher to pay for, and its answers are human.
+Start with meeting extract. People wrote its answers, so there is no teacher to pay for or to doubt.
 
 Both recipes begin with `Qwen/Qwen3.5-4B` and train a LoRA adapter on a base stored at 4 bits.
 
@@ -66,5 +66,5 @@ non-commercial use only.
 - [hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
 - [hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
 
-A model that you train from the public recipes is not one of these. It has less data, so expect it to be weaker.
+A model you train from the public recipes will not be one of these. It learns from less data, so expect it to be weaker.
 [How we trained Hushy's models](/models/) tells their story.

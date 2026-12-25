@@ -3,11 +3,11 @@ title: Training data
 description: How to choose which side of a row is real, turn written text into believable speech, check rows with code, fix a teacher that writes bad rows, and keep tests out of training.
 ---
 
-You know what the model should do. You need a few thousand examples of it. Where do they come from, and how do you know
-that they are good?
+You know what the model should do, and you need a few thousand examples of it. Where do they come from, and how do you
+know that they are good?
 
-This page answers that with our own rows. It has the methods that held up, the ones that failed, and the numbers that
-showed us which was which. [Make good training data](/learn/data/) is the short general version.
+This page answers both questions with our own rows. It has the methods that held up, the ones that failed, and the
+numbers that showed us which was which. [Make good training data](/learn/data/) is the short general version.
 
 ## What one row is
 
@@ -19,8 +19,9 @@ A row is one example of the job. It has an input and the answer that you want.
  "source": "own-invented", "licence": "your own rows"}
 ```
 
-Training needs many such pairs, and you almost never find both sides ready made. No public set pairs a speech
-recogniser's text with the text that we wanted. So the first question is which side should be real.
+Training needs many such pairs, and you almost never find both sides ready made. Few public sets pair a speech
+recogniser's text with the text that you want, and we used one only in round 10. So one side usually has to be made, and the
+first question is which side should be real.
 
 ## Make the answer real and the input artificial
 
@@ -32,23 +33,23 @@ We tried three ways.
 | Rounds 3 to 8, October | Real speech from meetings and calls, and a public dictation set | Written by a large hosted model, or taken from the set | Up to 234 of 300 with the 2B |
 | Round 10, late October | Written by a model, then roughened by code | Text a person had really written | 234 of 300 with the 4B, with tones, prompts and tool calls in one model |
 
-The answer is what the model imitates, word by word. Text from many people varies in the way real writing does. Text
-from one teacher model has that teacher's habits, and thousands of rows of it teach those habits. A flaw in the input
-costs much less, because the model only has to read past it.
+Why does it matter so much? The answer is what the model imitates, word by word. Text from many people varies the way
+real writing does. Text from one teacher model has that teacher's habits, and thousands of rows of it teach those
+habits. A flaw in the input costs much less, because the model only has to read past it.
 
-One warning comes with this. Real text is a good answer only when it already reads the way you want the output to read.
-We used transcripts of phone calls as answers once, and the model learned to write "okay so". [Lesson 1](/models/lessons/)
-has the damage.
+There is one trap. Real text is a good answer only when it already reads the way you want the output to read. We once
+used transcripts of phone calls as answers, and the model learned to write "okay so". [Lesson 1](/models/lessons/) has
+the damage.
 
 ## Turn written text into believable speech
 
-Round 10 started with written text, such as emails, chat messages and prompts. For each one we needed what a person
-would have said to get it. We made that in three steps.
+Round 10 started with written text, such as emails, chat messages and prompts. For each one, we had to work backwards to
+what a person might have said to get it. We did that in three steps.
 
 ### Step 1. Ask a model to say it
 
-A teacher model got the written text and a mode, and wrote the speech. The rules that mattered most were these, quoted
-from our prompt:
+We gave a teacher model the written text and a mode, and it wrote the speech. These are the rules that mattered most,
+quoted from our prompt:
 
 ```text wrap
 1. Every fact in the target must be spoken: names, numbers, dates, times, amounts, codes,
@@ -63,15 +64,18 @@ If the target cannot honestly be spoken (mostly code, a table, a pasted log, ano
 or a fragment with no meaning), reply {"spoken": "", "phenomena": [], "skip": "<short reason>"}.
 ```
 
-The last rule gives the teacher a way out. Without one, it has to make something up.
+Notice the last rule. It gives the teacher a way out. Without one, a teacher that meets a page of code has to make
+something up.
 
-The answers kept every fact and sounded wrong. A blind judge gave their realism between 2.6 and 3.0 out of 5. In a
-pilot of 120 rows, 17 to 28 of the 30 in each mode had no "um" or "uh" at all. A model asked to sound messy stays tidy.
+What came back kept every fact and still sounded wrong. A blind judge gave its realism between 2.6 and 3.0 out of 5. In
+a pilot of 120 rows, 17 to 28 of the 30 in each mode had no "um" or "uh" at all. Ask a model to sound messy, and it
+stays tidy.
 
 ### Step 2. Add the mess with code, at measured rates
 
-We stopped asking the model for mess and added it with a small program. The rates came from real speech. We measured
-2,278 speakers in Switchboard, a corpus of phone calls, and gave each row one of three speaker types.
+So we stopped asking the model for mess, and added it with a small program. How much mess? We measured it: 2,278
+speakers in Switchboard, a corpus of phone calls. From those rates we made three types of speaker, and gave each row one
+of them.
 
 | Speaker type | Share of rows | Fillers per 100 words | Repeats | Restarts |
 |---|---:|---:|---:|---:|
@@ -87,20 +91,21 @@ Here is what the program does to one invented sentence.
 | Tidy speaker | the printer on the um third floor is out of toner i ordered two cartridges and they should arrive on tuesday |
 | Rambling speaker | the printer on the uh third floor is out of toner i i ordered two cartridges and they should arrive on um tuesday |
 
-The program never adds a number, a name or a new value, and it never splits one. The random choices come from the row's
+The program never adds a number, a name or a new value, and it never splits one. Its random choices come from the row's
 id, so the same row always gets the same noise.
 
-The judge read a sample again. Prompts rose from 2.57 to 3.30 and Professional from 2.83 to 3.40. Dictation fell from
-3.03 to 2.60, probably because people who dictate are tidier than people on the phone. We halved the rates for dictation and
-left a quarter of those rows alone. We did not record a judge score for that second version.
+Then the judge read a sample again. Prompts rose from 2.57 to 3.30 and Professional from 2.83 to 3.40, but dictation
+fell from 3.03 to 2.60, probably because people who dictate are tidier than people on the phone. So we halved the rates
+for dictation and left a quarter of those rows alone. We didn't record a judge score for that second version.
 
 ### Step 3. Add the skill you want to test
 
-Round 10 failed on corrections. The model kept "Oops, sorry, not five". We counted, and found 150 rows
-with a spoken correction in 40,686. In every one of them the speaker repeated the same value. No row showed a value that
-changed.
+Round 10 failed on corrections. The model kept "Oops, sorry, not five". So we counted, and found 150 rows with a spoken
+correction in 40,686. In every one of them the speaker repeated the same value. The model had never seen a correction
+that corrects anything.
 
-A few lines of code fixed it. Say a wrong value first, then a cue, then the right one. The answer stays as it was.
+A few lines of code fixed it. Take a row that is already good. Say a wrong value first, then a cue, then the right one.
+The answer stays as it was.
 
 ```python
 import random
@@ -121,14 +126,15 @@ def add_correction(spoken, seed):
 ```
 
 Our version also covered numbers, months and common nouns, and it checked that the wrong value was not in the answer.
-The next round had 5,371 such rows, and its score on Disfl-QA, a public test of spoken corrections, rose from 239 to
-269 of 500. That round also added Prompt rows, so the gain is not all from this. Two more patterns followed. One put in misplaced words and openers ("yeah", "obviously"). The other restarted a whole clause, as in "can you send the
-plan i mean can you send the revised budget".
+The next round had 5,371 such rows, and its score on Disfl-QA, a public test of spoken corrections, rose from 239 to 269
+of 500. That round also added Prompt rows, so some of the gain may be from those. Two more patterns followed. One put in
+misplaced words and openers ("yeah", "obviously"). The other restarted a whole clause, as in "can you send the plan i
+mean can you send the revised budget".
 
 ## Check every row with code
 
-A teacher will drop a number sooner or later. We ran every spoken input through a check before it became a row. These
-are real results on invented examples.
+Sooner or later, a teacher will drop a number, and in thousands of rows you will not notice. So every spoken input went
+through a check before it became a row. These are real results on invented examples.
 
 | Written text | Speech from the teacher | Check |
 |---|---|---|
@@ -138,7 +144,7 @@ are real results on invented examples.
 | Marta will not join the call. | karen will not join the call | New name not in target |
 
 The check understands spoken numbers, spelled letters, and web addresses read aloud. It also rejects a length that makes
-no sense, more than three corrections, and typed formatting such as bullets. On answers that we knew to be faithful, it
+no sense, more than three corrections, and typed formatting such as bullets. On answers we knew to be faithful, it
 was wrong 59 times in 19,711.
 
 Other checks looked at the answer side.
@@ -146,9 +152,9 @@ Other checks looked at the answer side.
 - **A spelling check.** The speech is clean, so a typo in the answer teaches the model to make typos. This cut the
   coding-agent prompts from 2,356 to 609.
 - **No email address, link or phone number** in a tone answer.
-- **The app's own guard.** The app refuses some answers at run time. A training answer that the app would refuse teaches
-  the model to be refused. In round 7 the guard dropped 53 of 1,031 new rows. It would also have refused 97 of 500 of
-  the older ones.
+- **The app's own guard.** The app refuses some answers at run time. If it would refuse a training answer, that row only
+  teaches the model to be refused. In round 7 the guard dropped 53 of 1,031 new rows. It would also have refused 97 of
+  500 of the older ones.
 - **Two sources must agree.** For the public dictation set, a row counted as a correction only when a teacher's rewrite
   and the set's own answer had the same words.
 
@@ -159,17 +165,18 @@ The public repository has a set of these checks in
 ## When the teacher writes bad rows
 
 In round 9 a teacher model, Qwen3.8-27B, wrote our tone rows, meeting notes and tool calls on a rented GPU. The totals
-looked fine. Then a judge read a random sample of 400, taken from each kind of row, and marked 18% unusable. The kinds
-were very different.
+looked fine. Then a judge read a random sample of 400, taken from each kind of row, and marked 18% unusable. And that
+average was hiding something, because the kinds were very different.
 
 | Kind of row | Unusable | What went wrong |
 |---|---:|---|
 | Tool calls, Refined tone, invented meetings | 0 to 7% | Little |
 | Notes on real meetings | 32 to 45% | Suggestions written as decisions, and guessed owners |
-| Prompts | 50% | Added "Goal" and "How to check" sections that nobody asked for |
+| Prompts | 50% | Added "Goal" and "How to check" sections nobody asked for |
 
-The average hid the problem. So did the prompt, because it described the output and left the judgement open. We rewrote
-it from the judge's notes. Each new rule answers a fault that the judge had seen. This is part of the text for meetings:
+Part of the fault was our prompt. It described what the output should look like, and left the hard judgements to the
+teacher. When is a suggestion a decision? It didn't say. We rewrote the prompt from the judge's notes, so that each new
+rule answers a fault the judge had seen. This is part of the text for meetings:
 
 ```text wrap
 - Record a decision only when the group agreed or a person with authority decided. A proposal,
@@ -182,15 +189,15 @@ it from the judge's notes. Each new rule answers a fault that the judge had seen
   reason to omit them.
 ```
 
-The fourth rule is there because the first three push the teacher to leave things out.
+The first three rules all push the teacher to leave things out. The fourth is there to push back.
 
 Three habits made this work.
 
 - **The teacher gets extra instructions, and the student never sees them.** The teacher's prompt is the app's prompt
   plus an addendum. The training row keeps only the app's prompt.
 - **Each rule that code can test became a test.** For example, a rewrite may not be longer than 1.6 times its input.
-- **We tried the new prompt on a pilot first.** It had the 69 rows that failed and 40 that were good, so we could see
-  both repairs and new damage.
+- **We tried the new prompt on a pilot first.** The pilot had the 69 rows that failed and 40 that were good, so we could
+  see what it repaired and also what it broke.
 
 We also replaced the teacher. With a Gemini model and the new instructions, a judge rated 35 of 40 meeting notes good, 4
 with minor faults and 1 bad. We changed both things at once, so we cannot say how much came from the prompt.
@@ -203,13 +210,13 @@ The prompt rows took three tries.
 | After an automatic clean-up | 13 | 22 | 5 |
 | Answers rewritten to our own prompt style | 33 | 7 | 0 |
 
-Real prompts have typos, buried requests and headings that nobody would say. "Use real text" was the wrong rule for this
-kind of row.
+Real prompts have typos, buried requests and headings that nobody would say. "Use real text" had served us well, and for
+this kind of row it was the wrong rule.
 
 ## Measure each part before you train
 
-A mix of ten sources hides one bad source. Round 10 taught us to profile every part by itself. This does it for rows
-with `spoken` and `typed` fields.
+If you mix ten sources and one is bad, the averages will not show you which, or that there is one. Round 10 taught us to
+profile every part by itself. This does it for rows with `spoken` and `typed` fields.
 
 ```python
 from difflib import SequenceMatcher
@@ -225,16 +232,17 @@ def profile(rows):
     return {"rows": n, "copies": same / n, "answers with a spoken opener": opens / n, "similarity": alike / n}
 ```
 
-It would have warned us. 28% of the Switchboard answers opened with "okay", "so" or "well", and 20% kept "I guess" or
-"you know". A quarter of the public Casual rows were almost the same as their input. The good Professional rows had a
-similarity of 0.48 to 0.59 to their input, on our own word measure.
+If we had run it first, it would have warned us. 28% of the Switchboard answers opened with "okay", "so" or "well", and
+20% kept "I guess" or "you know". A quarter of the public Casual rows were almost the same as their input. The good
+Professional rows had a similarity of 0.48 to 0.59 to their input, on our own word measure.
 
-Count skills in the same way. List what your tests check, and count the rows that show each one.
+Count skills the same way. List what your tests check, and count the rows that show each one.
 
 ## Keep the test out of the training rows
 
-A model that has seen the test scores well and tells you nothing. Public sets make this easy to do by accident. About 8%
-of one source that we trained on was also in Disfl-QA, a benchmark that we test with. We found it and removed 118 rows.
+A model that has seen the test scores well and tells you nothing. With public sets, it is easy to let that happen by
+accident. About 8% of one source we trained on was also in Disfl-QA, a benchmark we test with. We found it and
+removed 118 rows.
 
 The main guard compares runs of eight words.
 
@@ -252,15 +260,16 @@ def screen(rows, test_texts):
 ```
 
 Round 10 compared every row with 117 test files. The screen dropped about 120 new rows, 179 old tool-call rows and 71
-meeting windows. Two refinements kept it from dropping good rows. It ignored runs such as "mm hmm mm hmm" and shared
-prompt wording. For a long meeting it asked for three shared runs, because one can be a common phrase.
+meeting windows. We refined it twice, so that it would not drop good rows. It ignored runs such as "mm hmm mm hmm" and
+shared prompt wording. And for a long meeting it asked for three shared runs, because a single one can be a common
+phrase.
 
 These other guards ran on every build.
 
 - **Split by group, not by row.** All passages from one meeting, and all meetings of one team, go to the same side.
 - **A path guard.** [`pathguard.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/pathguard.py) refuses to
   read a file whose path names a held-out set, and follows links to check the real path. Each build writes a list of the
-  files that it read. `scripts/finetune/cuda/train.sh` refuses to train unless the count of forbidden files is 0.
+  files it read. `scripts/finetune/cuda/train.sh` refuses to train unless the count of forbidden files is 0.
 - **Hashes of the sealed sets.** A guard compares files with the hashes in `Evals/sealed-sets.json`, so a renamed copy is
   refused too.
 - **A check on the check.** For the meeting data, we fed a test excerpt in as a training row to see that the leakage
@@ -360,21 +369,21 @@ adapter that ships came from it. We held out all 28 AMI meetings in our test set
 | Gemini models (Google) | Round 10 spoken inputs and meeting notes |
 | GPT models (OpenAI) | Some checked rows in rounds 4 to 6, Casual rewrites and most Prompt answers in round 10 |
 
-We chose between two teachers by showing a judge both outputs side by side. Separate scores did not work, because the
+We chose between two teachers by showing a judge both outputs side by side. Separate scores didn't work, because the
 same text scored up to 0.5 apart between two runs of one judge. Side by side, one Gemini model beat the other 43 to 5 with
 72 ties.
 
 ### Sources we looked at and did not use
 
 Some we left out for their licence. ECTSum is GPL-3.0, LMSYS-Chat-1M and xLAM are gated, and DialogSum and SAMSum are
-non-commercial. Others did not fit the task. LocalView and DistrictView council transcripts (CC0) have no labels.
+non-commercial. Others didn't fit the task. LocalView and DistrictView council transcripts (CC0) have no labels.
 Disfl-QA (CC BY 4.0) was a test set only and never a training source.
 
 ## Do this in your own project
 
 1. Write ten rows by hand before you generate any. They become your labelling rule.
 2. Make the answer side real where you can, and check that it already reads the way you want.
-3. Damage the input with code, at rates that you measured on real examples.
+3. Damage the input with code, at rates you measured on real examples.
 4. Write a fact check first, and run every generated row through it.
 5. Judge 50 rows of each kind from a new teacher. Look at each kind, not at the average.
 6. Profile each source by itself for copies, unwanted words and similarity. Count the rows that show each skill you test.

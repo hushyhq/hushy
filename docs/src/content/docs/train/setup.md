@@ -3,7 +3,7 @@ title: Set up
 description: Choose where to train, on your Mac, your own NVIDIA GPU or a rented one, and install what that route needs.
 ---
 
-You can train in three places. The data steps, the conversion and the tests always run on a Mac.
+You can train in three places. Whichever you choose, the data steps, the conversion and the tests run on a Mac.
 
 | Route | Good for | You need | Cost |
 |---|---|---|---|
@@ -11,8 +11,8 @@ You can train in three places. The data steps, the conversion and the tests alwa
 | [Your own NVIDIA GPU](#on-your-own-nvidia-gpu) | Many experiments with a 2B, or a 4B in 4-bit | Linux, 12 GB of GPU memory or more | Electricity |
 | [A rented GPU](#on-a-rented-gpu) | A 4B in full precision, large datasets, a teacher model | A Modal account with a payment method | About $1 for a small job |
 
-If you have never trained a model, start on the Mac with [your first model](/learn/first-model/). It takes three minutes
-of training and teaches the words that the other pages use.
+If you have never trained a model, start on the Mac with [your first model](/learn/first-model/). The training takes
+three minutes, and the lesson teaches the words that the other pages use.
 
 ## On your Mac
 
@@ -26,9 +26,10 @@ PY="$(scripts/finetune/venv.sh)"
 
 `scripts/finetune/requirements-mlx.txt` pins the packages. That is enough for the first model.
 
-The two recipes need two more things. To run a trained model through the app's own code, check that the repository
-builds. See [Build from source](/build/from-source/). And some data steps measure row length with a tokenizer. Download
-the tokenizer files of `Qwen/Qwen3.5-4B` from Hugging Face into a folder, and point `HUSHY_TOKENIZER_DIR` at it.
+The two recipes need two more things. First, check that the repository builds, because you will run your trained model
+through the app's own code. [Build from source](/build/from-source/) shows how. Second, some data steps measure row
+length with a tokenizer. Download the tokenizer files of `Qwen/Qwen3.5-4B` from Hugging Face into a folder, and point
+`HUSHY_TOKENIZER_DIR` at it.
 
 ```bash
 export HUSHY_TOKENIZER_DIR=/path/to/qwen3.5-tokenizer-folder

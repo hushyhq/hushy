@@ -15,10 +15,9 @@ of the models.
 
 ## Capture
 
-A key listener watches for your gesture. When you start, Hushy records 16 kHz mono audio and
-loads the cleanup model while you talk, so it is ready when you stop. A press that is too short,
-or audio with no speech in it, is discarded and the pill says so. Whispers are raised to speaking
-level before recognition.
+A key listener watches for your gesture. When you start, Hushy records 16 kHz mono audio and loads the cleanup model
+while you talk, so it is ready when you stop. If the press is too short, or the audio has no speech in it, Hushy
+discards it and the pill says so. Whispers are raised to speaking level before recognition.
 
 ## Speech recogniser
 
@@ -45,8 +44,8 @@ text is used and the dictation still pastes. The cleanup prompt is
 
 ## Guards
 
-The model's answer is checked before it replaces the rule text. A rejected answer falls back to
-the rule text. [Cleanup and guards](/how-it-works/cleanup-and-guards/) lists what is checked.
+The model's answer is checked before it replaces the rule text. If the check rejects it, Hushy uses the rule text.
+[Cleanup and guards](/how-it-works/cleanup-and-guards/) lists what is checked.
 
 ## After cleanup
 

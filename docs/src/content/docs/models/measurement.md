@@ -5,14 +5,14 @@ description: How to tell a better model from a lucky one, with the tests we used
 
 You trained a new model and its score went up. Is it better?
 
-Often it is not. The random seed was kind, or a test row leaked into training, or the judge likes long answers, or the
-app throws the new answers away. This page shows how we ruled those out, one by one. [Build a test before you
-train](/learn/evaluate/) is where to start for your own job.
+Often it is not. Perhaps the random seed was kind, or a test row leaked into training. Perhaps the judge likes long
+answers, or the app throws the new answers away. This page shows how we ruled those out, one by one. [Build a test
+before you train](/learn/evaluate/) is where to start for your own job.
 
 ## Find out how loud the noise is
 
-Train the same recipe twice with two random seeds and score both. The gap between them is your noise. A gain smaller than
-that is not a gain.
+Train the same recipe twice with two random seeds, and score both. Nothing got better between the two, so the gap is
+your noise. A gain smaller than that is not a gain.
 
 Ours was large. Round 3 scored 232 of 300, and the same run with another seed scored 221. Over all our runs, seeds alone
 moved the score by up to 18. Rounding a 2B to 4 bits moved it by up to 9, in either direction.
@@ -20,14 +20,15 @@ moved the score by up to 18. Rounding a 2B to 4 bits moved it by up to 9, in eit
 That one number changed how we worked.
 
 - We ignored any gap under about 18 points on this test until a second seed agreed.
-- For two models on the same rows, we counted wins and losses row by row and used a sign test. It asks how often a coin
-  would give a split like that.
+- For two models on the same rows, we counted wins and losses row by row and used a sign test. It asks how often a
+  tossed coin would give a split like that. If the answer is "often", you have learned nothing.
 - We stopped choosing the best of several seeds. That picks luck, because the choice is made on the test itself.
 
 ## Use more than one test, and let one be public
 
-Each test sees one thing. Round 10c is the clearest case. It gained 30 points on spoken corrections and still kept the
-"okay so" at the start of a sentence. One test alone would have given the wrong answer.
+Each test sees one thing and is blind to the rest. Round 10c is the clearest case. It gained 30 points on spoken
+corrections, and still kept the "okay so" at the start of a sentence. Either test alone would have given the wrong
+answer.
 
 These are the public ones. Anyone can run them.
 
@@ -47,8 +48,8 @@ Public 300 is the 300 held-back cases of an open dictation-editing set (CC BY 4.
 We changed that scorer on 11 October 2026, so compare only scores from the same version. The file writes its version on
 every row for that reason.
 
-A public test has one large advantage over your own. You did not write it, so it does not share your blind spots. Our
-invented tests missed a fault in October that cost 23 points on the public one.
+A public test has one large advantage over your own. You didn't write it, so it doesn't share your blind spots. In
+October our invented tests missed a fault that cost 23 points on the public one.
 
 ## Write small tests for the things you care about
 
@@ -70,13 +71,13 @@ A test of 300 mixed cases barely moves when you fix one habit. So we wrote small
 These are not published. Most are invented, and some come from real dictations. The names and sizes are here so that you
 can read the numbers in [Training history](/models/history/).
 
-Include cases where the right answer is to change nothing. Without them you will ship a model that always changes
-something.
+Include cases where the right answer is to change nothing. Without them, no test will complain about a model that always
+changes something.
 
 ## Seal one set, and never look
 
-We read the tests above to find faults. After a while we also tune to them, even when we try not to. So five more sets
-stay sealed.
+We read the tests above to find faults. And after a while we also tune to them, even when we try not to, because every
+fix comes from something we saw there. So five more sets stay sealed.
 
 - `heldout-v2`, a blind cleanup set
 - The Voice Lab recordings
@@ -85,19 +86,20 @@ stay sealed.
 - `meeting-heldout`, 6 meetings
 
 Nobody reads their rows. A finished model runs on them once, and we see only the totals. In September that stopped a
-release. v5.3 passed every open test and left every correct sentence alone. On the sealed set it changed 2 of 30 correct
-dictations at one level and 4 of 30 at the other.
+release. v5.3 passed every open test, and it left every correct sentence there alone. On the sealed set it changed 2 of
+30 correct dictations at one level and 4 of 30 at the other.
 
 `Evals/sealed-sets.json` holds the hashes of two of them. [Training data](/models/data/) describes the guards that keep
 all of them out of training.
 
 ## Check facts with code, and ask a judge about the rest
 
-Code goes first. A lost number, name, "not" or question mark fails the answer, and no opinion can save it. Code is free,
-and it gives the same result every time.
+Code goes first, because it is free and gives the same result every time. A lost number, name, "not" or question mark
+fails the answer, and no opinion can save it.
 
-Some questions need reading. Did the meaning survive? Is this polite enough? For those we used a **judge**, which is a
-language model with a written rubric. Ask it narrow questions. This is part of the rubric for meaning:
+But some questions need a reader. Did the meaning survive? Is this polite enough? For those we used a **judge**, which
+is a language model with a written rubric. A judge does best when you ask it one narrow question. This is part of the
+rubric for meaning:
 
 ```text wrap
 Judge one thing: does the rewrite keep what the speaker finally meant?
@@ -115,7 +117,8 @@ and p_kept must be below 0.5. Do not excuse a dropped or changed detail as minor
 
 ### Test the judge before you use it
 
-A judge is a model too, so it needs a test. We labelled rows by another route, hid the labels, and compared.
+A judge is a model too, and it can be wrong like any other. So it needs a test of its own. We labelled rows by another
+route, hid the labels, and compared.
 
 | Judge | Measured on | Result |
 |---|---|---|
@@ -128,18 +131,19 @@ A judge is a model too, so it needs a test. We labelled rows by another route, h
 
 AUC is the chance that the judge scores a good answer above a bad one. 0.5 is a coin, and 1.0 is perfect.
 
-The third row is the useful one. The code and the judge made different mistakes, so together they were better than
-either. We wrote the meaning rubric on 310 rows and tested it once on 190 others. A rubric can overfit, like a model.
+The third row is the one to copy. The code and the judge made different mistakes, so together they were better than
+either. We wrote the meaning rubric on 310 rows and tested it once on 190 others, because a rubric can overfit just as a
+model can.
 
-A small, cheap judge reached only 0.75 on the rewrite job. We did not use it.
+A small, cheap judge reached only 0.75 on the rewrite job. We didn't use it.
 
 ### Two faults to expect
 
-**The judge reacts to things that do not matter.** Changing the order of the keys in our JSON request moved one fault score
+**The judge reacts to things that don't matter.** Changing the order of the keys in our JSON request moved one fault score
 from 0.10 to 0.95. We now sort the keys.
 
 **The judge's scale moves.** The same text scored up to 0.5 apart between two runs. So never compare model A's average
-from Monday with model B's from Tuesday. Show the judge both answers to the same input, in random order.
+from Monday with model B's from Tuesday. Show the judge both answers to the same input together, in random order.
 
 ## Compare two models blind
 
@@ -150,27 +154,29 @@ which was better, whether each kept the meaning, and whether each had the right 
 On one audit they gave the same verdict on 281 of 353 rows and opposite verdicts on 13. That is good enough to trust when
 they agree.
 
-Keep the judge that you train against out of this step. A model learns to please the judge that rewards it. The training
-judge liked our fifth reinforcement learning run, and the public tests found that it had lost ground in four places.
+If you trained against a judge, keep that judge out of this step. A model learns to please the judge that rewards it.
+The training judge liked our fifth reinforcement learning run, while the public tests found that it had lost ground in
+four places.
 
 ## Test the product, not only the model
 
-The app does more than call the model. It builds the prompt, checks the answer, and uses the recogniser's own text when a
-check fails. So a better model can make a worse app.
+Can a better model make a worse app? Yes, because the app does more than call the model. It builds the prompt, checks
+the answer, and uses the recogniser's own text when a check fails, and each of those can undo what the model gained.
 
 **A check cost 23 points.** On 23 October we changed how the app compares numbers. The new check refused every answer
 that left out a spoken value. That included right answers, such as the one to "five hundred dollars, make it a hundred
 euros". 28 dictations fell back to raw text, and the public score went from 234 to 211. The fix brought it to 230. Since
 then, every change to cleanup runs on public 300 through the app before it merges.
 
-**A win on paper did not arrive.** The best reinforcement learning candidate beat the shipped model on several tests. In
+**A win on paper didn't arrive.** The best reinforcement learning candidate beat the shipped model on several tests. In
 the app it passed 51 of 68 cases, and the shipped model passed 55. The paper test had run without the app's checks.
 
 `murmur-eval intent-app` runs a model through the app's prompt, checks and fallback. Those are the numbers that decided.
 
 ## Write the rule to ship before you have a candidate
 
-A rule written after the results will fit the results. In November a model had to pass all three of these.
+A rule written after the results will fit the results. So write it first. In November a model had to pass all three of
+these.
 
 1. **Never worse** than the shipped model on any part of the public scorecard, at the size that would ship.
 2. **Win the blind comparison.**
@@ -189,10 +195,10 @@ We timed the models through the app on an M4 Pro with 24 GB, at the median and t
 give the same text, byte for byte. One change saved 7 to 8 ms with 602 of 602 texts identical, and we kept it. Two others
 saved time and changed a few texts, and we dropped them.
 
-You can also work out the limit. The Mac reads all the weights for each token, so memory speed sets the floor. The 4B is
-3.42 GB, and an M4 Pro moves 273 GB each second. That gives 12.5 ms for each token at best, and we measured 17 to 18. A
-base M4 moves 120 GB each second, which gives 28.5 ms at best. That is why the app offers the 4B only on Pro, Max and
-Ultra chips. The base M4 figure is a calculation, not a measurement.
+You can also work out the best time that is possible. The Mac reads all the weights for each token, so memory speed sets
+the limit. The 4B is 3.42 GB, and an M4 Pro moves 273 GB each second. That gives 12.5 ms for each token at best, and we
+measured 17 to 18. A base M4 moves 120 GB each second, which gives 28.5 ms at best. That is why the app offers the 4B
+only on Pro, Max and Ultra chips. The base M4 figure is a calculation, not a measurement.
 
 ## How the meeting test works
 
@@ -201,13 +207,13 @@ model on each meeting. It keeps a record only if its quote is in one turn, its o
 said. [`score_public.py`](https://github.com/hushyhq/hushy/blob/main/scripts/meeting-eval/score_public.py) then compares
 the records with what the annotators wrote.
 
-The match is by words. That is fair between two systems and rough as an absolute score, because two people describe one
-decision in different words. We report a 95% range with each result. With 27 actions in the whole test, one more action
+The match is by words. Two people describe one decision in different words, so the score is rough on its own, but it is
+fair between two systems. We report a 95% range with each result. With 27 actions in the whole test, one more action
 found is almost 4 points. The 14 meetings share teams and a topic, so the true range is wider still.
 
 ## Do this in your own project
 
-1. Before you train, collect 100 to 300 test cases that you did not write yourself, if they exist for your job.
+1. Before you train, collect 100 to 300 test cases you didn't write yourself, if they exist for your job.
 2. Train your first recipe twice with two seeds, and write down the gap.
 3. Check facts with code. Use a judge for what is left, and test it on 100 rows that a person labelled.
 4. Compare two models on the same inputs, blind, in random order.

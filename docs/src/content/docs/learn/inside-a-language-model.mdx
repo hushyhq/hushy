@@ -10,84 +10,94 @@ import ModelMap from "../../../components/learn/ModelMap.astro";
 
 <Lesson part="1, What training is" time="10 minutes" here={['tokens', 'model', 'guess']}>You will be able to follow a sentence through a model, say what attention does, and know which parts fine-tuning touches.</Lesson>
 
-You can train a model without opening it. But the words in this lesson are in every config and every error message, so it
-helps to have seen the inside once. We use the model from the hands-on lesson, Qwen3-0.6B, and its real sizes.
+You can train a model without ever opening it. But the words in this lesson turn up in every config and every error
+message, so it helps to have seen the inside once. We use the model from the hands-on lesson, Qwen3-0.6B, with its real
+sizes.
 
 ## 1. Text becomes tokens
 
-The model has a fixed list of about 152,000 pieces of text, called its **vocabulary**. A **tokeniser** cuts your text into those
-pieces and replaces each one with its place in the list:
+A model does arithmetic, so the text has to become numbers first. The model has a fixed list of about 152,000 pieces of
+text, called its **vocabulary**. A **tokeniser** cuts your text into those pieces and replaces each one with its place
+in the list:
 
 | Token | How | is | income | inequality | generally | viewed | by | workers | ? |
 |---|---|---|---|---|---|---|---|---|---|
 | Number | 4340 | 374 | 7911 | 31205 | 8789 | 19334 | 553 | 7337 | 30 |
 
-Common words are one token. Rare ones are cut up. English runs to about 1.3 tokens for each word. Two models with
-different vocabularies cut the same text in different places, so always use the tokeniser that came with your model.
+Common words are one token and rare ones are cut up, so English runs to about 1.3 tokens for each word. Two models with
+different vocabularies cut the same text in different places. That is why you always use the tokeniser that came with
+your model.
 
 ## 2. Each token becomes a list of 1,024 numbers
 
-The number 7911 says nothing about *income*. So the model has a table with one row for each token, and each row is 1,024
-numbers. This row is the token's **embedding**. Training sets the rows, and words that are used in similar ways end up with
-similar rows.
+The number 7911 says nothing about *income*. It is only a place in a list, like a locker number. So the model keeps a
+table with one row for each token, and each row is 1,024 numbers. That row is the token's **embedding**. Training sets
+the rows, and words that are used in similar ways end up with similar rows.
 
-From here on, the model works on those lists. A sentence of 9 tokens is 9 lists of 1,024 numbers.
+From here on, the model never sees the text again. It works on those lists. A sentence of 9 tokens is 9 lists of 1,024
+numbers.
 
 ## 3. The lists go through 28 layers
 
-A **layer** takes the lists in and gives changed lists out. Each layer does two things.
+A **layer** takes the lists in and gives changed lists out. The aim is that each list, layer by layer, comes to describe
+its word *in this sentence* and not in general. Each layer does two things to get there.
 
 ### Attention lets words look at each other
 
-The word *it* means nothing alone. Its list has to take in something from the word that *it* refers to. **Attention** does
-that. For each token, it gives every earlier token a share, and the shares add up to 100%. Then it mixes the lists in those
-shares.
+The word *it* means nothing alone. To be useful, its list has to take in something from the word that *it* refers to.
+**Attention** does that. For each token, it asks how much each earlier token matters here, and answers with shares that
+add up to 100%. Then it mixes the lists in those shares.
 
-Here is a real example. It is the sentence from the tool in [What a model is](/learn/what-is-a-model/), and the model is about to write
-the name of a country. The sentence comes after a short instruction, which the model can also look at:
+Here is a real one. The sentence is from the tool in [What a model is](/learn/what-is-a-model/), and the model is about
+to write the name of a country. A short instruction comes before the sentence, and the model can look at that too:
 
 <Attention />
 
 Nobody told this part of the model to look at the correction. Training changed its weights until it did, because looking
 there made the next word easier to guess.
 
-A layer has 16 of these, called **heads**, and each one can look for something else. So this model has 28 × 16 = 448.
+One such look is called a **head**. A layer has 16 of them, and each can look for something else, so this model has 28 ×
+16 = 448.
 
-A token can look only at itself and at what comes before it. It cannot look ahead, because the next word is the thing
-that it has to guess.
+A token can look only at itself and at what comes before it. It cannot look ahead, because the next word is the very
+thing it has to guess.
 
 ### A small network works on each word
 
-After attention, each token's list goes through a small network by itself. It is called the **MLP**, or the feed-forward
-network. It makes the list three times longer, applies a bend to the numbers, and shortens it again. Without the bend, this
-network could only do what a single multiplication can do.
+After attention has mixed the words, each token's list goes through a small network on its own. This is called the
+**MLP**, or the feed-forward network. It makes the list three times longer, bends the numbers, and shortens the list
+again. To *bend* means that doubling a number going in doesn't double the number coming out. The bend matters because
+multiplying twice is the same as multiplying once by something else. Without it, this whole network could do no more
+than a single multiplication.
 
 ## 4. The last list becomes a score for each word
 
-After 28 layers, the model compares the last list with every row of the vocabulary table and gets 151,936 scores. A step
-called **softmax** turns the scores into likelihoods that add up to 100%. That is the list from [What a model is](/learn/what-is-a-model/):
-*coffee* 43%, *tea* 34%.
+After 28 layers, the model takes the list of the last token and compares it with every row of the vocabulary table. The
+more alike they are, the higher the score, and there are 151,936 scores. A step called **softmax** turns the scores into
+likelihoods that add up to 100%. And that is the list you saw in [What a model is](/learn/what-is-a-model/): *coffee*
+43%, *tea* 34%.
 
 ## Where the 596 million weights are
 
 <ModelMap />
 
-The part that people mean by "attention" is four tables of weights in each layer, called the query, key, value and
-output projections. In code they are `q_proj`, `k_proj`, `v_proj` and `o_proj`. The network has `up_proj`, `gate_proj` and
-`down_proj`. You will meet these seven names again in [LoRA](/learn/lora/), because they are the ones it trains.
+What people call "attention" is four tables of weights in each layer: the query, key, value and output projections. In
+code they are `q_proj`, `k_proj`, `v_proj` and `o_proj`. The small network has three more, `up_proj`, `gate_proj` and
+`down_proj`. You will meet these seven names again in [LoRA](/learn/lora/), because they are the tables it trains.
 
 ## Not every model is built like this
 
-This design is called a **transformer**. Many models change parts of it. Hushy's own models start from Qwen3.5, which
-replaces three of every four attention layers with a cheaper kind called *linear attention*. That kind keeps a running
-summary in place of looking back at each word. It makes long texts cheaper, and it needs special code to train fast. That is
-why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design needed eight times the memory.
+This design is called a **transformer**, and many models change parts of it. Hushy's own models start from Qwen3.5,
+which replaces three of every four attention layers with a cheaper kind called *linear attention*. Instead of looking
+back at each word, that kind keeps a running summary. Long texts get cheaper, but the layers need special code to train
+fast. That is why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design needed eight times the
+memory.
 
 ## What this means for you
 
-- **Cost follows tokens.** Price, memory and time all count tokens, so count tokens and not words or rows.
-- **The context is limited.** The model can only use what is in front of it, up to a maximum length. Depending on the program,
-  a text that is too long is cut off or left out, sometimes without a warning.
+- **Cost follows tokens.** Price, memory and time all go up with the number of tokens, so count tokens and not words or rows.
+- **The context is limited.** The model can use only what is in front of it, up to a maximum length. When a text is too
+  long, some programs cut it off and others leave it out, and not all of them warn you.
 - **The architecture decides which tools work.** Before you choose a base model, check that your trainer supports it well.
 
 ## Check yourself
@@ -98,4 +108,4 @@ why our hands-on lesson uses Qwen3 and not Qwen3.5: on a Mac, the newer design n
 
 <Check q="A row of your data has 6,000 tokens and the limit is 4,096. What will training see?">Either the first 4,096 tokens or nothing, depending on the trainer. If the answer is at the end of the row, the model never learns from it. Count your tokens first.</Check>
 
-Next, where the starting weights come from.
+Next, where all those weights came from before you downloaded them.

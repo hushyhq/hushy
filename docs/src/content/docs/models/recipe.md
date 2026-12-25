@@ -5,23 +5,24 @@ description: Why we fine-tuned a small open model, the settings that mattered an
 
 You have rows. Which model do you train, with which settings, and how do you know when to stop?
 
-There are dozens of settings, and most of them did nothing for us. This page shows which few mattered, with the runs
-that say so. [Choose your settings](/learn/settings/) gives starting values for your own run.
+There are dozens of settings, and most of the ones we tried did nothing for us. This page shows which few mattered, with
+the runs that say so. [Choose your settings](/learn/settings/) gives starting values for your own run.
 
 ## Decide what would make you train at all
 
-Training costs weeks, mostly spent on data. So we wrote the rule down before we measured anything.
+Training costs weeks, and most of them go into data. So decide what would make it worth doing, and decide before you
+have results to fall in love with. We wrote our rule down before we measured anything.
 
 - If an open model is fast enough and as good as what we have, ship it as it comes.
 - If it is fast enough and worse by a small gap, fine-tune it.
-- If every model is too slow, do not start.
+- If every model is too slow, don't start.
 
 The model to beat was Apple's on-device model. On 27 September 2026, Qwen3.5-2B passed 60 of our 68 cases and Apple's
 passed 64. It was also much faster, so we fine-tuned.
 
-Speed was not only a question of size. The app sends the same long instructions with every request. MLX, Apple's open
-machine learning library, lets the app process them once and keep the result. On an M4 Pro that took a 15-word cleanup
-from 1,848 ms to 214 ms with the 2B. Apple's model took 1,838 ms in the same session.
+A small model was only part of that speed. The app sends the same long instructions with every request. MLX, Apple's
+open machine learning library, lets the app process them once and keep the result. On an M4 Pro that took a 15-word
+cleanup from 1,848 ms to 214 ms with the 2B. Apple's model took 1,838 ms in the same session.
 
 We never planned to train a model from nothing. NVIDIA's own fine-tune of its recogniser used about 7,500 hours of
 audio with human transcripts, and we had none.
@@ -39,7 +40,7 @@ We compared these bases.
 | Gemma 4 E2B | 2.3B effective | Learned at 8-bit, lost most of it at 4-bit |
 | Gemma 4 E4B | 4.5B effective | Did not fit the 12 GB training GPU |
 
-All six are Apache-2.0. The choice came down to one table. We stored the same Gemma fine-tune at different sizes and
+All six are Apache-2.0. In the end, one table made the choice. We stored the same Gemma fine-tune at different sizes and
 counted matching answers out of 300.
 
 | Stored as | Gemma 4 E2B | Qwen3.5-2B |
@@ -51,15 +52,16 @@ counted matching answers out of 300.
 | No fine-tune | 37 | |
 
 A fine-tune is a small change on top of a large model. In Gemma's case the change was about 0.8% of the size of the
-weights, and rounding to 4 bits moves each weight by about eight times that. Most of the training was rounded away. Qwen
-kept its training at 4 bits. We chose Qwen3.5-4B on 11 October 2026.
+weights, and rounding to 4 bits moves each weight by about eight times that. So most of the training was rounded away.
+Qwen kept its training at 4 bits, and on 11 October 2026 we chose Qwen3.5-4B.
 
-If we had scored only the full-size file, we could have picked the wrong model.
+Look at the 8-bit row again. The two models are level there. If we had stopped at that size, we could have picked the
+wrong one.
 
 ## The settings we used
 
-Every run trained a LoRA adapter. LoRA freezes the original weights and trains small added matrices, which is why it fits
-on one GPU. [How fine-tuning works](/learn/how-it-works/) explains it. Our adapter covers the attention,
+Every run trained a LoRA adapter. LoRA freezes the original weights and trains small added matrices, and that is why the
+job fits on one GPU. [How fine-tuning works](/learn/how-it-works/) explains it. Our adapter covers the attention,
 linear-attention and MLP layers of the language model and leaves the vision part alone. The trainer is
 [`train_cuda.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/train_cuda.py).
 
@@ -75,8 +77,8 @@ linear-attention and MLP layers of the language model and leaves the vision part
 | Rows that trained | 6,975 | 7,002 | 7,002 | 52,659 |
 | GPU | RTX 4070 SUPER, 12 GB | RTX 4070 SUPER, 12 GB | RTX 4070 SUPER, 12 GB | H100, 80 GB, rented |
 
-Every run used early stopping. It ends the run when the validation loss has not improved for three checks, and it keeps
-the best checkpoint. The trainer skips rows that are longer than the limit, which is why 7,002 of 7,009 rows trained in
+Every run used early stopping, which ends the run when the validation loss has not improved for three checks, and keeps
+the best checkpoint. The trainer skips rows that are longer than the limit. That is why 7,002 of 7,009 rows trained in
 the middle columns.
 
 ## What moved the score, and what did not
@@ -97,22 +99,22 @@ at 4 bits. The second seed is the same run with a different random order.
 | Learning rate 2e-4 and 3 epochs | 225 | | |
 
 Read across before you trust the first column. Four epochs looked like the best run of the month, and the next seed gave 215.
-A learning rate of 2e-4 averaged 227.7 against 218.5, so it became the recipe that ships. Its third seed scored 220, so the 234
-that we shipped was partly luck.
+A learning rate of 2e-4 averaged 227.7 against 218.5, so it became the recipe that ships. Its third seed scored 220, so the 234 we shipped was partly luck.
 
-"More epochs" was not what it seems. Every run kept a model from its first two epochs, because the validation loss rose after
-that. But the learning rate falls over all the steps that you ask for. Asking for four epochs kept it higher during the first
-two. So these rows and the learning-rate rows test nearly the same thing.
+"More epochs" was not what it seemed. Every run kept a model from its first two epochs, because the validation loss rose
+after that. So the extra epochs never reached the model. What did reach it was the learning rate, which falls over all
+the steps you ask for. Asking for four epochs kept it higher during the first two. These rows and the learning-rate
+rows test nearly the same thing.
 
-The 4B did not gain. At bf16, two seeds scored 229 and 226 with two epochs asked for, and 223 and 217 with three.
+The 4B didn't gain. At bf16, two seeds scored 229 and 226 with two epochs asked for, and 223 and 217 with three.
 
-Three things did nothing that we could measure. A higher rank, 335 more rows of patterns that the model already handled,
-and averaging the weights of several seeds all stayed inside the noise.
+Three things did nothing that we could measure: a higher rank, 335 more rows of patterns the model already handled,
+and averaging the weights of several seeds. All of them stayed inside the noise.
 
 ## Read the loss, and then do not trust it
 
-Loss measures how surprised the model is by the right answer. Validation loss is the same measure on rows that it does not
-train on. It tells you when to stop.
+Loss measures how surprised the model is by the right answer. Validation loss is the same measure on rows it doesn't
+train on, and it tells you when to stop.
 
 | Run | Base | Steps | Minutes | Best validation loss (at step) | What it told us |
 |---|---|---:|---:|---|---|
@@ -126,8 +128,7 @@ train on. It tells you when to stop.
 In round 9 the validation loss rose from step 1,200 while the training loss fell from about 0.24 to 0.11. That gap is what
 memorising looks like. Round 10 did the same after its first epoch, so round 10d ran for one.
 
-Loss cannot tell you if the model is good. v5.4 had the lowest loss of any run, 0.012, and scored 137 of 300. Most of its
-rows asked it to copy, and copying is easy to predict. The 2B that ships has a loss about ten times higher, on a harder job. Compare loss inside one run only, because each round had different validation rows.
+What loss cannot tell you is whether the model is good. v5.4 had the lowest loss of any run, 0.012, and scored 137 of 300. Most of its rows asked it to copy, and copying is easy to predict. The 2B that ships has a loss about ten times higher, because its job is harder. Each round had different validation rows, so compare loss inside one run only.
 
 Check what is in your validation rows too. In one October round, none of the 255 rows was a rewrite. The loss looked fine
 and said nothing about the job.
@@ -143,7 +144,7 @@ The trainer leaves an adapter. Three steps turn it into a file for the Mac.
 The two models needed different sizes. The 2B lost nothing at 4 bits. It scored 228 at bf16, 234 at 4 bits, 226 at 5
 and 6 bits, and 227 at 8 bits. Over six checkpoints, 4 bits changed the score by +6, +2, -6, -9, +1 and +2, which is noise.
 
-The 4B lost something real. This is round 10b, the round before the one that ships.
+The 4B did lose something real. This is round 10b, the round before the one that ships.
 
 | Stored as | Public 300 | Disfl-QA, of 500 |
 |---|---:|---:|
@@ -151,11 +152,11 @@ The 4B lost something real. This is round 10b, the round before the one that shi
 | 6 bits | 224 | 251 |
 | 4 bits | 221 | 221 |
 
-The first test barely moved. The second lost 29. If we had tested on public 300 alone, we would have shipped the 4-bit
-file and lost spoken corrections. The 4B ships at 6 bits.
+The first test barely moved, and the second lost 29. If we had tested on public 300 alone, we would have shipped the
+4-bit file and lost spoken corrections without knowing it. The 4B ships at 6 bits.
 
-The app does not load an adapter for cleanup. It runs the merged and converted model. The model registry pins the SHA-256
-of every file, so the app runs the files that we measured. [Convert and run](/train/convert-and-run/) has the commands.
+The app doesn't load an adapter for cleanup. It runs the merged and converted model. The model registry pins the SHA-256
+of every file, so the app runs the files we measured. [Convert and run](/train/convert-and-run/) has the commands.
 
 ## The machines
 
@@ -168,10 +169,11 @@ faster](/train/speed/) lists each change with its measurement. [Rent a GPU](/tra
 
 ## Reinforcement learning
 
-Reinforcement learning shows the model an input without an answer. The model writes several, a reward scores them, and
-training favours the better ones. We tried it in November on top of round 10d, because tone has no single right answer.
-Ten runs changed the reward in different ways, and none shipped. [Training history](/models/history/) has their scores.
-[Reinforcement learning](/train/reinforcement/) has the method, the rewards and the commands.
+Reinforcement learning gives the model an input without an answer. The model writes several answers of its own, a reward
+scores them, and training favours the better ones. We tried it in November on top of round 10d, because tone has no
+single right answer. Ten runs changed the reward in different ways, and none shipped. [Training
+history](/models/history/) has their scores. [Reinforcement learning](/train/reinforcement/) has the method, the rewards
+and the commands.
 
 ## Do this in your own project
 
@@ -179,7 +181,7 @@ Ten runs changed the reward in different ways, and none shipped. [Training histo
 2. Take two or three open base models. Run each through your whole route, with conversion, on a few hundred rows.
 3. Start with rank 32, a learning rate of 1e-4 or 2e-4, two epochs and early stopping.
 4. Change one setting at a time, and repeat the winner with a second seed.
-5. Put every kind of row that you care about in the validation file.
+5. Put every kind of row you care about in the validation file.
 6. Stop on the validation loss, and choose between models on the test score.
 7. Score the converted file on more than one test before you pick a size.
 8. If more rows or more settings stop helping, look at the answers it gets wrong. They tell you which rows to write next.

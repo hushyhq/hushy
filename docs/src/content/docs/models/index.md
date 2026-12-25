@@ -8,8 +8,8 @@ language model on the Mac then rewrites that into the text the person meant to t
 model.
 
 We trained it between late September and early November 2026. The last run finished on 7 November 2026, and we have
-stopped retraining. Most of the runs failed. The pages here keep those runs, with their scores, because each failure
-changed a decision that you will also have to make.
+stopped retraining. Most of the runs failed. We kept those runs in these pages, with their scores, because each failure
+changed a decision you will have to make too.
 
 ## What the model does
 
@@ -22,19 +22,20 @@ These are real answers from the 4B model that ships. We invented the sentences.
 | okay so for the trip i need three things a phone charger my passport and uh the blue folder | For the trip I need three things:<br>- A phone charger<br>- My passport<br>- The blue folder |
 | is the printer on the third floor still broken | Is the printer on the third floor still broken? |
 
-Each row shows one part of the job. The model drops fillers, keeps only the corrected day, writes numbers as digits,
-makes a list when the speaker sets one up, and rewrites a question instead of answering it. Every fact has to survive.
+Small as they look, these rows show most of the job. The model drops fillers, keeps only the corrected day, writes
+numbers as digits, and makes a list when the speaker sets one up. It rewrites a question instead of answering it. And
+through all of that, every fact has to survive.
 
 The app can also ask for a tone. The five are Default, Refined, Casual, Professional and Prompt, which is a request
-written for an AI assistant. Tones are the part that we never finished. Asked for Professional, the same model gave
-back this:
+written for an AI assistant. Tones are the part we never finished. Asked for Professional, the same model gave back
+this:
 
 | Someone says | The model writes |
 |---|---|
 | i can't take this on right now you keep changing the plan and it's a mess | I can't take this on right now. You keep changing the plan, and it's a mess. |
 
-That is clean text, and it is not what you would send to a client. We spent ten reinforcement learning runs on this
-problem and shipped none of them.
+The text is clean, but you would not send it to a client. We spent ten reinforcement learning runs on this problem and
+shipped none of them.
 
 *We ran the released 6-bit weights on 25 December 2026 with greedy decoding, outside the app and without its checks.*
 
@@ -78,44 +79,45 @@ problem and shipped none of them.
 }
 </style>
 
-We trained more than 60 models this way. The training step was the short one. Round 10 trained for 61 minutes, and
-building and checking its rows took about a day.
+We trained more than 60 models this way. You might expect the training itself to take the time, but it was the short
+step. Round 10 trained for 61 minutes, and building and checking its rows took about a day.
 
 ## The story
 
 **We decided to fine-tune, not to build.** Training a model from nothing was out of reach. On 27 September an open
 2B model, used as it comes, passed 60 of our 68 test cases, and Apple's on-device model passed 64. The gap was small
-enough to train away. [Training recipe](/models/recipe/) has the rule that we set before we measured.
+enough to train away. [Training recipe](/models/recipe/) has the rule we set before we measured.
 
 **The first model learned to copy.** We trained on 6,975 invented rows, and 40% of them had an answer identical to the
-input. We wanted to teach restraint. The model shipped on 28 September. A public test later gave it 137 of 300.
+input, because we wanted to teach restraint. The model shipped on 28 September. A public test later gave it 137 of 300.
 
-**We changed the job on 10 October.** The model should write what the person meant, not tidy what they said. We rebuilt
-the rows around that rule. On 22 October a 2B model with 234 of 300 replaced the first one.
+**We changed the job on 10 October.** Instead of tidying what the person said, the model should write what they meant.
+We rebuilt the rows around that rule. On 22 October a 2B model with 234 of 300 replaced the first one.
 
 **We rented a bigger GPU and made a bigger mistake.** A teacher model, which is a larger model that writes training
-rows, wrote thousands of answers for a 4B. A judge then read 400 of them and found 18% unusable. The 4B did not ship.
+rows, wrote thousands of answers for a 4B. A judge then read 400 of them and found 18% unusable. The 4B didn't ship.
 
-**Round 10 went wrong first and then right.** We used text that people had really written as the answers. The score fell
+**Round 10 went wrong first and then right.** We used text people had really written as the answers. The score fell
 from 230 to 204, because some of that text was speech with its fillers still in it. We measured each part of the data,
 removed the bad parts and added what was missing. Four repairs in one day took the score to 234, and that model ships.
 [Training history](/models/history/) shows each step.
 
 **Reinforcement learning made better writing and worse scores.** Ten runs in early November rewarded the model for
-keeping the meaning and matching the tone. Two blind judges preferred the best of them. It still lost small amounts on
-public tests, so it stayed out of the app. [Reinforcement learning](/train/reinforcement/) explains the method.
+keeping the meaning and matching the tone. Two blind judges preferred the best of them to the model we ship. But it lost
+small amounts on public tests, so it stayed out of the app. [Reinforcement learning](/train/reinforcement/) explains the
+method.
 
 **The last run was a small one that worked.** An adapter trained on 398 rows lists the decisions and actions in a
-meeting. It made unsupported claims a quarter as often as Apple's model on the same test. It ships too.
+meeting. On the same test, 3 of its 99 items had no support in the meeting, against 14 of 170 for Apple's model. It ships too.
 
 ## Where to go next
 
-If you have not trained a model yet, do that first. The rest of this section will mean more.
+If you have not trained a model yet, do that first, and the rest of this section will mean more.
 
 - [Train your first model](/learn/first-model/) runs on your Mac.
 - [Meeting extract](/train/meeting-extract/) is a full recipe with public data and no API key.
 
-If you want to know how we did a part of it, read the page for that part.
+If you came with a question, start with the page that answers it.
 
 | Your question | Page |
 |---|---|

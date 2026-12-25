@@ -3,7 +3,8 @@ title: Training history
 description: The turning points of six weeks of training, and then every round with its data, scores and outcome.
 ---
 
-What does a real training project look like from start to end? Ours had more than 60 trained models, and three of them ship.
+What does a real training project look like from start to end? Mostly, like a list of things that didn't work. Ours had
+more than 60 trained models, and three of them ship.
 
 This page has the turning points first and the full record after them. The main score is public 300, the number of exact
 matches out of 300 dictations. A gap under about 18 can be noise between seeds. [How we measured](/models/measurement/)
@@ -51,41 +52,42 @@ explains the tests.
 
 ### 28 September. Each fix broke something else
 
-The first job was narrow. Remove fillers, fix punctuation, keep the speaker's words. We trained on seven versions of the
-data in about a day, and each repair broke something else. v5 fixed one habit and started to put "a" in front of the items of a
-list. v5.2 beat Apple's model on grammar and had learned to delete whole clauses before "I think". v5.4 was one case
-behind Apple's model on grammar, 56 against 57. It matched Apple's on the sealed check at four times the speed, and it
-shipped.
+The first job was narrow: remove fillers, fix punctuation, keep the speaker's words. We trained on seven versions of the
+data in about a day, and each repair broke something else. v5 fixed one habit, and started to put "a" in front of the
+items of a list. v5.2 beat Apple's model on grammar, but it had learned to delete whole clauses before "I think". v5.4
+was one case behind Apple's model on grammar, 56 against 57. It matched Apple's on the sealed check at four times the
+speed, and it shipped.
 
-**What it teaches.** Every fix teaches a side effect. Read the answers that changed, not only the score.
+**What it teaches.** Expect every fix to have a side effect. Read the answers that changed, not only the score.
 
 ### 10 October. The wrong job, done well
 
-v5.4 did what we asked, and the result still read like speech. So we changed the question. The model would write what the
-person meant. A first try with the new rule read far better, 4.38 out of 5 against 2.44. It kept every fact in only 1 of 8
-long passages. The rounds that followed worked on that second number.
+v5.4 did what we asked, and the result still read like speech. So the fault was in what we had asked. From now on, the
+model would write what the person meant. A first try with the new rule read far better, 4.38 out of 5 against 2.44, but
+it kept every fact in only 1 of 8 long passages. The rounds that followed worked on that second number.
 
-**What it teaches.** The definition of the job beats any setting. Write it again when the results are right and still not
-what you want.
+**What it teaches.** The definition of the job matters more than any setting. When the results are right and still not
+what you want, rewrite the definition.
 
 ### 19 October. The fix was a setting, for once
 
-Adding 335 new rows had left the 2B at 220. Doubling its learning rate gave 234, and 229 and 220 with two more seeds. It shipped on
-22 October, and the app still uses it on every Mac that the 4B does not fit.
+Adding 335 new rows had left the 2B at 220. Doubling its learning rate gave 234, and 229 and 220 with two more seeds. It
+shipped on 22 October, and the app still uses it on every Mac that the 4B doesn't fit.
 
 **What it teaches.** Check that the model has trained enough before you write more rows.
 
 ### 26 October. A teacher we had not checked
 
-Round 9 trained the 4B on every job at once, with thousands of rows from a teacher model. It scored 230, and its tones
-hardly changed the text. A judge read 400 of the teacher's rows and found 18% unusable. The tone rows were near copies.
+Round 9 trained the 4B on every job at once, with thousands of rows from a teacher model. It scored 230, but its tones
+hardly changed the text. Then a judge read 400 of the teacher's rows and found 18% unusable. The tone rows were near
+copies, so the model had learned just what it was shown.
 
 **What it teaches.** Judge a teacher on a sample before its rows train anything.
 
 ### Round 10 in one day
 
-Round 10 used text that people had written as the answers. It scored 204, below round 9. On 27 October we measured each part
-of the data, and then trained four more times.
+Round 10 used text people had written as the answers, and scored 204, well below round 9. On 27 October we measured
+each part of the data, and then trained four more times before the day was over.
 
 | Round | What the last one had shown | What we changed | Public 300 | Disfl-QA, of 500 |
 |---|---|---|---:|---:|
@@ -95,25 +97,26 @@ of the data, and then trained four more times.
 | 10b | Spoken openers stayed | Added 8,163 rows with more kinds of filler, and removed openers from 597 answers | 225 | 250 |
 | 10d | Restarted clauses stayed, prompts were weak | Added 1,383 clause restarts and 3,239 checked Prompt rows | **234** | **272** |
 
-The score fell before it rose. Dropping bad rows also dropped the only rows that showed some skills. All the training and
-scoring of that day cost about $26 on a rented GPU.
+Look at the second row: the score fell before it rose. Dropping bad rows also dropped the only rows that showed some
+skills. All the training and scoring of that day cost about $26 on a rented GPU.
 
-**What it teaches.** Measure what each part of the data teaches, change one thing, and train again the same day. Short
-loops beat large plans.
+**What it teaches.** Measure what each part of the data teaches, change one thing, and train again the same day. Four
+short attempts taught us more than one large plan.
 
 ### 29 October to 5 November. The judges and the tests disagreed
 
 At the end of October we trained more versions on new tone rows. In every one, Professional drifted from what the
-speaker meant. Examples were not enough for tone, so we tried reinforcement learning. The first two runs learned that a copy keeps the
-meaning. The fifth won a blind comparison 122 to 30 and lost 9 points on public 300. The ninth won 72 to 31 and 69 to 26, and
-lost a little on four parts of the scorecard. Inside the app it passed fewer cases than the model it was meant to replace.
+speaker meant. Examples were not enough for tone, so we tried reinforcement learning. The first two runs learned that a
+copy keeps the meaning. The fifth won a blind comparison 122 to 30, and lost 9 points on public 300. The ninth won 72 to
+31 and 69 to 26, and lost a little on four parts of the scorecard. That was the best we had, and inside the app it
+passed fewer cases than the model it was meant to replace.
 
-**What it teaches.** The model learns the reward, not your intent. Keep tests that the reward cannot see.
+**What it teaches.** The model learns the reward, not what you meant by it. Keep tests that the reward cannot see.
 
 ### 7 November. A small win, and the end
 
 The last job was to list decisions and actions from meetings. An adapter trained on 398 rows found as many decisions as
-Apple's model, with 2 unsupported items in 120 against 14 in 170. Almost three times as many rows did not improve it. We
+Apple's model, with 2 unsupported items in 120 against 14 in 170. Almost three times as many rows didn't improve it. We
 shipped it and stopped training.
 
 **What it teaches.** More rows of the same kind stop helping sooner than you expect.
@@ -121,7 +124,8 @@ shipped it and stopped training.
 ## Do this in your own project
 
 1. Keep a log. One line for each run, with the date, the data, the one change, the scores and the decision.
-2. Record the runs that failed. You will ask why you rejected something, and memory gives the wrong answer.
+2. Record the runs that failed. One day you will ask why you rejected something, and your memory will give you the wrong
+   answer.
 3. Name the test, its version and the bit width next to every score.
 4. Decide the outcome in words such as "not shipped, corrections missing", and let that pick the next change.
 
@@ -129,7 +133,7 @@ shipped it and stopped training.
 
 ### The September cleanup model
 
-Rows were invented. The bar was Apple's on-device model on our own sets.
+The rows were invented, and the model to beat was Apple's on-device model, on our own sets.
 
 | Run | Base | Result | Outcome |
 |---|---|---|---|
@@ -170,7 +174,7 @@ Mac, all on top of v5.4. None of it shipped. [What did not work](/models/lessons
 | 29 Oct | Round 11 | 4B with new tone rows. Three data mixes, two averages, one trained on its own answers, one fresh from the base | Professional drifted from the speaker's meaning in every one | None shipped |
 | 2 Nov | Weight edit | Round 10d, changed directly along a "meaning" direction, with no training | Meaning kept 236 against 232, Professional drift 60 to 65 | No effect |
 
-[Training recipe](/models/recipe/#what-moved-the-score-and-what-did-not) lists every 2B setting that we tried between 15 and
+[Training recipe](/models/recipe/#what-moved-the-score-and-what-did-not) lists every 2B setting we tried between 15 and
 19 October.
 
 Round 10d's other scores, at 6-bit: GYAFC 70.1 BLEU (the 2B 68.3), ParaDetox 54.5 (45.3) and CoEdIT 55.4 (54.1). Through the

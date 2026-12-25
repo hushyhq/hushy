@@ -27,7 +27,7 @@ You need:
 - about 2 GB of free disk space
 - `git` and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python and the packages
 
-You do not need Xcode, an API key or a graphics card.
+You don't need Xcode, an API key or a graphics card.
 
 ## 1. Get the code
 
@@ -37,8 +37,8 @@ cd hushy
 PY="$(scripts/finetune/venv.sh)"
 ```
 
-The last line makes a Python environment in `.build/finetune-venv` and stores the path of its Python in `PY`. If you
-open a new terminal window, run that line again.
+The last line makes a Python environment in `.build/finetune-venv` and stores the path of its Python in `PY`. A new
+terminal window doesn't remember it, so if you open one, run that line again.
 
 ## 2. Get the data
 
@@ -60,11 +60,12 @@ first training row
 ```
 
 The data is [Disfl-QA](https://github.com/google-research-datasets/Disfl-QA) from Google Research, under CC BY 4.0.
-People took written questions and added the slips of someone thinking aloud. The messy question is the input, and the
-original question is the answer.
+People took written questions and added the slips of someone thinking aloud. So every row comes as a pair: the messy
+question is the input, and the original question is the answer.
 
-There are three files because each has its own job. The model learns from `train.jsonl`. The trainer checks itself on
-`valid.jsonl` during the run. You score the result on `test.jsonl`, which training never sees.
+There are three files because each has its own job. The model learns from `train.jsonl`, and the trainer checks itself
+on `valid.jsonl` during the run. You score the result on `test.jsonl`, which training never sees. It is the exam, and a
+pupil who has seen the exam proves nothing.
 
 ## 3. Score the model before you train it
 
@@ -72,18 +73,19 @@ There are three files because each has its own job. The model learns from `train
 "$PY" training/first-model/score.py --rows 500
 ```
 
-The first run downloads Qwen3-0.6B, a 335 MB model. Then the script asks it 500 questions and prints a few answers. We
-got this:
+The first run downloads Qwen3-0.6B, a 335 MB model. Then the script asks it 500 questions, prints a few answers and
+counts the right ones. We got this:
 
 ```text
 40 of 500 match (8%). 102 answers repeat the input. 60 seconds.
 ```
 
-Read the misses. The model often repeats the question with the slip still in it, or keeps the word the speaker took
-back. Asked about "the um busiest no second busiest" airport, it wrote "What airport in the United States is the
+Now read the misses. The model often repeats the question with the slip still in it, or keeps the word the speaker
+took back. Asked about "the um busiest no second busiest" airport, it wrote "What airport in the United States is the
 busiest?"
 
-This number is your **baseline**. Without it, you could not say that training helped.
+That score is your **baseline**. It looks poor, and it is still the most useful number of the day. Without it, you could
+not say that training helped.
 
 ## 4. Train
 
@@ -91,13 +93,13 @@ This number is your **baseline**. Without it, you could not say that training he
 "$PY" scripts/finetune/train_mlx.py --config training/first-model/config.yaml
 ```
 
-The settings are in the file at the end. These are the lines that matter:
+The settings are in the file the command ends with. These are the lines that matter:
 
 | Line in `config.yaml` | Meaning |
 |---|---|
 | `model: mlx-community/Qwen3-0.6B-4bit` | The model to start from |
 | `mask_prompt: true` | Learn from the answer only, not from the question |
-| `rank: 16` | The size of the small add-on that you train. [LoRA](/learn/lora/) explains it |
+| `rank: 16` | The size of the small add-on you train. [LoRA](/learn/lora/) explains it |
 | `learning_rate: 2.0e-4` | How far each step moves the numbers. This is 0.0002 |
 | `batch_size: 4` | Rows that the model reads before each step |
 | `iters: 500` | Steps. 500 steps of 4 rows read all 2,000 rows once |
@@ -115,15 +117,16 @@ Iter 500: Val loss 0.156
 Saved final weights to .build/first-model/adapter/adapters.safetensors.
 ```
 
-The **loss** says how surprised the model is by the right answer. Lower is better, and most of the fall comes in the first
-100 steps.
+The **loss** says how surprised the model is by the right answer. Lower is better. Notice that most of the fall comes in
+the first 100 steps.
 
-The first number looks worse than the model was. This trainer also counts one blank filler token after each answer, and the
-untrained model finds that token very surprising. We counted the answers alone: the loss went from 0.53 to 0.20 by step 100,
-and to 0.15 by step 500. Keep this in mind for later. Before you trust a loss, find out what it counts.
+The first number makes the model look worse than it was. This trainer also counts one blank filler token after each
+answer, and an untrained model finds that token very surprising. When we counted the answers alone, the loss went from
+0.53 to 0.20 by step 100, and to 0.15 by step 500. Keep this in mind for later: before you trust a loss, find out what
+it counts.
 
-You trained 10 million numbers out of 596 million. They are in `adapters.safetensors`, a 40 MB file called an **adapter**.
-The original model has not changed. When the two are loaded together, you have your model.
+You trained 10 million numbers, and the 596 million of the original model have not changed. The new ones are in
+`adapters.safetensors`, a 40 MB file called an **adapter**. Load the two together, and you have your model.
 
 ## 5. Score it again
 
@@ -137,8 +140,8 @@ We got this:
 318 of 500 match (64%). 10 answers repeat the input.
 ```
 
-These are the same 500 questions as before. The trained model fixed 279 questions that the base model got wrong, and
-broke 1 that it had got right. Your numbers will differ a little.
+These are the same 500 questions as before, so you can compare the two models question by question. The trained one
+fixed 279 that the base model got wrong, and broke 1 that it had got right. Your numbers will differ a little.
 
 ## 6. Try your own sentence
 
@@ -151,7 +154,7 @@ base model: What is the capital of Spain?
 your model: What is the capital of Portugal?
 ```
 
-The training data holds only questions, so try something else:
+The training data holds nothing but questions. So try something that is not one:
 
 ```bash
 "$PY" training/first-model/ask.py "Send it to Maria on Tuesday no wait Wednesday"
@@ -162,8 +165,8 @@ base model: What is the date?
 your model: Send it to Maria on Wednesday
 ```
 
-The model learned the skill and not only the questions. Try longer sentences and other kinds of slip, and you will find
-where it stops working.
+It has never seen a sentence like that, and it still did the right thing. The model learned the skill, and not only the
+questions. Try longer sentences and other kinds of slip until you find where it stops working.
 
 ## 7. Read what it still gets wrong
 
@@ -176,14 +179,14 @@ three kinds:
 | A correction that points back | What do professional athletes seek to lower from breathing oxygen no wait seek to boost not lower? | What do professional athletes seek to lower from breathing oxygen? | What do professional athletes seek to boost from breathing oxygen? |
 | An odd row in the data | What is the name of the alphabet that is most commonly used in a problem instance no sorry I meant the problem instance? | What is the name of the alphabet that is most commonly used in a problem instance? | What is the name of the alphabet that is rarely used in a problem instance? |
 
-The first kind is a limit of the score, not of the model. The second is a skill it has not learned, and more rows like
-it would help. The third cannot be learned, because the answer is not in the question. Every real data set has all
-three. Sorting your misses this way tells you what to do next.
+Each kind asks for something different. The first is a limit of the score, not of the model. The second is a skill it
+has not learned, and more rows like it would help. The third cannot be learned at all, because the answer is not in the
+question. Every real data set has all three, and sorting your misses this way tells you what to do next.
 
 ## What you did
 
 You made a baseline, trained on examples, and measured the change on questions the model had never seen. Every run we
-did for Hushy was the same loop with more rows, larger models and harder tests.
+did for Hushy was the same loop, with more rows, larger models and harder tests.
 
 ## Check yourself
 
@@ -211,5 +214,5 @@ did for Hushy was the same loop with more rows, larger models and harder tests.
   gain from a lucky one. When we ran this lesson again with the rows in another order, it scored 329.
 
 :::caution
-We use Disfl-QA only to test Hushy's own models. If you train on it, do not compare your score on it with ours.
+We use Disfl-QA only to test Hushy's own models. If you train on it, don't compare your score on it with ours.
 :::

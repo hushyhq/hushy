@@ -6,9 +6,10 @@ description: Go from an empty Modal account to a trained model on an H100, with 
 This guide trains a 2B model on a rented GPU for about a dollar, by our estimate. The same commands then train the larger recipes, and
 let a 27B model write training targets for you.
 
-[Modal](https://modal.com) rents GPUs by the second. A job gets a machine when it starts and gives it back when it ends.
-The GPU here is an NVIDIA H100 with 80 GB of memory. We moved to it in October 2026, because our own 12 GB card could
-train a 4B model only in 4-bit and could not hold a 27B model at all.
+[Modal](https://modal.com) rents GPUs by the second. A job gets a machine when it starts and gives it back when it ends,
+so you pay for the training and not for the hours around it. The GPU here is an NVIDIA H100 with 80 GB of memory. We
+moved to it in October 2026, because our own 12 GB card could train a 4B model only in 4-bit, and could not hold a 27B
+model at all.
 
 :::caution[What we have tested]
 We ran the jobs behind this kit on Modal in October and November 2026. The published version is a cleaned copy, and it
@@ -23,10 +24,11 @@ You need:
 - the repository, and [uv](https://docs.astral.sh/uv/getting-started/installation/)
 - a Modal account with a payment method. Modal asks for one before it gives you a GPU. On 25 December 2026 the free
   plan included $30 of compute a month
-- training data that you are willing to send to Modal. Your `train.jsonl` and `valid.jsonl` are copied to its servers
+- training data you are willing to send to Modal. Your `train.jsonl` and `valid.jsonl` are copied to its servers
 
 Set a limit on the account before anything else. On Modal's **Usage & Billing** page, a workspace budget caps the usage
-of a month. The kit has its own cap for each job, but a bug in our code cannot get past a limit that Modal enforces.
+of a month. The kit has its own cap for each job, but our code can have bugs, and no bug of ours can get past a limit
+that Modal enforces.
 
 ## 1. Set up
 
@@ -74,8 +76,9 @@ python -m kit fetch  --config configs/first-job-2b.yaml
 python -m kit upload --config configs/first-job-2b.yaml
 ```
 
-`fetch` starts a job without a GPU that downloads Qwen3.5-2B. It prints an id that starts with `fc-`, and three commands
-that watch, wait for or cancel the job. Our downloads of this model cost about a cent.
+`fetch` starts a job that downloads Qwen3.5-2B, without a GPU, because a download doesn't need one. It prints an id
+that starts with `fc-`, and three commands that watch, wait for or cancel the job. Our downloads of this model cost
+about a cent.
 
 `upload` reads every row first and names the line of the first bad one. It sends only the two files. Both steps write to
 a Volume, a disk at Modal that keeps its files between jobs.
@@ -118,7 +121,7 @@ python -m kit train --config configs/first-job-2b.yaml --cap 3
 ```
 
 It prints a job id. Watch the job with the first command below, or wait for its result with the second. You can close
-the terminal, because the job does not depend on it.
+the terminal, because the job doesn't depend on it.
 
 ```bash
 modal app logs finetune-kit-train -f
@@ -127,15 +130,16 @@ python -m kit result fc-...
 
 In the log, look for these lines in this order:
 
-1. `train.jsonl: 2000 rows (0 over 256 tokens skipped)`. A skipped row does not train. If you see many, raise
+1. `train.jsonl: 2000 rows (0 over 256 tokens skipped)`. A skipped row doesn't train. If you see many, raise
    `max_seq_length`.
 2. `trainable params: ...`. These are the weights of the LoRA adapter, the small part that learns.
 3. A line with `loss` every 10 steps and one with `eval_loss` every 50. `eval_loss` is the one to watch. It should fall
    and then level off. [Read the results](/learn/read-results/) explains the curves.
 4. `merged model → ...`. The adapter is now folded into the model.
 
-The first step can take one to two minutes while the GPU code compiles. Ours took 111 and 143 seconds. A log with no
-message that says `falling back to its reference PyTorch implementation` means that the fast GPU code is in use.
+The first step can take one to two minutes while the GPU code compiles. Ours took 111 and 143 seconds. Look also for a
+message that should not be there: `falling back to its reference PyTorch implementation`. If you don't see it, the fast
+GPU code is in use.
 
 `result` prints the status, the final validation loss, the peak memory and the tokens per second.
 
@@ -149,8 +153,8 @@ scripts/finetune/convert_mlx.sh .build/runs/first-job-2b/merged .build/runs/firs
 ```
 
 The merged model is several gigabytes. For the adapter alone, add `--what adapter`. The other choices are `summary` and
-`log`. The last command counts right answers on the tutorial's test questions, so you can compare this 2B with the 0.6B
-model you trained on the Mac.
+`log`. The last command counts right answers on the tutorial's test questions, so now you can compare this 2B with the
+0.6B model you trained on the Mac.
 
 ## 7. See the bill and stop everything
 
@@ -159,8 +163,8 @@ cd training/modal
 python -m kit bill
 ```
 
-This prints one line per attempt with its seconds and dollars, also for the attempts that failed, and then Modal's own
-total for the month. Trust Modal's number. Its meter can be some minutes behind.
+This prints one line per attempt with its seconds and dollars, including the attempts that failed, and then Modal's own
+total for the month. When the two differ, trust Modal's, though its meter can be some minutes behind.
 
 To stop spending, use the command that fits:
 
@@ -225,8 +229,7 @@ python teacher_rows.py join $WORK/sample.jsonl $WORK/answers.jsonl $WORK/written
 skips the rows that have an answer.
 
 :::caution[Judge the teacher before you train on it]
-A judge read 400 of the rows our teacher wrote and found 18% of them unusable. For one kind of prompt it was half. The
-format check cannot see that. Read at least 50 answers beside their inputs.
+A judge read 400 of the rows our teacher wrote and found 18% of them unusable. For one kind of prompt it was half. Every one of those can have a perfect format, so the format check will not save you. Read at least 50 answers beside their inputs.
 :::
 
 ## What our jobs cost
@@ -244,7 +247,8 @@ These are list prices for single jobs in October and November 2026, when an H100
 | Teacher: 8,263 rows of meetings and commands | 62 minutes | $4.76 |
 
 Failed starts are part of the bill. Round 10d was interrupted once and resumed from its checkpoint, and both parts are
-in the table. Before we had measured anything, our estimates were up to seven times too low.
+in the table. And before we had measured anything, our estimates were up to seven times too low, so run a small job
+before you trust yours.
 
 ## When something goes wrong
 
@@ -258,7 +262,7 @@ Give `output_dir` a new name, and run `upload` again, because each run has its o
 **The log says `CUDA out of memory`.** Halve `batch_size` and double `grad_accumulation_steps`. The model still sees the
 same number of rows per step.
 
-**The job sits in the queue.** Modal does not bill the wait, but the wait counts towards the stop time. If the job then
+**The job sits in the queue.** Modal doesn't bill the wait, but the wait counts towards the stop time. If the job then
 stops early, run the command again.
 
 **The image build stops with `version drift`.** A package changed what it installs. Do not remove the check. Pin the
