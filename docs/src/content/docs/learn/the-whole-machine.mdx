@@ -1,0 +1,139 @@
+---
+title: The whole machine
+description: Follow one sentence all the way through training and out the other side, and see how every part of this course is one small loop.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import Machine from "../../../components/learn/Machine.astro";
+
+<Lesson part="5, Put it together" time="15 minutes" needs="Parts 1 to 3" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]}>You will be able to draw the whole of training from memory, and to explain any part of it by saying what comes before it and what comes after.</Lesson>
+
+You have met every part on its own. This lesson puts them on one page and runs a sentence through.
+
+<Machine size="full" />
+
+## One sentence, start to finish
+
+Here is a single training row from the hands-on lesson, and everything that happens to it.
+
+**Example.** Someone said, *"How is income inequality generally viewed by organizations no sorry how is it viewed by workers?"* A
+person wrote what they meant: *"How is income inequality generally viewed by workers?"* This pair is all the teaching there is. If
+it is wrong, everything after it works perfectly and learns the wrong thing.
+
+**Tokens.** The text is cut into pieces, and each piece becomes a number. *workers* is 7337. The instruction and the special marks
+are added in the exact order that this model expects.
+
+**Model.** Each number becomes a list of 1,024 numbers. The lists pass through 28 layers. In each layer, attention lets a word
+take something from the words before it, and a small network works on the result.
+
+**Guess.** After *viewed by*, the model has a score for each of about 152,000 tokens. Softmax turns the scores into odds.
+*organizations* and *workers* both get 40%.
+
+**Loss.** The right word is *workers*. The model gave it 40%, so the loss on this word is −log(0.4) = 0.92. On *income* it is
+close to 0, because the model was sure and right.
+
+**Slopes.** The blame goes back through all 28 layers in one sweep. Each of the 10 million LoRA numbers gets a slope. The 596
+million original weights are frozen, so the blame passes through them and they stay as they are.
+
+**Update.** Adam moves each LoRA number by about 0.0002. The change is far too small to see. Then the next four rows arrive.
+
+That is one step, and it takes a quarter of a second on a Mac. Do it 500 times.
+
+**File.** The 10 million numbers are saved. For a phone or a laptop they are added into the original weights and rounded to 4 or 6
+bits.
+
+**Answer.** Someone says a sentence that was never in the training data. The same model runs, forward only. There is no loss and no
+slope now. It writes one token, reads it back, and writes the next. Where it once was torn, it now gives *Portugal* 97%.
+
+## It is one loop
+
+Look at the drawing again. The nine stations are really three things:
+
+1. **Before the loop:** decide what a good answer is, and turn it into numbers.
+2. **The loop:** guess, measure, blame, move. Nothing else ever happens in training.
+3. **After the loop:** store the numbers and use them.
+
+The size changes. The loop does not:
+
+| | Numbers that train | What it learned from | Time |
+|---|---:|---|---|
+| [Kilometres to miles](/learn/how-a-model-learns/) | 1 | 1 example | 12 steps, by hand |
+| [The tiny speller](/learn/how-a-model-learns/) | 628,697 | 427,445 letters | 20 seconds on a Mac |
+| [The hands-on model](/learn/first-model/) | 10 million of 596 million | 2,000 rows | 3 minutes on a Mac |
+| [Hushy’s 4B](/models/) | 61 million of 4.2 billion | 52,659 rows | 52 minutes on one H100 |
+| Pre-training of the [Qwen3 family](https://arxiv.org/abs/2505.09388) | All of them | 36 trillion tokens | Very many GPUs |
+
+If you understand the first row, you understand the last. The rest is engineering, and engineering has a shape too.
+
+## Every technique is an answer to one question
+
+When you meet a new name, ask which station it changes and what it saves there. You will place it in seconds.
+
+| Station | The question | The techniques that answer it |
+|---|---|---|
+| Example | How do I show the model what I want? | Human pairs, distillation, synthetic input, filtering, preference pairs |
+| Tokens | How do I waste nothing? | Masking the prompt, sorting by length, packing |
+| Model | How do I change it cheaply? | LoRA, QLoRA, freezing layers |
+| Guess | How do I run this faster? | Batching, FlashAttention, fused kernels, 16-bit numbers |
+| Loss | What counts as good? | Cross-entropy, preference losses, rewards |
+| Slopes | How do I pay for the way back? | Backpropagation, gradient checkpointing |
+| Update | How far do I move? | Adam, learning rate, warm-up, decay, clipping, accumulation |
+| File | How small can it be? | Merging, quantisation |
+| Answer | How do I serve it quickly? | KV cache, prompt caching, speculative decoding |
+
+Reinforcement learning looks like a different subject. Put it on the map: the *Example* has no answer, the model's own tries take its
+place, and a score takes the place of the *Loss*. The rest of the machine is the same.
+
+## When it breaks, ask which station
+
+Debugging is the same map, read as a list of suspects. Go in order, because a fault in an early station looks like a fault in every
+later one.
+
+| What you see | Look at | Why |
+|---|---|---|
+| Loss falls, answers are wrong | Example | It learned your rows well, and the rows are wrong |
+| Good in training, nonsense when used | Tokens | Another chat template or tokeniser |
+| Loss is flat from the start | Update, then Model | Learning rate too low, or nothing is set to train |
+| Loss explodes or becomes *nan* | Update | Learning rate too high, no warm-up |
+| Training loss falls, validation loss rises | Example, Update | It is memorising: too few rows or too many passes |
+| Very low loss at once | Example, Loss | Answers copy the input, or the wrong tokens are counted |
+| Out of memory | Slopes | Kept results are the largest part. Use checkpointing, or fewer tokens at once |
+| The GPU is slow | Tokens, Guess | Padding, tiny batches, a CPU that cannot keep up |
+| Good before conversion, bad after | File | Too few bits for a small change |
+| Good on your test, bad in the product | Answer | The product sends another prompt, or changes the answer |
+
+We hit every one of these. [What did not work](/models/lessons/) has the dates and the numbers.
+
+## The same map, as code
+
+This is where each station lives in the repository. Read one file for each, and you have read a complete training stack.
+
+| Station | File | What to look for |
+|---|---|---|
+| Example | [`scripts/retrain_checks.py`](https://github.com/hushyhq/hushy/blob/main/scripts/retrain_checks.py) | Rules that throw a bad row away |
+| Tokens | [`training/chat_rows.py`](https://github.com/hushyhq/hushy/blob/main/training/chat_rows.py), [`packing.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/packing.py) | How a row becomes a chat, and how rows share a line |
+| Model | [`tiny_model.py`](https://github.com/hushyhq/hushy/blob/main/training/from-scratch/tiny_model.py) | A whole transformer in 40 lines |
+| Guess | [`fastpath.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/fastpath.py) | LoRA without wasted conversions |
+| Loss and slopes | [`by_hand.py`](https://github.com/hushyhq/hushy/blob/main/training/from-scratch/by_hand.py) | The sums of [the next lesson](/learn/by-hand/) |
+| Update | [`train_cuda.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/train_cuda.py) | The real loop: schedule, early stopping, checkpoints |
+| File | [`merge.py`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/cuda/merge.py), [`convert_mlx.sh`](https://github.com/hushyhq/hushy/blob/main/scripts/finetune/convert_mlx.sh) | Adapter to one file, then to fewer bits |
+| Answer | [`score.py`](https://github.com/hushyhq/hushy/blob/main/training/first-model/score.py) | Load, ask, count |
+| All of it, on a rented GPU | [`training/modal/`](https://github.com/hushyhq/hushy/tree/main/training/modal) | The same loop, with a spending limit |
+
+## Now draw it
+
+Close this page. On paper, draw nine boxes and an arrow that goes back. Under each box, write one sentence and one thing that goes
+wrong there. Then open the page and compare.
+
+Do it again tomorrow. When you can draw it while you talk, you can explain training to anyone, and you can hang any new idea on it.
+
+## Check yourself
+
+<Check q="Someone tells you about a new method that “prunes the optimiser state”. You have never heard of it. What can you say?">It sits at Update, and it must save memory there, because the optimiser keeps two extra numbers for each trained weight. Then ask what it costs: probably some accuracy in how far each weight moves. You placed it without knowing it.</Check>
+
+<Check q="Which stations run when a person uses the finished model?">Tokens, Model, Guess and Answer. Loss, Slopes and Update exist only in training. That is why using a model needs so much less memory than training it.</Check>
+
+<Check q="A colleague wants to fix wrong answers by training for longer. What do you ask first?">Which station is at fault? If the rows are wrong or a skill is missing, more loops through the same rows make the model more sure of the same mistake.</Check>
+
+Next, do [the sums inside the loop](/learn/by-hand/) once by hand.

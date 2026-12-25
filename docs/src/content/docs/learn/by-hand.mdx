@@ -1,0 +1,164 @@
+---
+title: "By hand: the sums behind training"
+description: Work through softmax, the loss, backpropagation, attention, LoRA and Adam once each, with numbers small enough for paper.
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Check from "../../../components/learn/Check.astro";
+import Softmax from "../../../components/learn/Softmax.astro";
+import Backprop from "../../../components/learn/Backprop.astro";
+
+<Lesson part="5, Put it together" time="25 minutes, with paper" needs="Parts 1 and 2, a pen" here={["guess", "loss", "slopes", "update"]}>You will have done every important sum in training once, by hand. After that, no formula in a paper or an interview can hide what it means.</Lesson>
+
+Take a pen. Cover the answers and work each sum out before you read on. You need to multiply, add, and press the *e* and *log*
+keys on a calculator. A script does the same sums, so you can check yourself:
+
+```bash
+python3 training/from-scratch/by_hand.py
+```
+
+## 1. Scores become odds
+
+A model's last layer gives one score for each word. A score can be any number. Take three words:
+
+| Word | coffee | tea | Tuesday |
+|---|---:|---:|---:|
+| Score | 2 | 1 | 0 |
+
+We want odds: positive numbers that add up to 1. **Softmax** does it in two moves.
+
+First, raise *e* (about 2.718) to each score. That makes every number positive and stretches the gaps: 7.389, 2.718 and 1.
+
+Then divide each by the total, 11.107. The odds are 66.5%, 24.5% and 9.0%.
+
+**Temperature** is a number that you divide the scores by before you start. A low one makes the top word win nearly every
+time. A high one levels the odds. It changes how a model picks words. It does not change what the model knows.
+
+## 2. Odds become a loss, and the slope is a gift
+
+Say that the right word is *tea*. The loss is −log(0.245) = **1.41**. Had the model given *tea* 100%, the loss would be 0.
+
+Now the part to remember. How should each score move? The slope of the loss for a score is:
+
+> slope = the odds the model gave − what it should have given
+
+It should have given *tea* 1 and the others 0:
+
+| Word | coffee | tea | Tuesday |
+|---|---:|---:|---:|
+| Odds | 0.665 | 0.245 | 0.090 |
+| Should be | 0 | 1 | 0 |
+| **Slope** | **0.665** | **−0.755** | **0.090** |
+
+Training moves each score against its slope. *Tea* goes up, by the most. *Coffee* goes down, because it took the most odds that
+it should not have. *Tuesday* hardly moves, since the model was not fooled by it.
+
+<Softmax />
+
+With a learning rate of 1, one step gives *tea* 55% and the loss falls to 0.60. Every language model, of any size, starts its
+learning from that one subtraction.
+
+## 3. The blame travels back
+
+Between the input and the scores lie many weights. **Backpropagation** finds the slope of each one. It uses a single rule, the
+**chain rule**: *to pass blame back through a multiplication, multiply by the other number*.
+
+Here are two weights in a row. The input is 2 and the target is 1.
+
+<Backprop />
+
+Look at what happened to the first weight. Its slope is 4 × 3 × 2 = 24: the blame at the output, times the weight that came
+after, times the input that came before. The computer went back once and had every slope. It did not test each weight on its
+own.
+
+Two famous problems are now easy to see. In a deep network that product has dozens of factors. If most are below 1, the slope
+fades to nothing before it reaches the first layers. That is a **vanishing gradient**. If most are above 1, it explodes.
+Transformers fight both with two parts:
+
+- **Residual connections** add each layer's input to its output, so the blame has a straight road back.
+- **Normalisation** rescales the numbers in each layer, so that they stay near 1.
+
+## 4. Attention for one word
+
+Each token makes three short lists of numbers from its own list:
+
+- a **query**: what am I looking for?
+- a **key**: what do I have to offer?
+- a **value**: what do I pass on if someone picks me?
+
+Let us say that the first number means "I am a place" and the second means "I come after a correction". Real models do not
+label their numbers, but the sums are the same. The model is about to write a country, and its query is (2, 2).
+
+| Word | Key | Query × key | ÷ √2 | Softmax | Value |
+|---|---|---:|---:|---:|---|
+| Spain | (1, 0) | 2 | 1.41 | 19% | (1, 0) |
+| sorry | (0, 0) | 0 | 0 | 5% | (0, 0) |
+| Portugal | (1, 1) | 4 | 2.83 | 77% | (0, 1) |
+
+To multiply two lists, multiply them place by place and add: (2, 2) × (1, 1) = 2 + 2 = 4. The result is large when the key has
+what the query wants.
+
+The output mixes the values in those shares: (0.19, 0.77). It is mostly *Portugal*. That is one head, for one token.
+
+Why divide by √2? It is the root of the length of the lists. Long lists give large sums. Large sums make softmax give nearly
+everything to one word, and then almost no slope is left to learn from. Dividing keeps the sums in a useful range.
+
+## 5. The first step of LoRA
+
+The frozen table W here changes nothing: it returns its input. The input is (1, 2) and we want (2, 2). LoRA adds B × (A × input),
+with A = (0.1, 0.3) and B = (0, 0).
+
+1. A × input = 0.1 × 1 + 0.3 × 2 = 0.7. B is zero, so nothing is added. The output is (1, 2) and the loss is 1.
+2. The slope at the output is 2 × (1 − 2) = −2 for the first number and 0 for the second.
+3. The slope of B is −2 × 0.7 = **−1.4**.
+4. The slope of A has B in the product, and B is zero. So it is **0**.
+
+In the first step only B moves. A starts to learn in the second. This is why B begins at zero and A must not. If both were
+zero, both slopes would be zero for ever, and nothing would learn.
+
+With a learning rate of 0.5, B becomes (0.7, 0). The output is now (1.49, 2) and the loss has fallen from 1 to 0.26.
+
+## 6. Adam's first step
+
+Three weights have slopes of 24, 4 and 0.001. The learning rate is 0.01.
+
+| Slope | Plain step | Adam's first step |
+|---:|---:|---:|
+| 24 | 0.24 | 0.01 |
+| 4 | 0.04 | 0.01 |
+| 0.001 | 0.00001 | 0.01 |
+
+Adam divides each average slope by the typical size of that slope. In the first step both come from the same number, so the
+size cancels and only the direction is left. Every weight moves by exactly the learning rate.
+
+That tells you two things. Under Adam, the learning rate is close to the distance that a weight moves in one step. And in the
+first steps even a weight with a meaningless slope takes a full step, which is one more reason for **warm-up**.
+
+## 7. The sums people ask for at a whiteboard
+
+| Question | Sum | Answer |
+|---|---|---:|
+| File size of a 4.21B model in bf16 | 4.21 × 2 bytes | 8.4 GB |
+| The same at 6 bits, in groups of 64 | 4.21 × 6.5 ÷ 8 | 3.4 GB |
+| Full training: weight, slope and two Adam numbers, 4 bytes each | 4.21 × 16 | 67 GB |
+| LoRA numbers for a table of 2,048 × 1,024 at rank 16 | 16 × (2,048 + 1,024) | 49,152 |
+| Steps for 10,000 rows, batch 8, accumulation 2, 3 epochs | 10,000 ÷ 16 × 3 | 1,875 |
+| Fastest writing for a 3.42 GB file at 273 GB a second | 273 ÷ 3.42 | 80 tokens a second |
+| Notes kept for each token by Qwen3-0.6B (the KV cache) | 28 layers × 2 lists × 8 heads × 128 numbers × 2 bytes | 115 KB |
+| What a loss of 1.35 means | e^1.35 | like choosing between 3.9 equal options |
+
+The last one has a name. *e* to the power of the loss is the **perplexity**.
+
+## Check yourself
+
+Do these on paper.
+
+<Check q="Three words have equal scores. What are the odds, and what is the loss?">Each word gets one third. The loss is −log(1/3) = 1.10. A model that knows nothing about 151,936 tokens starts at −log(1/151,936) = 11.9.</Check>
+
+<Check q="In the backpropagation example, change the second weight from 3 to 0. What is the slope of the first weight?">Zero. The blame has to pass through the second weight, and anything times zero is zero. The first weight cannot learn until the second one has moved.</Check>
+
+<Check q="A model gives the right word 99%. How hard does that word push the weights?">Hardly at all. The slope of its score is 0.99 − 1 = −0.01. Words that the model already gets right teach it almost nothing. This is why rows whose answers copy the input are so weak.</Check>
+
+<Check q="Why can the slopes of all the scores never push every score up?">They are the odds minus the target, and both add up to 1. So the slopes add up to 0. Raising one word means lowering others.</Check>
+
+Next, open the [logs of 74 real runs](/learn/run-logs/) and find these effects yourself.

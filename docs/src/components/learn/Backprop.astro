@@ -1,0 +1,57 @@
+---
+// Two weights, one example. The same numbers as part 2 of training/from-scratch/by_hand.py.
+import Figure from './Figure.astro';
+---
+
+<Figure title="Forward, back, move" tryIt caption="Blue numbers go forward and make the answer. Orange numbers come back and say how much each part is to blame. Press the button to walk through it.">
+	<div class="bp" data-stage="0">
+		<svg viewBox="0 0 640 210" role="img" aria-label="Input 2 goes through the first weight 0.5 to the middle value 1, then through the second weight 3 to the output 3. The target is 1, so the loss is 4. Going back, the slopes are 4 for the output, 4 for the second weight, 12 for the middle and 24 for the first weight.">
+			<g class="wire"><path d="M80 90H200M280 90H400M480 90H560" /></g>
+			<g class="node"><circle cx="60" cy="90" r="26" /><circle cx="240" cy="90" r="34" /><circle cx="440" cy="90" r="34" /><rect x="552" y="66" width="74" height="48" rx="8" /></g>
+			<g class="lab"><text x="60" y="140">input</text><text x="240" y="150">middle</text><text x="440" y="150">output</text><text x="589" y="140">loss</text><text x="140" y="46">first weight</text><text x="340" y="46">second weight</text></g>
+			<g class="fwd s1"><text x="60" y="95">2</text></g>
+			<g class="fwd s1"><text x="140" y="78" data-w1>0.5</text><text x="240" y="95" data-mid>1</text></g>
+			<g class="fwd s2"><text x="340" y="78" data-w2>3</text><text x="440" y="95" data-out>3</text></g>
+			<g class="fwd s3"><text x="589" y="95" data-loss>4</text></g>
+			<g class="back s4"><text x="440" y="178">slope 4</text></g>
+			<g class="back s5"><text x="340" y="112">slope 4</text><text x="240" y="178">slope 12</text></g>
+			<g class="back s6"><text x="140" y="112">slope 24</text></g>
+		</svg>
+		<p class="say" aria-live="polite">The target is 1. The model has two weights, 0.5 and 3.</p>
+		<div class="controls"><button type="button" class="primary" data-next>Next</button><button type="button" data-again>Start again</button></div>
+	</div>
+</Figure>
+
+<style>
+	.wire path { stroke: var(--mute); stroke-width: 2; fill: none; } .node circle, .node rect { fill: var(--fill); stroke: var(--mute); stroke-width: 1.5; }
+	svg text { text-anchor: middle; } .fwd text { fill: var(--a) !important; font-weight: 700; font-size: 18px !important; } .back text { fill: var(--b) !important; font-weight: 700; font-size: 16px !important; } .lab text { fill: var(--mute) !important; }
+	.say { min-height: 3.2em; margin: 0.6rem 0 0; line-height: 1.6; color: var(--ink); }
+	.fwd, .back { transition: opacity 0.25s; } @media (prefers-reduced-motion: reduce) { .fwd, .back { transition: none; } }
+</style>
+
+<script>
+	const says = [
+		'The target is 1. The model has two weights, 0.5 and 3.',
+		'Forward. The input times the first weight is 2 × 0.5 = 1.',
+		'Forward. The middle times the second weight is 1 × 3 = 3.',
+		'The loss is the mistake squared: (3 − 1)² = 4.',
+		'Back. If the output rises by a little, the loss rises 2 × (3 − 1) = 4 times as much.',
+		'Back. The second weight was multiplied by 1, so its slope is 4 × 1 = 4. The middle was multiplied by 3, so its slope is 4 × 3 = 12.',
+		'Back. The first weight was multiplied by the input 2, so its slope is 12 × 2 = 24. Each slope is the one after it, times what stood in between.',
+		'Move. With a learning rate of 0.01, the weights become 0.5 − 0.24 = 0.26 and 3 − 0.04 = 2.96. The new output is 1.54 and the loss falls to 0.29.',
+	];
+	for (const el of document.querySelectorAll<HTMLElement>('.bp')) {
+		let at = 0;
+		const set = (s: string, v: string) => (el.querySelector(s)!.textContent = v);
+		const draw = () => {
+			for (let i = 1; i <= 6; i++) el.querySelectorAll<SVGGElement>('.s' + i).forEach((g) => (g.style.opacity = at === 0 ? (i <= 1 ? '1' : '0.15') : at === 7 ? (i <= 3 ? '1' : '0.15') : i <= at ? '1' : '0.1'));
+			const done = at === 7;
+			set('[data-w1]', done ? '0.26' : '0.5'); set('[data-w2]', done ? '2.96' : '3'); set('[data-mid]', done ? '0.52' : '1'); set('[data-out]', done ? '1.54' : '3'); set('[data-loss]', done ? '0.29' : '4');
+			el.querySelector('.say')!.textContent = says[at];
+			(el.querySelector('[data-next]') as HTMLButtonElement).disabled = done;
+		};
+		el.querySelector('[data-next]')!.addEventListener('click', () => { at = Math.min(7, at + 1); draw(); });
+		el.querySelector('[data-again]')!.addEventListener('click', () => { at = 0; draw(); });
+		draw();
+	}
+</script>

@@ -1,0 +1,66 @@
+---
+title: Interview room
+description: 45 questions on training and running models, each with an answer to say out loud, the question that follows, and the mistake that gives people away.
+tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 }
+---
+
+import Lesson from "../../../components/learn/Lesson.astro";
+import Interview from "../../../components/learn/Interview.astro";
+
+<Lesson part="5, Put it together" time="As long as you like" needs="The course, or a good memory of it" here={["example", "tokens", "model", "guess", "loss", "slopes", "update", "file", "answer"]}>You will be able to answer the common questions in your own words, survive the follow-up, and say honestly where your knowledge ends.</Lesson>
+
+Interviewers rarely want the textbook sentence. They want to see if you can reason when the easy answer runs out. So each question here
+has three parts: an answer you could say in under a minute, the question that usually comes next, and the slip that shows someone
+has only memorised.
+
+## How to answer anything
+
+This works for a question that you have prepared and for one that you have never heard.
+
+1. **Say what it is for** before what it is. *"LoRA makes fine-tuning cheap enough to run on one card."*
+2. **Say how it works** in one or two sentences, from the [nine stations](/learn/the-whole-machine/).
+3. **Give one number.** A number that you worked out yourself is worth more than three terms.
+4. **Say what it costs.** Everything costs something. Naming the price is what separates people who have used a thing from people who
+   have read about it.
+5. **Stop.** Let them choose where to go deeper.
+
+If you do not know, say which station it belongs to, what you would expect it to trade, and how you would find out. That is a good answer.
+
+## The two-minute answer to "how does training work?"
+
+You will be asked this in some form. Try it aloud first. Then compare.
+
+> A language model is a long formula with millions or billions of numbers in it, the weights. It takes some text and gives a probability
+> for every possible next token.
+>
+> To train it, I show it text where I know the next token. It guesses. The loss is minus the log of the probability it gave the right one,
+> so it is large when the model was sure and wrong. Backpropagation walks back through the formula once and gives the slope of the loss for
+> every weight. The optimiser, usually Adam, moves each weight a small step against its slope. Then the next batch comes. That is the whole
+> loop, and it is the same for a toy and for the largest models.
+>
+> Pre-training runs that loop over trillions of tokens, and the model learns language. Fine-tuning runs it over a few thousand examples of one
+> job, usually with LoRA, which freezes the weights and trains a small correction. I hold some rows back, so that I can see when it stops
+> learning and starts to memorise.
+>
+> Afterwards I merge the correction, round the weights to 4 or 6 bits, and score that exact file on a test that nobody tuned on.
+
+About 200 words. Every sentence invites a question that you can now answer.
+
+<Interview />
+
+## Your own project is the best answer
+
+*"Tell me about a model you trained"* decides more interviews than any question above. After this course you have one. The
+[hands-on lesson](/learn/first-model/) gave you a baseline, a result, and a list of what the model still gets wrong. Change the data to a job
+that you care about, and tell it in five sentences:
+
+1. The job, and why a prompt was not enough.
+2. The test you made first, and the baseline.
+3. What you changed, one thing at a time.
+4. The result, with the seed spread, and what still fails.
+5. What you would do next, and why.
+
+Use your own numbers. The scores on this site are ours, and anyone can look them up.
+
+No list covers every interview, and models change fast. The map does not change. When a new question comes, find its station and start
+there.
