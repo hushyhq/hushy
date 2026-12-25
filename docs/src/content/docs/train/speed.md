@@ -50,7 +50,7 @@ from then on. We changed other settings at the same time, so we cannot say how m
 **Copy this:** ask for CPU and memory by name. The kit asks for 8 cores and 32 GiB, which adds 15% to the price of the
 GPU.
 
-## Cause 2: the GPU code was compiled again for every new shape
+## Cause 2: the GPU code was compiled again forevery new shape
 
 Batches were padded to their own longest row, so almost every batch had a new width. Qwen3.5 has linear-attention layers
 from the flash-linear-attention package, and their kernels are compiled once for each width. Nearly every step paid for

@@ -51,7 +51,7 @@ That is training. Everything else in this course makes these four steps work bet
 
 <OneWeight />
 
-With a small rate the dot creeps. With 0.005 it lands in one step. At 0.010 it jumps from one side to the other for ever,
+With a small rate the dot creeps. With 0.005 it lands in one step. At 0.010 it jumps from one side to the other forever,
 because each step goes exactly as far past the bottom as it started. At 0.012 each jump is larger than the last, and the
 model gets worse with every step. When people say that a training run *diverged*, this is what happened.
 
@@ -82,7 +82,7 @@ A language model learns with the same four steps:
 
 | Step | One weight | A language model |
 |---|---|---|
-| Guess | miles for 10 km | a likelihood for every possible next word |
+| Guess | miles for 10 km | a likelihood forevery possible next word |
 | Measure the mistake | the difference, squared | how unlikely it thought the right word was |
 | Find the direction | one slope | one slope for each weight, found in one pass backwards through the formula |
 | Move a little | one weight | every weight, each by its own small amount |

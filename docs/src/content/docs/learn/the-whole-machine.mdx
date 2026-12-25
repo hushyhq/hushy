@@ -36,7 +36,7 @@ close to 0, because the model was sure and right.
 **Slopes.** The blame goes back through all 28 layers in one sweep. Each of the 10 million LoRA numbers gets a slope. The 596
 million original weights are frozen, so the blame passes through them and they stay as they are.
 
-**Update.** Adam moves each LoRA number by about 0.0002. The change is far too small to see. Then the next four rows arrive.
+**Update.** Adam moves each LoRA number by at most about 0.0002. The change is far too small to see. Then the next four rows arrive.
 
 That is one step, and it takes a quarter of a second on a Mac. Do it 500 times.
 
@@ -44,7 +44,7 @@ That is one step, and it takes a quarter of a second on a Mac. Do it 500 times.
 bits.
 
 **Answer.** Someone says a sentence that was never in the training data. The same model runs, forward only. There is no loss and no
-slope now. It writes one token, reads it back, and writes the next. Where it once was torn, it now gives *Portugal* 97%.
+slope now. It writes one token, reads it back, and writes the next. Where it was once torn between two words, it now picks the one that the speaker meant.
 
 ## It is one loop
 
@@ -82,8 +82,8 @@ When you meet a new name, ask which station it changes and what it saves there. 
 | File | How small can it be? | Merging, quantisation |
 | Answer | How do I serve it quickly? | KV cache, prompt caching, speculative decoding |
 
-Reinforcement learning looks like a different subject. Put it on the map: the *Example* has no answer, the model's own tries take its
-place, and a score takes the place of the *Loss*. The rest of the machine is the same.
+Reinforcement learning looks like a different subject. Put it on the map: the *Example* has no answer, the model’s own tries take its
+place, and a score decides how strongly each try is made more or less likely. The rest of the machine is the same.
 
 ## When it breaks, ask which station
 
@@ -95,10 +95,11 @@ later one.
 | Loss falls, answers are wrong | Example | It learned your rows well, and the rows are wrong |
 | Good in training, nonsense when used | Tokens | Another chat template or tokeniser |
 | Loss is flat from the start | Update, then Model | Learning rate too low, or nothing is set to train |
-| Loss explodes or becomes *nan* | Update | Learning rate too high, no warm-up |
+| Loss grows and explodes | Update | Learning rate too high, no warm-up |
+| Loss becomes *nan* | Tokens, Loss, Update | A row with no answer left to count, a number too large for fp16, or a rate that is too high |
 | Training loss falls, validation loss rises | Example, Update | It is memorising: too few rows or too many passes |
 | Very low loss at once | Example, Loss | Answers copy the input, or the wrong tokens are counted |
-| Out of memory | Slopes | Kept results are the largest part. Use checkpointing, or fewer tokens at once |
+| Out of memory | Slopes | With LoRA, the kept results are often the largest part. Use fewer tokens at once, or checkpointing. In full training it is the 16 bytes for each weight |
 | The GPU is slow | Tokens, Guess | Padding, tiny batches, a CPU that cannot keep up |
 | Good before conversion, bad after | File | Too few bits for a small change |
 | Good on your test, bad in the product | Answer | The product sends another prompt, or changes the answer |

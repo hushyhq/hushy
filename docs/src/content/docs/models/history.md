@@ -188,7 +188,7 @@ scores only within one table.
 |---|---|---|---|---|
 | 3 Nov | rl-v1, rl-v2 | Reward for meaning only | Professional near-copies rose from 34% to 43%, and 68% to 81% at a stricter line | Stopped at 56 and 75 steps. A copy keeps the meaning |
 | 3 Nov | rl-v3 | Meaning times tone, for Professional and Refined, 150 steps | Held-out pass 57% to 69%. Blind audit preferred rl-v3 98 to 51 | Default and Refined became more literal |
-| 3 Nov | rl-v4 | Tone judge for every tone, 250 steps | Held-out pass 53.5% to 69.4%, Professional 37.6% to 65.3%. Blind audit 121 to 39 | Replaced by rl-v5 |
+| 3 Nov | rl-v4 | Tone judge forevery tone, 250 steps | Held-out pass 53.5% to 69.4%, Professional 37.6% to 65.3%. Blind audit 121 to 39 | Replaced by rl-v5 |
 | 3 Nov | rl-v5 | Each reward normalised first (GDPO), meaning 2, tone 1, copy 1 | Blind audit 122 to 30. Public 300 232 to 223, ParaDetox 55.5 to 38.4 | Failed the public scorecard |
 | 3 Nov | rl-v6 | Added a match-to-reference reward | Public 300 219, ParaDetox 49.5 | Worse than round 10d in five places |
 | 4 Nov | rl-v7 | Match reward only, 120 steps | Public 300 235, GYAFC 75.4, ParaDetox 59.0, Disfl-QA 309 | Best scorecard. Both blind judges saw Professional lose meaning |

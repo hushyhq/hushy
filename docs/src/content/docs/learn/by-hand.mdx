@@ -113,8 +113,8 @@ with A = (0.1, 0.3) and B = (0, 0).
 3. The slope of B is −2 × 0.7 = **−1.4**.
 4. The slope of A has B in the product, and B is zero. So it is **0**.
 
-In the first step only B moves. A starts to learn in the second. This is why B begins at zero and A must not. If both were
-zero, both slopes would be zero for ever, and nothing would learn.
+In the first step only B moves. A starts to learn in the second. One of them must be zero, so that the model starts
+unchanged. The other must not. If both were zero, both slopes would stay zero, and nothing would learn.
 
 With a learning rate of 0.5, B becomes (0.7, 0). The output is now (1.49, 2) and the loss has fallen from 1 to 0.26.
 
@@ -131,7 +131,8 @@ Three weights have slopes of 24, 4 and 0.001. The learning rate is 0.01.
 Adam divides each average slope by the typical size of that slope. In the first step both come from the same number, so the
 size cancels and only the direction is left. Every weight moves by exactly the learning rate.
 
-That tells you two things. Under Adam, the learning rate is close to the distance that a weight moves in one step. And in the
+That tells you two things. Under Adam, the learning rate is roughly the most that a weight moves in one step. Later steps are usually
+smaller, because slopes that change direction cancel out. And in the
 first steps even a weight with a meaningless slope takes a full step, which is one more reason for **warm-up**.
 
 ## 7. Sums worth knowing by heart

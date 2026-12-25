@@ -40,7 +40,7 @@ const odds = [0.665, 0.245, 0.09];
 			const t = +heat.value, e = scores.map((s) => Math.exp(s / t)), sum = e.reduce((a, b) => a + b, 0), p = e.map((v) => v / sum);
 			el.querySelectorAll<HTMLElement>('.bar i').forEach((b, i) => (b.style.width = p[i] * 100 + '%'));
 			el.querySelectorAll('[data-odds]').forEach((o, i) => (o.textContent = p[i] < 0.01 ? '<1%' : Math.round(p[i] * 100) + '%'));
-			el.querySelectorAll('[data-slope]').forEach((o, i) => (o.textContent = (p[i] - (i === right ? 1 : 0)).toFixed(2)));
+			el.querySelectorAll('[data-slope]').forEach((o, i) => (o.textContent = ((p[i] - (i === right ? 1 : 0)) / t).toFixed(2)));
 			picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === right)));
 			el.querySelector('[data-t]')!.textContent = t.toFixed(1); el.querySelector('[data-word]')!.textContent = picks[right].textContent;
 			el.querySelector('[data-loss]')!.textContent = (-Math.log(p[right])).toFixed(2);

@@ -13,9 +13,9 @@ import LoraSize from "../../../components/learn/LoraSize.astro";
 
 You could let every weight of a model move. That is **full fine-tuning**. For a model with 4 billion weights you then
 need room for the weights, for one slope for each weight, and for two more numbers that the trainer keeps for each weight. In
-usual formats that is about 67 GB, before the model reads a single row. You also get a complete new copy of the model for every job.
+usual formats that is about 67 GB, before the model reads a single row. You also get a complete new copy of the model forevery job.
 
-**LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used for every model
+**LoRA** needs a small part of that. It is the method that almost everyone uses first, and the one we used forevery model
 we ship.
 
 ## The idea: keep the table, learn a small correction
@@ -61,10 +61,10 @@ One pattern may be too simple. Then use two pairs of lists and add up the two ta
 
 ## What happens in training
 
-1. The original weights are **frozen**. They are used for every guess and never change.
+1. The original weights are **frozen**. They are used forevery guess and never change.
 2. A gets small random numbers and B gets zeros. Zero times anything is zero, so the model starts exactly as it was.
 3. Each step moves A and B, and nothing else.
-4. At the end you save A and B for every table. That file is the **adapter**. In the hands-on lesson it is 40 MB.
+4. At the end you save A and B forevery table. That file is the **adapter**. In the hands-on lesson it is 40 MB.
 
 You choose which tables get a pair. The names from [Inside a language model](/learn/inside-a-language-model/) are what you
 write in the config: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj`, `gate_proj` and `down_proj`. Training all seven is a
@@ -75,7 +75,8 @@ good default.
 - **Rank (`r`)** is how complicated the change may be. Start with 16 or 32. We compared 32 with 64 on the same rows, twice.
   The gaps were 5 and 2 points of 300, and the luck of the seed alone can move that score by 18.
 - **Alpha** sets how loud the correction is. The product of A and B is multiplied by alpha ÷ rank before it is added. We used
-  rank 32 and alpha 64, so by 2. Keep that ratio when you change the rank, and you can leave the learning rate alone. Some
+  rank 32 and alpha 64, so by 2. The usual rule keeps alpha fixed when you change the rank. If you keep the ratio fixed instead, a higher rank also makes a larger change, so
+  check the learning rate again. Some
   tools ask for the result directly and call it `scale`.
 - **Dropout** switches off a random part of the correction in each step, which makes memorising harder. 0.05 is common. With a
   lot of data, 0 is fine and faster.
