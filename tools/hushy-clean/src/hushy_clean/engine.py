@@ -5,7 +5,15 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from . import prompt
+from .digits import with_right_digits
 from .text import answer_in, is_believable, should_clean
+
+
+def checked(transcript: str, text: str | None) -> str:
+    """The model's text when it passes the checks, or else the words as they were."""
+    if not text or not is_believable(transcript, text):
+        return transcript
+    return with_right_digits(transcript, text) or transcript
 
 
 class Engine:
@@ -45,8 +53,7 @@ class Engine:
         except Exception as error:  # a rough message is better than none
             print(f"hushy-clean: {type(error).__name__}, so the words are unchanged", file=sys.stderr)
             return transcript
-        text = answer_in(raw)
-        return text if text and is_believable(transcript, text) else transcript
+        return checked(transcript, answer_in(raw))
 
     def _write(self, transcript: str) -> str:
         from mlx_lm import generate

@@ -5,6 +5,7 @@ hushy-clean serve                       keep the model ready for a dictation app
 import argparse
 import http.client
 import json
+import os
 import platform
 import socket
 import sys
@@ -70,7 +71,17 @@ def main(arguments: list[str] | None = None) -> None:
     if not transcript.strip():
         return
     text = ask_server(transcript)
-    print(text if text is not None else load_engine().clean(transcript.strip()))
+    if text is not None:
+        print(text)
+        return
+    print(load_engine().clean(transcript.strip()), flush=True)
+    leave()
+
+
+def leave() -> None:
+    """Ends at once. MLX can crash while Python takes it apart, and an app that called us would then throw a good answer away."""
+    sys.stderr.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":
