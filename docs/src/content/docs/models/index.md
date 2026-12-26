@@ -151,17 +151,18 @@ For meeting notes, the app also applies a LoRA adapter, `meeting-extract-v1c`, t
 
 ## What we release
 
-The weights of both models and of the meeting adapter are on Hugging Face under CC BY-NC 4.0, which allows
-non-commercial use only.
+The weights of both models and of the meeting adapter are on Hugging Face. The 2B is under CC BY-SA 4.0, which allows
+commercial use. The 4B and the adapter are under CC BY-NC 4.0, which allows non-commercial use only.
 
 - [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
 - [HushyHq/hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
 - [HushyHq/hushy-meeting-extract-v1c](https://huggingface.co/HushyHq/hushy-meeting-extract-v1c)
 
-CC BY-NC 4.0 follows the most restrictive training input,
-the research-only rows. No weight licence resolves every input. Some rows come from a GPL-3.0 set, and some have no
-stated licence. Each model card has a licence section with the details. Read it before you use the weights.
+The 2B's public sources all allow commercial use, and CC BY-SA 4.0 follows the strictest of them. The 4B learned from more
+sources. Its licence follows the most restrictive of those, the research-only rows. It doesn't resolve every input, because
+some rows come from a GPL-3.0 set and some have no stated licence. Each model card has a licence section with the details.
+Read it before you use the weights.
 
 The repository holds the trainer, the September and early October configs, the meeting-extract builders, the scorers
-and the `murmur-eval` tool. To get a model that you can use commercially, train one with the
+and the `murmur-eval` tool. For commercial use, take the 2B, or train your own model with the
 [public recipes](/train/overview/).

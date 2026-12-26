@@ -6,7 +6,7 @@ conversion to the format the app runs. No data is included. The scripts download
 from their own hosts, and you supply any model-written labels with your own account.
 
 The configs here are **public recipes**, not the recipe of the models the maintainers ship today.
-The weights of those models are on Hugging Face under CC BY-NC 4.0, and the top-level README links them. A model
+The weights of those models are on Hugging Face, and the top-level README links them with their licences. A model
 trained with these configs is not one of the shipped models.
 
 If you have never trained a model, start with [`first-model/`](first-model/) and its

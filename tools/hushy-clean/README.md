@@ -84,8 +84,9 @@ internet.
 
 ## Licence
 
-The code is GPL-3.0-or-later. **The model is CC BY-NC 4.0: you may not use it commercially.** Its
-[model card](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit) explains why.
+The code is GPL-3.0-or-later. The model is CC BY-SA 4.0: you may use it commercially if you
+credit Hushy, and a changed version of the model must keep the same licence. Its
+[model card](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit) has the details.
 
 ## Work on it
 

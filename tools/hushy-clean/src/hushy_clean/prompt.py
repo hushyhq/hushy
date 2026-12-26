@@ -2,7 +2,7 @@
 the apps that call it."""
 
 MODEL = "HushyHq/hushy-cleanup-2b-r5d2blr2-4bit"
-REVISION = "319edf7f6bb0eeba596484b2e0e2beeb39c4fbd5"
+REVISION = "825e06e8ec48e36e3be6d1f78d04588650d833af"
 
 # The same text as Sources/MurmurCore/Cleanup/IntentCleanupPrompt.swift. A test compares the two.
 SYSTEM = """Write what the speaker meant, as they would have typed it.

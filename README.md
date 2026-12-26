@@ -66,7 +66,8 @@ The first launch asks for Microphone and Accessibility access and downloads the 
 
 ## Model weights
 
-Hushy's own language models are on Hugging Face under CC BY-NC 4.0, which allows non-commercial use only.
+Hushy's own language models are on Hugging Face. The 2B is under CC BY-SA 4.0, which allows commercial use. The 4B and
+the meeting adapter are under CC BY-NC 4.0, which allows non-commercial use only.
 
 - [HushyHq/hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit) is the 4B cleanup model. Hushy
   uses it on Macs with 24 GB of memory or more and a Pro, Max, or Ultra chip.
@@ -93,7 +94,8 @@ follow the [code of conduct](CODE_OF_CONDUCT.md). Report security problems priva
 
 Hushy is free software under the GNU General Public License, version 3 or any later version
 ([LICENSE](LICENSE)). Third-party notices are in [NOTICE](NOTICE). The model weights on Hugging
-Face are not covered by the GPL. They are under CC BY-NC 4.0, as their model cards state.
+Face are not covered by the GPL. The 2B is under CC BY-SA 4.0, and the others are under CC BY-NC 4.0, as
+their model cards state.
 
 The Hushy name and logo are not covered by that licence. If you distribute a build, give it another
 name and icon. [TRADEMARKS.md](TRADEMARKS.md) has the rules.

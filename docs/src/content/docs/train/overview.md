@@ -59,8 +59,8 @@ source's terms, and it is not legal advice. Read the terms yourself before you p
 
 ## The models Hushy ships
 
-You can also start from ours, or compare yours with them. They are on Hugging Face under CC BY-NC 4.0, which allows
-non-commercial use only.
+You can also start from ours, or compare yours with them. They are on Hugging Face. The 2B is
+under CC BY-SA 4.0, which allows commercial use. The 4B is under CC BY-NC 4.0, which doesn't.
 
 - [hushy-cleanup-4b-r10d-6bit](https://huggingface.co/HushyHq/hushy-cleanup-4b-r10d-6bit)
 - [hushy-cleanup-2b-r5d2blr2-4bit](https://huggingface.co/HushyHq/hushy-cleanup-2b-r5d2blr2-4bit)
