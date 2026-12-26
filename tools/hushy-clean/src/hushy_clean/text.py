@@ -1,6 +1,7 @@
 """What goes in and what comes out, with no model in sight."""
 
 import json
+import re
 
 # Longer than this, the model starts to lose sentences, and losing words is worse than leaving them rough.
 # The second limit is for words that are not words, such as one long string.
@@ -56,8 +57,13 @@ def answer_in(raw: str) -> str | None:
 
 
 def is_believable(transcript: str, text: str) -> bool:
-    """Cleanup shortens a transcript or keeps its length. An answer far longer than the words is not cleanup."""
-    return len(text) <= 2 * len(transcript) + 80
+    """Cleanup shortens a transcript or keeps its length, and keeps some of its words. A number may have replaced them all."""
+    kept = _words(text) & _words(transcript) or any(c.isdigit() for c in text)
+    return bool(kept) and len(text) <= 2 * len(transcript) + 80
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
 
 
 def should_clean(transcript: str) -> bool:

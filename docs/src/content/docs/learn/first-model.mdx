@@ -121,8 +121,8 @@ The **loss** says how surprised the model is by the right answer. Lower is bette
 the first 100 steps.
 
 The first number makes the model look worse than it was. This trainer also counts one blank filler token after each
-answer, and an untrained model finds that token very surprising. When we counted the answers alone, the loss went from
-0.53 to 0.20 by step 100, and to 0.15 by step 500. Keep this in mind for later: before you trust a loss, find out what
+answer, and an untrained model finds that token very surprising. When we counted the answers alone, on every
+validation row, the loss went from 0.53 to 0.26 by step 100, and to 0.18 by step 500. Keep this in mind for later: before you trust a loss, find out what
 it counts.
 
 You trained 10 million numbers, and the 596 million of the original model have not changed. The new ones are in

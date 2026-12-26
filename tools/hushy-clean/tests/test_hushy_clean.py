@@ -60,6 +60,15 @@ class Words(unittest.TestCase):
             self.assertIn(flat(line).strip(), flat(swift))
 
 
+class Believable(unittest.TestCase):
+    def test_a_lone_filler_never_becomes_a_scrap_of_the_prompt(self):
+        self.assertEqual(checked("uh", "Output:"), "uh")
+
+    def test_short_real_answers_still_pass(self):
+        for said, text in (("yes", "Yes."), ("five", "5"), ("um okay", "Okay.")):
+            self.assertEqual(checked(said, text), text)
+
+
 class Digits(unittest.TestCase):
     CALL = "call me at four one five five five five zero one two seven after six pm"
 
@@ -74,6 +83,16 @@ class Digits(unittest.TestCase):
     def test_gives_the_words_back_when_a_digit_is_wrong_or_gone(self):
         for bad in ("Call me at 415-555-0172 after 6 PM.", "Call me at 415-555-012 after 6 PM.", "Call me after 6 PM.", "Call me at 1415-555-01273."):
             self.assertEqual(checked(self.CALL, bad), self.CALL)
+
+    def test_wants_only_the_number_that_replaced_the_first_one(self):
+        said = "my number is six five oh five five five no sorry six five oh five five six one two three four"
+        self.assertEqual(checked(said, "My number is 650-556-1234."), "My number is 650-556-1234.")
+        self.assertEqual(checked(said, "My number is 650-555-1234."), said)
+
+    def test_wants_both_numbers_when_neither_was_taken_back(self):
+        said = "try four one five five five or no five five five oh one"
+        self.assertEqual(digits.spoken_runs(said), ["41555", "55501"])
+        self.assertEqual(checked(said, "Try 41555."), said)
 
     def test_ignores_ordinary_numbers(self):
         self.assertEqual(digits.spoken_runs("one two three go at five thirty with forty chairs"), [])

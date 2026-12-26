@@ -5,19 +5,24 @@ import re
 _DIGITS = {word: str(value) for value, word in enumerate("zero one two three four five six seven eight nine".split())} | {"oh": "0", "o": "0"}
 _WORD = re.compile(r"[a-z]+|\d+", re.I)
 SHORTEST = 5
+_TAKES_BACK = set("no nope sorry wait actually uh um i mean make that scratch oops".split())
 
 
 def spoken_runs(transcript: str) -> list[str]:
-    """Each row of five or more digits said one after another: "four one five ..." gives "415..."."""
-    runs, run = [], ""
+    """Each row of five or more digits said one after another: "four one five ..." gives "415...". A number that the person took
+    back ("six five oh five five five, no sorry, six five oh ...") is left out."""
+    runs: list[tuple[str, list[str]]] = [("", [])]  # the digits, then the words up to the next digit
     for word in _WORD.findall(transcript.lower()):
         digit = _DIGITS.get(word) or (word if len(word) == 1 and word.isdigit() else None)
-        if digit:
-            run += digit
-            continue
-        runs.append(run)
-        run = ""
-    return [r for r in [*runs, run] if len(r) >= SHORTEST and r.strip("0")]
+        run, after = runs[-1]
+        if not digit:
+            after.append(word)
+        elif after:
+            runs.append((digit, []))
+        else:
+            runs[-1] = (run + digit, after)
+    taken_back = [bool(after) and set(after) <= _TAKES_BACK and len(following) >= SHORTEST for (_, after), (following, _) in zip(runs, runs[1:])]
+    return [run for (run, _), gone in zip(runs, [*taken_back, False]) if len(run) >= SHORTEST and run.strip("0") and not gone]
 
 
 def written(run: str) -> str:
