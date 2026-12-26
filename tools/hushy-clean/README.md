@@ -78,8 +78,8 @@ If you already have a hook there, this replaces it.
 
 ## Privacy
 
-The server listens only to your own Mac, logs no words, and refuses requests from web pages. The command checks that the server is
-yours before it sends any words. After the first download it needs no
+The server listens only to your own Mac, logs no words, and refuses requests from web pages. The command reaches
+it through a folder that only your account can open. After the first download it needs no
 internet.
 
 ## Licence

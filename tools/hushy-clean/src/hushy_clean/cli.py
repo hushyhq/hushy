@@ -3,34 +3,36 @@ pbpaste | hushy-clean                   clean what comes in
 hushy-clean serve                       keep the model ready for a dictation app"""
 
 import argparse
-import hmac
+import http.client
 import json
 import platform
-import secrets
+import socket
 import sys
-import urllib.request
+import threading
 
-from .server import make_server, new_secret, proof, secret_file
+from .server import make_private_server, make_server, private_socket
 
 PORT = 8765
 
 
-def ask_server(transcript: str, port: int) -> str | None:
-    """A running `hushy-clean serve` has the model in memory, so it answers at once. None when there is none, or when the
-    program on that port cannot prove that it is ours: it gets no words then."""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    base, challenge = f"http://127.0.0.1:{port}", secrets.token_hex(16)
+class PrivateConnection(http.client.HTTPConnection):
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(str(private_socket()))
+
+
+def ask_server(transcript: str) -> str | None:
+    """A running `hushy-clean serve` has the model in memory, so it answers at once. None when there is none."""
+    connection = PrivateConnection("localhost", timeout=25)
+    body = json.dumps({"messages": [{"role": "user", "content": f"<transcript>{transcript}</transcript>"}]})
     try:
-        secret = secret_file().read_bytes()
-        with opener.open(f"{base}/proof/{challenge}", timeout=2) as response:
-            if not hmac.compare_digest(json.load(response)["proof"], proof(secret, challenge)):
-                return None
-        body = json.dumps({"model": "hushy-clean", "messages": [{"role": "user", "content": f"<transcript>{transcript}</transcript>"}]})
-        request = urllib.request.Request(f"{base}/v1/chat/completions", body.encode(), {"Content-Type": "application/json"})
-        with opener.open(request, timeout=25) as response:
-            return json.load(response)["choices"][0]["message"]["content"]
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        connection.request("POST", "/v1/chat/completions", body.encode(), {"Content-Type": "application/json"})
+        return json.load(connection.getresponse())["choices"][0]["message"]["content"]
+    except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
         return None
+    finally:
+        connection.close()
 
 
 def load_engine():
@@ -50,12 +52,15 @@ def main(arguments: list[str] | None = None) -> None:
 
     if options.words == ["serve"]:
         engine = load_engine()
-        server = make_server(engine.clean, options.port, new_secret())
+        server = make_server(engine.clean, options.port)
+        private = make_private_server(engine.clean)
+        threading.Thread(target=private.serve_forever, daemon=True).start()
         print(f"hushy-clean: ready at http://127.0.0.1:{options.port}/v1 (model: hushy-clean). Press Control-C to stop.", file=sys.stderr)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             server.server_close()
+            private_socket().unlink(missing_ok=True)
         return
 
     if not options.words and sys.stdin.isatty():
@@ -64,7 +69,7 @@ def main(arguments: list[str] | None = None) -> None:
     transcript = " ".join(options.words) if options.words else sys.stdin.read()
     if not transcript.strip():
         return
-    text = ask_server(transcript, options.port)
+    text = ask_server(transcript)
     print(text if text is not None else load_engine().clean(transcript.strip()))
 
 
