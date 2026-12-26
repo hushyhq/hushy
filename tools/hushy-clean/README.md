@@ -27,7 +27,8 @@ uv tool install "git+https://github.com/hushyhq/hushy#subdirectory=tools/hushy-c
 
 ## Use it in your dictation app
 
-Start the server and leave it running. It keeps the model ready, so each cleanup is quick.
+Start the server and leave it running. It keeps the model ready, in about 1.4 GB of memory. On an M4 Pro, a short sentence took
+0.15 seconds and a message of 67 words took 0.5 seconds.
 
 ```bash
 hushy-clean serve
