@@ -1,6 +1,7 @@
-# hushy-clean
+# Hushy, inside the dictation app you already use
 
-Your dictation app types what you said. `hushy-clean` turns it into what you meant, on your Mac.
+Your dictation app types what you said. Hushy turns it into what you meant, on your Mac. This is Hushy's cleanup model as a small
+command, `hushy-clean`, that other apps can call.
 
 ```text
 um so the the launch is on tuesday no wait wednesday and we need uh about forty chairs
@@ -77,7 +78,8 @@ If you already have a hook there, this replaces it.
 
 ## Privacy
 
-The server listens only to your own Mac, logs no words, and refuses requests from web pages. After the first download it needs no
+The server listens only to your own Mac, logs no words, and refuses requests from web pages. The command checks that the server is
+yours before it sends any words. After the first download it needs no
 internet.
 
 ## Licence

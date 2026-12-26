@@ -3,7 +3,12 @@
 It listens on 127.0.0.1 only, and logs no words. A web page cannot use it: a request needs a JSON content type, which a
 browser may not send to another site without asking first, and the answer to that question is no."""
 
+import hashlib
+import hmac
 import json
+import os
+import pathlib
+import secrets
 import socketserver
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +19,26 @@ from .text import transcript_in
 MAX_BYTES = 1_000_000
 NAME = "hushy-clean"
 HOSTS = {"127.0.0.1", "localhost"}
+
+
+def secret_file() -> pathlib.Path:
+    return pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state") / "hushy-clean/secret"
+
+
+def new_secret() -> bytes:
+    """A secret that only this account can read. With it, the command knows that it is talking to this account's own server
+    before it sends any words."""
+    path = secret_file()
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path.unlink(missing_ok=True)
+    value = secrets.token_bytes(32)
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+        file.write(value)
+    return value
+
+
+def proof(secret: bytes, challenge: str) -> str:
+    return hmac.new(secret, challenge.encode(), hashlib.sha256).hexdigest()
 
 
 def _shaped(text: str, body: dict) -> str:
@@ -32,7 +57,7 @@ class LocalServer(ThreadingHTTPServer):
         self.server_name, self.server_port = "localhost", self.server_address[1]
 
 
-def make_server(clean: Callable[[str], str], port: int) -> ThreadingHTTPServer:
+def make_server(clean: Callable[[str], str], port: int, secret: bytes = b"") -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -61,6 +86,8 @@ def make_server(clean: Callable[[str], str], port: int) -> ThreadingHTTPServer:
                 return self._refuse(403, "This server answers only this Mac.")
             if self.path.rstrip("/") == "/v1/models":
                 return self._json(200, {"object": "list", "data": [{"id": NAME, "object": "model", "owned_by": "hushy"}]})
+            if secret and self.path.startswith("/proof/") and len(self.path) <= 80:
+                return self._json(200, {"proof": proof(secret, self.path[7:])})
             self._refuse(404, "Not found")
 
         def do_POST(self) -> None:

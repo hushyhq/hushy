@@ -3,23 +3,32 @@ pbpaste | hushy-clean                   clean what comes in
 hushy-clean serve                       keep the model ready for a dictation app"""
 
 import argparse
+import hmac
 import json
 import platform
+import secrets
 import sys
 import urllib.request
+
+from .server import make_server, new_secret, proof, secret_file
 
 PORT = 8765
 
 
 def ask_server(transcript: str, port: int) -> str | None:
-    """A running `hushy-clean serve` has the model in memory, so it answers at once. None when there is none."""
-    body = json.dumps({"model": "hushy-clean", "messages": [{"role": "user", "content": f"<transcript>{transcript}</transcript>"}]})
-    request = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", body.encode(), {"Content-Type": "application/json"})
+    """A running `hushy-clean serve` has the model in memory, so it answers at once. None when there is none, or when the
+    program on that port cannot prove that it is ours: it gets no words then."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    base, challenge = f"http://127.0.0.1:{port}", secrets.token_hex(16)
     try:
+        secret = secret_file().read_bytes()
+        with opener.open(f"{base}/proof/{challenge}", timeout=2) as response:
+            if not hmac.compare_digest(json.load(response)["proof"], proof(secret, challenge)):
+                return None
+        body = json.dumps({"model": "hushy-clean", "messages": [{"role": "user", "content": f"<transcript>{transcript}</transcript>"}]})
+        request = urllib.request.Request(f"{base}/v1/chat/completions", body.encode(), {"Content-Type": "application/json"})
         with opener.open(request, timeout=25) as response:
-            answer = json.load(response)
-        return answer["choices"][0]["message"]["content"] if answer.get("model") == "hushy-clean" else None
+            return json.load(response)["choices"][0]["message"]["content"]
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         return None
 
@@ -40,10 +49,8 @@ def main(arguments: list[str] | None = None) -> None:
     options = parser.parse_args(arguments)
 
     if options.words == ["serve"]:
-        from .server import make_server
-
         engine = load_engine()
-        server = make_server(engine.clean, options.port)
+        server = make_server(engine.clean, options.port, new_secret())
         print(f"hushy-clean: ready at http://127.0.0.1:{options.port}/v1 (model: hushy-clean). Press Control-C to stop.", file=sys.stderr)
         try:
             server.serve_forever()

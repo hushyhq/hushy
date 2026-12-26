@@ -17,8 +17,8 @@ exactly as expected.
 
 **The app.** Download it from [tryhushy.com](https://tryhushy.com). You need a Mac with Apple silicon and macOS 15 or later.
 
-**Only the cleanup.** Do you already use Handy or another dictation app? [`hushy-clean`](tools/hushy-clean/) adds our cleanup model
-to it, on your Mac.
+**Hushy inside your own dictation app.** Already use Handy, Superwhisper, VoiceInk, MacWhisper or Spokenly? Keep it, and
+[let Hushy clean up the text](tools/hushy-clean/), on your Mac.
 
 ## Why another dictation app
 

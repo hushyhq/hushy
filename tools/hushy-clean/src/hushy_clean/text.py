@@ -1,11 +1,12 @@
 """What goes in and what comes out, with no model in sight."""
 
 import json
-import re
 
 # Longer than this, the model starts to lose sentences, and losing words is worse than leaving them rough.
+# The second limit is for words that are not words, such as one long string.
 MAX_WORDS = 600
-_TAGGED = re.compile(r"<transcript>\s*(.*?)\s*</transcript>", re.S | re.I)
+MAX_CHARACTERS = 6000
+_OPEN, _CLOSE = "<transcript>", "</transcript>"
 
 
 def transcript_in(messages: list[dict]) -> str:
@@ -14,8 +15,23 @@ def transcript_in(messages: list[dict]) -> str:
     user = [_plain(m.get("content")) for m in messages if m.get("role") == "user"]
     if not user:
         return ""
-    tagged = _TAGGED.search(user[-1])
-    return (tagged.group(1) if tagged else user[-1]).strip()
+    return _between_tags(user[-1]).strip()
+
+
+def _between_tags(words: str) -> str:
+    """What stands between the first pair of tags, in any case, or all of it. Two plain searches, so that no text is slow."""
+    start = _find(words, _OPEN, 0)
+    end = _find(words, _CLOSE, start + len(_OPEN)) if start >= 0 else -1
+    return words[start + len(_OPEN) : end] if end >= 0 else words
+
+
+def _find(words: str, tag: str, start: int) -> int:
+    at = words.find("<", start)
+    while at >= 0:
+        if words[at : at + len(tag)].lower() == tag:
+            return at
+        at = words.find("<", at + 1)
+    return -1
 
 
 def _plain(content) -> str:
@@ -45,4 +61,4 @@ def is_believable(transcript: str, text: str) -> bool:
 
 
 def should_clean(transcript: str) -> bool:
-    return 0 < len(transcript.split()) <= MAX_WORDS
+    return len(transcript) <= MAX_CHARACTERS and 0 < len(transcript.split()) <= MAX_WORDS

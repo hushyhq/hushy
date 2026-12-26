@@ -56,6 +56,6 @@ class Engine:
         cache = None
         if tokens[: len(self._head)] == self._head:
             cache, tokens = copy.deepcopy(self._cache), tokens[len(self._head) :]
-        limit = 64 + 3 * len(transcript.split()) + len(transcript) // 3
+        limit = min(2048, 64 + 3 * len(transcript.split()) + len(transcript) // 3)
         return generate(self.model, self.tokenizer, prompt=tokens, max_tokens=limit, sampler=make_sampler(temp=0.0),
                         **({"prompt_cache": cache} if cache else {}))
