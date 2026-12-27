@@ -33,7 +33,11 @@ struct AboutSettingsPane: View {
             }
             SettingsGroup(title: "How Hushy is running") {
                 SettingsRow(title: "Speech recognition", detail: speechDetail) { speechStatus }
-                SettingsRow(title: "Polish", detail: model.cleanupModel.activeBackendDescription, showsDivider: false) { EmptyView() }
+                SettingsRow(title: "Polish", detail: model.cleanupModel.activeBackendDescription, showsDivider: false) {
+                    if model.cleanupModel.canRetryDownload {
+                        Button("Try again") { model.cleanupModel.retryDownload() }.buttonStyle(SecondaryButtonStyle())
+                    }
+                }
             }
             SettingsGroup {
                 SettingsRow(title: "Feedback", detail: FeedbackCopy.aboutDetail) {

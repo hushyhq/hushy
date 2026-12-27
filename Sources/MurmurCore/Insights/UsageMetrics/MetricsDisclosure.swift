@@ -47,7 +47,7 @@ public enum MetricsDisclosure {
             "schemaVersion": .identity, "batchID": .identity, "day": .identity,
             "appBuild": .mac, "environment": .mac, "environment.chipClass": .mac, "environment.memoryBand": .mac,
             "environment.macOSMajor": .mac,
-            "retention": .usage, "retention.daysSinceFirstRun": .usage, "retention.activeDaysLast7": .usage, "funnel": .usage,
+            "retention": .usage, "retention.daysSinceFirstRun": .usage, "retention.activeDaysLast7": .usage, "retention.milestone": .usage, "funnel": .usage,
             "dictations": .counts, "dictations.*": .counts, "tones": .counts,
             "editRate": .outcomes, "editRate.tone": .counts, "editRate.appKind": .counts,
             "editRate.verdict": .outcomes, "editRate.size": .outcomes, "editRate.count": .outcomes,
@@ -74,6 +74,7 @@ public enum MetricsDisclosure {
             "environment.macOSMajor": "macOS",
             "retention": "Time since you started using Hushy", "retention.daysSinceFirstRun": "Time since you started using Hushy",
             "retention.activeDaysLast7": "Days you used Hushy in the last week",
+            "retention.milestone": "Counts once",
             "dictations": "Dictations", "dictations.*": "Dictations with this cleanup",
             "voiceActions": "Voice actions", "voiceActions.outcome": "succeeded", "voiceActions.failure": "Voice action failures",
             "meetings": "Meetings", "meetings.outcome": "started", "meetings.minutesRecorded": "minutes recorded",
@@ -180,7 +181,7 @@ public enum MetricsDisclosure {
         return [
             "Time since you started using Hushy: \(retention.daysSinceFirstRun.disclosureLabel)",
             "Days you used Hushy in the last week: \(retention.activeDaysLast7) of \(MetricsRetention.activeDayWindow)",
-        ]
+        ] + (retention.milestone.map { ["Counts once: \($0.disclosureLabel)"] } ?? [])
     }
 
     /// A readable range for one histogram bucket, e.g. "3–5 words" or "under 250 ms".

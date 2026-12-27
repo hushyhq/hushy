@@ -5,7 +5,7 @@ import SwiftUI
 /// site (`FeedbackClient`), which emails the founder with the person's own address as Reply-To.
 struct SendFeedbackSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(BetaGateController.self) private var gate
+    @Environment(AccountController.self) private var account
     @Environment(\.dismiss) private var dismiss
     @State private var feedback: SendFeedbackModel?
     @State private var sending: Task<Void, Never>?
@@ -24,7 +24,7 @@ struct SendFeedbackSheet: View {
         }
         .onAppear {
             guard feedback == nil else { return }
-            let session = gate.currentSession ?? (try? AccountSessionStore().load())
+            let session = account.currentSession ?? (try? AccountSessionStore().load())
             feedback = .live(account: session.map { .signedIn(email: $0.email) } ?? .signedOut, fallback: session)
         }
         .onDisappear { sending?.cancel() }

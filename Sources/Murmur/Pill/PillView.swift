@@ -203,8 +203,8 @@ struct PillView: View {
             // One hint label, then (only when a format is forced) the chip, then the pill —
             // stacked in the VStack so nothing overlaps: the hint *replaces* its text when
             // the pointer moves from mic to ⚡ instead of a second bubble appearing on top.
+            // The label is no hit region: it has nothing to click, and it covers the app's own text box.
             idleHintLabel
-                .pillHitRegion()
                 .transition(opening)
             if model.showsModeChip {
                 modeChip

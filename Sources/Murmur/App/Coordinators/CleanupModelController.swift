@@ -83,12 +83,12 @@ final class CleanupModelController {
     @ObservationIgnored private let log = Logger(subsystem: "app.hushy", category: "cleanup-model")
     /// Called after a switch so the new backend can load before the next dictation.
     @ObservationIgnored var onSwitched: ((EffectiveCleanupBackend) -> Void)?
-    /// The sign-in gate's session, used for a model download when the Keychain holds none.
+    /// The account's session when it could not be saved, used only if the model host asks for one.
     @ObservationIgnored var currentAccountSession: (() -> AccountSession?)?
 
     private func gateSession() -> AccountSession? { currentAccountSession?() }
 
-    /// Lets the key client (built before `self` is complete) reach the sign-in gate's in-memory session.
+    /// Lets the key client (built before `self` is complete) reach the account's in-memory session.
     private final class SessionRelay: @unchecked Sendable {
         var fallback: (@Sendable () async -> AccountSession?)?
         func current() async -> AccountSession? { await fallback?() }
@@ -280,7 +280,7 @@ final class CleanupModelController {
 
     private func pauseReason(_ id: String) -> LocalModelInstall.PauseReason {
         if downloads.userPaused.contains(id) { return .user }
-        if downloads.signInPaused.contains(id) { return .signedOut }
+        if downloads.hostClosedPaused.contains(id) { return .hostClosed }
         if downloads.limitPaused.contains(id) { return .downloadLimit }
         return downloads.meteredPaused.contains(id) ? .meteredNetwork : .offline
     }
@@ -349,7 +349,8 @@ final class CleanupModelController {
     private func waitingSentence(subject: String, standIn: String, readyIs: String) -> String {
         switch install {
         case .downloading: "\(subject) is still downloading. Until it is ready, \(standIn)."
-        case .paused(_, _, .signedOut): "Sign in to download \(subject). Until then, \(standIn)."
+        case .paused(_, _, .hostClosed):
+            "Hushy's server is not giving out \(subject) right now. Hushy tries again every few minutes. Until then, \(standIn)."
         case .paused(_, _, .downloadLimit):
             "\(subject) has reached today's download limit and continues by itself later. Until then, \(standIn)."
         case .paused: "The download of \(subject) is paused. Until it finishes, \(standIn)."
@@ -375,7 +376,7 @@ final class CleanupModelController {
         let downloading = "Getting faster — downloading the model"
         switch install {
         case .downloading, .notInstalled: return downloading
-        case .paused(_, _, .signedOut): return "Sign in to download Hushy's writing model"
+        case .paused(_, _, .hostClosed): return "Hushy's model isn't available yet. Trying again soon"
         case .paused(_, _, .downloadLimit): return "Hushy's model download continues later"
         case .paused: return "Hushy's model download is paused"
         case .failed: return "Hushy's model isn't ready"
@@ -420,6 +421,18 @@ final class CleanupModelController {
     }
 
     // MARK: Actions
+
+    /// Whether "Try again" would do something now: the model host turned the download away, or it gave up.
+    var canRetryDownload: Bool {
+        switch waitingInstall {
+        case .paused(_, _, .hostClosed): true
+        case .failed: damagedEntryID == nil && keyIssue == nil
+        default: false
+        }
+    }
+
+    /// "Try again" on the status note.
+    func retryDownload() { requestSelectedDownload() }
 
     func choose(_ choice: CleanupBackendChoice) {
         guard choice != settings.cleanupBackend else { return }
@@ -680,7 +693,7 @@ final class CleanupModelController {
     }
 
     /// `ManagedAssetInstaller` over the real network, into `<root>/Models/<id>/`. Requests to Hushy's
-    /// model host carry the signed-in account's token (`AuthorizedDownloadTransport`); others carry none.
+    /// model host carry the account's token only if the host asks for one (`AuthorizedDownloadTransport`).
     private static func fetcher(
         root: URL, authorizer: any DownloadAuthorizing
     ) -> @Sendable (DownloadableAsset, @escaping @Sendable (Int64) -> Void) async throws -> Void {

@@ -92,6 +92,8 @@ struct MetricsActivityLedger {
     struct State: Codable, Equatable {
         var days: Set<MetricsDay> = []
         var closedThrough: MetricsDay?
+        /// True once the day of the first run was recorded. Nil in a file written before this was kept.
+        var sharedFirstDay: Bool?
     }
 
     let url: URL
@@ -116,7 +118,7 @@ struct MetricsActivityLedger {
 }
 
 /// The IDs of batches whose day has been closed but whose events have not yet left the journal.
-/// An ID is chosen once per (day, build, chunk) and saved before the batch is queued, so closing the
+/// An ID is chosen once per day and saved before the batch is queued, so closing the
 /// same day again after a crash rebuilds the same batch with the same ID and the queue (which
 /// ignores an ID it already holds) cannot count it twice. Entries are dropped once the journal no
 /// longer holds the day. Random UUIDs, not derived from anything about the Mac.
@@ -133,11 +135,9 @@ final class StableBatchIDs: @unchecked Sendable {
         ids = stored ?? [:]
     }
 
-    static func key(_ day: MetricsDay, _ build: Int, _ chunk: Int) -> String { "\(day.isoString)#\(build)#\(chunk)" }
-
-    func id(day: MetricsDay, build: Int, chunk: Int) -> UUID {
+    func id(day: MetricsDay) -> UUID {
         lock.withLock {
-            let key = Self.key(day, build, chunk)
+            let key = day.isoString
             if let existing = ids[key] { return existing }
             let created = make()
             ids[key] = created

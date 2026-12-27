@@ -385,7 +385,6 @@ enum SnapshotPlan: Equatable {
 struct ProPageSnapshotAccount {
     let signedIn: Bool
     let session: AccountSession?
-    let inviteOutcome: BetaInviteOutcome?
     let configuration: AccountConfiguration
 }
 

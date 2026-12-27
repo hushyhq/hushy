@@ -33,7 +33,7 @@ struct ModelDownloadAllowlistTests {
     @Test("every file of every model on Hushy's host is allowlisted at its registered size", .enabled(if: PrivateFiles.present("models-gate/src/allowlist.js"), "needs a private file: models-gate/src/allowlist.js"))
     func registryIsAllowlisted() throws {
         let allowed = try Self.allowlist()
-        let hosted = ModelRegistry.entries.filter { $0.files.contains { ModelDownloadHost.requiresAccount($0.remoteURL) } }
+        let hosted = ModelRegistry.entries.filter { $0.files.contains { ModelDownloadHost.isModelHost($0.remoteURL) } }
         #expect(hosted.count >= 3)
         for entry in hosted {
             let files = try #require(allowed[entry.id], "\(entry.id) is missing from models-gate/src/allowlist.js")

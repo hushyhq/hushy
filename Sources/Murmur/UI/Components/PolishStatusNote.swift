@@ -26,8 +26,9 @@ struct PolishStatus: Equatable {
     }
 }
 
-/// "What polishes your text": status, not a choice. It has no control and no raised surface, so it
-/// reads as a note beside the choices it describes (Voice & style → Style, Settings → Writing).
+/// "What polishes your text": status, not a choice. It has no raised surface, so it reads as a note beside
+/// the choices it describes (Voice & style → Style, Settings → Writing). Its one control, "Try again", is
+/// there only while a model download has been turned away or gave up.
 struct PolishStatusNote: View {
     @Environment(AppModel.self) private var model
 
@@ -37,11 +38,18 @@ struct PolishStatusNote: View {
             isModelAvailable: model.cleanupModel.isModelAvailable,
             isAsSpoken: model.settings.toneSettings.isAsSpoken)
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Eyebrow(ToneCopy.polishStatusTitle)
-            Text(status.sentence).font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if status.isReduced {
-                Text(ToneCopy.tonesStillApply).font(Theme.Font.caption).foregroundStyle(Theme.warning)
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Eyebrow(ToneCopy.polishStatusTitle)
+                Text(status.sentence).font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if status.isReduced {
+                    Text(ToneCopy.tonesStillApply).font(Theme.Font.caption).foregroundStyle(Theme.warning)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(status.spokenLabel)
+            if model.cleanupModel.canRetryDownload {
+                LinkLikeButton(title: "Try again") { model.cleanupModel.retryDownload() }
             }
         }
         .padding(.leading, Theme.Space.m)
@@ -50,8 +58,6 @@ struct PolishStatusNote: View {
         }
         .padding(.horizontal, Theme.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(status.spokenLabel)
     }
 
     private func tint(for mark: PolishStatus.Mark) -> Color {

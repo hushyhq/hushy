@@ -60,11 +60,12 @@ final class DownloadCoordinator {
     private(set) var userPaused: Set<String> = []
     /// Optional assets waiting on a metered network for "Download anyway".
     private(set) var meteredPaused: Set<String> = []
-    /// Optional assets from Hushy's model host waiting for the person to sign in (`resumeAfterSignIn`).
-    private(set) var signInPaused: Set<String> = []
+    /// Optional assets Hushy's model host turned away because its switch is closed to requests with no
+    /// account. Each tries again by itself, and at once on `retryHostClosed` (a sign-in, or "Try again").
+    private(set) var hostClosedPaused: Set<String> = []
     /// Optional assets waiting out the host's download limit; each tries again by itself.
     private(set) var limitPaused: Set<String> = []
-    @ObservationIgnored private var limitRetries: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var hostRetries: [String: Task<Void, Never>] = [:]
     /// Passive throughput per optional asset, for its ETA.
     @ObservationIgnored private var meters: [String: ThroughputMeter] = [:]
     @ObservationIgnored private var approvedOnMetered = false
@@ -243,9 +244,9 @@ final class DownloadCoordinator {
         if queue[asset.id] == nil { queue = queue.adding(asset) }
         userPaused.remove(asset.id)
         meteredPaused.remove(asset.id)
-        signInPaused.remove(asset.id)
-        clearLimitPause(asset.id)
+        clearHostPause(asset.id)
         if let entry = queue[asset.id], entry.state != .downloading, entry.state != .ready {
+            retryCount = 0   // asked for by hand: it gets every retry again, also after it had given up
             queue = queue.updating(asset.id, state: .queued)
         }
         if started, activeAssetID == nil { startNext() }
@@ -282,8 +283,7 @@ final class DownloadCoordinator {
         }
         userPaused.remove(assetID)
         meteredPaused.remove(assetID)
-        signInPaused.remove(assetID)
-        clearLimitPause(assetID)
+        clearHostPause(assetID)
         meters[assetID] = nil
         queue = queue.removing(assetID)
         if started, activeAssetID == nil { startNext() }
@@ -301,22 +301,18 @@ final class DownloadCoordinator {
         meters[assetID] = (meters[assetID] ?? ThroughputMeter()).observing(totalBytes: bytes, at: clock.now())
     }
 
-    /// The person signed in: downloads that were waiting for an account go back in line.
-    func resumeAfterSignIn() {
-        guard !signInPaused.isEmpty else { return }
-        for id in signInPaused where queue[id]?.state == .paused {
-            queue = queue.updating(id, state: .queued)
-        }
-        log.notice("signed in: \(self.signInPaused.count, privacy: .public) model download(s) resume")
-        signInPaused.removeAll()
-        if started, activeAssetID == nil { startNext() }
+    /// Downloads the model host had turned away go back in line now: somebody signed in, or asked for it.
+    func retryHostClosed() {
+        guard !hostClosedPaused.isEmpty else { return }
+        log.notice("model host: \(self.hostClosedPaused.count, privacy: .public) download(s) try again now")
+        hostClosedPaused.forEach(resumeFromHostPause)
     }
 
-    /// Optional assets paused by the network (not by the user, the account or a limit) go back in line.
+    /// Optional assets paused by the network (not by the user or the model host) go back in line.
     private func requeuePausedOptional() {
         for entry in queue.entries where entry.asset.importance != .required && entry.state == .paused {
             let id = entry.asset.id
-            guard !userPaused.contains(id), !signInPaused.contains(id), !limitPaused.contains(id) else { continue }
+            guard !userPaused.contains(id), !hostClosedPaused.contains(id), !limitPaused.contains(id) else { continue }
             meteredPaused.remove(entry.asset.id)
             queue = queue.updating(entry.asset.id, state: .queued)
         }
@@ -411,7 +407,7 @@ final class DownloadCoordinator {
         stopTicker()
         // Paused on purpose (metered/offline): the pause path already set the state.
         if queue[asset.id]?.state == .paused { return }
-        if pauseForAccount(asset, error: error) { return }
+        if pauseForHost(asset, error: error) { return }
         if error is CancellationError || (error as? URLError)?.code == .cancelled {
             // Caught the tail of an earlier pause: just go again.
             queue = queue.updating(asset.id, state: .queued)
@@ -438,32 +434,30 @@ final class DownloadCoordinator {
         }
     }
 
-    /// Hushy's model host refused for a reason a retry cannot fix now: nobody is signed in (wait for
-    /// `resumeAfterSignIn`), or its download limit (wait the time it gave, then go again). The bytes
-    /// already on disk are kept either way. False for every other error.
-    private func pauseForAccount(_ asset: DownloadableAsset, error: Error) -> Bool {
-        guard let error = error as? AssetDownloadError else { return false }
-        switch error {
+    /// Hushy's model host refused for a reason a quick retry cannot fix: it is closed to requests with no
+    /// account, or its download limit is reached. The download waits, then goes again by itself, so neither is
+    /// a dead end. The bytes already on disk are kept. False for every other error.
+    private func pauseForHost(_ asset: DownloadableAsset, error: Error) -> Bool {
+        let id = asset.id
+        let wait: TimeInterval
+        switch error as? AssetDownloadError {
         case .signInRequired:
-            signInPaused.insert(asset.id)
-            queue = queue.updating(asset.id, state: .paused)
-            log.notice("download of \(asset.id, privacy: .public) waits for sign-in")
+            wait = Self.hostClosedWait
+            hostClosedPaused.insert(id)
+            log.notice("download of \(id, privacy: .public) turned away by the model host; again in \(wait, format: .fixed(precision: 0)) s")
         case .rateLimited(let retryAfter):
-            let wait = min(max(retryAfter, Self.shortestLimitWait), Self.longestLimitWait)
-            limitPaused.insert(asset.id)
-            queue = queue.updating(asset.id, state: .paused)
-            log.notice("download of \(asset.id, privacy: .public) reached the download limit; again in \(wait, format: .fixed(precision: 0)) s")
-            let id = asset.id
-            limitRetries[id]?.cancel()
-            limitRetries[id] = Task { [weak self] in
-                try? await self?.clock.sleep(for: wait)
-                guard let self, !Task.isCancelled, self.limitPaused.contains(id) else { return }
-                self.clearLimitPause(id)
-                if self.queue[id]?.state == .paused, !self.userPaused.contains(id) { self.queue = self.queue.updating(id, state: .queued) }
-                if self.started, self.activeAssetID == nil { self.startNext() }
-            }
+            wait = min(max(retryAfter, Self.shortestLimitWait), Self.longestLimitWait)
+            limitPaused.insert(id)
+            log.notice("download of \(id, privacy: .public) reached the download limit; again in \(wait, format: .fixed(precision: 0)) s")
         default:
             return false
+        }
+        queue = queue.updating(id, state: .paused)
+        hostRetries[id]?.cancel()
+        hostRetries[id] = Task { [weak self] in
+            try? await self?.clock.sleep(for: wait)
+            guard let self, !Task.isCancelled else { return }
+            self.resumeFromHostPause(id)
         }
         startNext()
         return true
@@ -472,11 +466,20 @@ final class DownloadCoordinator {
     /// A limit pause waits at least a minute and at most six hours (the daily limit resets at midnight UTC).
     static let shortestLimitWait: TimeInterval = 60
     static let longestLimitWait: TimeInterval = 6 * 60 * 60
+    static let hostClosedWait: TimeInterval = 15 * 60
 
-    private func clearLimitPause(_ id: String) {
+    private func resumeFromHostPause(_ id: String) {
+        guard hostClosedPaused.contains(id) || limitPaused.contains(id) else { return }
+        clearHostPause(id)
+        if queue[id]?.state == .paused, !userPaused.contains(id) { queue = queue.updating(id, state: .queued) }
+        if started, activeAssetID == nil { startNext() }
+    }
+
+    private func clearHostPause(_ id: String) {
+        hostClosedPaused.remove(id)
         limitPaused.remove(id)
-        limitRetries[id]?.cancel()
-        limitRetries[id] = nil
+        hostRetries[id]?.cancel()
+        hostRetries[id] = nil
     }
 
     private func pauseActive() {

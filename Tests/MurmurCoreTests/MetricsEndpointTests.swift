@@ -35,6 +35,26 @@ struct MetricsEndpointTests {
         #expect(script.contains("HUSHY_USAGE_METRICS_ENDPOINT:-}"))   // and the build substitutes an empty default
     }
 
+    @Test("a release sends to the site's usage endpoint, and nothing else sets one")
+    func releaseSetting() throws {
+        let release = try repositoryFile("scripts/release-defaults.sh")
+        let line = try #require(release.split(separator: "\n").first { $0.contains("HUSHY_USAGE_METRICS_ENDPOINT:=") })
+        let address = try #require(line.split(separator: "=", maxSplits: 1).last?.split(separator: "}").first)
+        #expect(MetricsEndpoint.parse(String(address))?.absoluteString == "https://tryhushy.com/api/usage-batch")
+
+        // From there to what the app reads: release.sh takes the defaults before it builds, and the build writes the
+        // address into the Info.plist. The "What's sent" sheet says "sends" exactly when the app can read it.
+        let steps = try repositoryFile("scripts/release.sh")
+        let defaults = try #require(steps.range(of: "\n. \"$ROOT/scripts/release-defaults.sh\""))
+        let build = try #require(steps.range(of: "\n  \"$ROOT/scripts/build-app.sh\""))
+        #expect(defaults.lowerBound < build.lowerBound)
+        #expect(release.contains("export HUSHY_USAGE_METRICS_ENDPOINT"))
+        #expect(try repositoryFile("scripts/build-app.sh").contains("s|__USAGE_METRICS_ENDPOINT__|$USAGE_METRICS_ENDPOINT|"))
+        let plist = try repositoryFile("Resources/Info.plist").replacingOccurrences(of: "__USAGE_METRICS_ENDPOINT__", with: String(address))
+        let object = try #require(PropertyListSerialization.propertyList(from: Data(plist.utf8), format: nil) as? [String: Any])
+        #expect(MetricsEndpoint.parse(object[MetricsEndpoint.infoPlistKey] as? String) != nil)
+    }
+
     private func repositoryFile(_ path: String) throws -> String {
         var url = URL(fileURLWithPath: #filePath)
         while url.path != "/", !FileManager.default.fileExists(atPath: url.appendingPathComponent("Package.swift").path) {

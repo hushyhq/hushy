@@ -54,8 +54,8 @@ public enum AssetDownloadError: Error, Equatable, Sendable {
     case checksumMismatch(path: String)
     /// Every retry failed; `lastError` describes the final one.
     case exhaustedRetries(lastError: String)
-    /// The model host wants a signed-in Hushy account (no session, or the server refused the token
-    /// after one refresh). Retrying will not help until the person signs in.
+    /// The model host is closed to requests with no account just now, and nobody is signed in (or the token was
+    /// refused after one refresh). Not retried here; the queue tries again later, or at once after a sign-in.
     case signInRequired
     /// The account could not be checked just now (the token refresh could not reach the service):
     /// retried with backoff, never shown as "signed out".
@@ -174,7 +174,7 @@ public struct AssetDownloader: Sendable {
         case 416:
             Self.discard(partial: partial, validator: validatorURL)
             throw AssetDownloadError.rangeNotSatisfiable
-        case 401 where ModelDownloadHost.requiresAccount(file.remoteURL):
+        case 401 where ModelDownloadHost.isModelHost(file.remoteURL):
             throw AssetDownloadError.signInRequired
         case 429 where (response.retryAfter ?? 0) > Self.longestRetryWait:
             throw AssetDownloadError.rateLimited(retryAfter: response.retryAfter ?? Self.longestRetryWait)

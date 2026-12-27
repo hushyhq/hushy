@@ -82,7 +82,7 @@ struct DailyMetricsBatchTests {
     func badScalars() throws {
         let base = try json(of: try UsageMetricsFixtures.simpleBatch())
         for (key, value) in [("day", "2026-13-01" as Any), ("day", "2026-10-3"), ("day", "yesterday"), ("appBuild", 0),
-                             ("appBuild", -3), ("schemaVersion", 5), ("schemaVersion", 0), ("batchID", "not-a-uuid")] {
+                             ("appBuild", -3), ("schemaVersion", 6), ("schemaVersion", 0), ("batchID", "not-a-uuid")] {
             var object = base
             object[key] = value
             #expect(decodeFails(object), "\(key)=\(value) accepted")

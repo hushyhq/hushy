@@ -188,7 +188,7 @@ struct OnboardingView: View {
                 .font(Theme.Font.hero)
                 .foregroundStyle(Theme.textPrimary)
                 .lineSpacing(2)
-            // The usage-numbers switch is on screen, off, before anything is recorded: pressing "Get
+            // The usage-numbers switch is on screen, on, before anything is recorded: pressing "Get
             // started" is what marks it as seen (`AppSettings.usageNumbersNoticeSeen`).
             UsageNumbersOnboardingRow(
                 isOn: Binding(get: { model.settings.shareUsageNumbers }, set: { model.settings.shareUsageNumbers = $0 }),

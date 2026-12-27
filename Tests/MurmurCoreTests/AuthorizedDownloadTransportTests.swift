@@ -61,75 +61,84 @@ private final class NoSleepClock: DownloadClock, @unchecked Sendable {
     func sleep(for seconds: TimeInterval) async throws { lock.withLock { sleeps.append(seconds) } }
 }
 
-@Suite("Model downloads carry the account token")
+@Suite("Model downloads need no account")
 struct AuthorizedDownloadTransportTests {
     private let modelURL = URL(string: "https://models.tryhushy.com/cleanup/hushy-cleanup-2b-v5.4-4bit/config.json")!
     private let otherURL = URL(string: "https://huggingface.co/mlx-community/Qwen3.5-2B-4bit/resolve/abc/config.json")!
 
-    @Test("only Hushy's model host over https needs an account")
+    @Test("only Hushy's model host over https can ask for an account")
     func hostRule() {
-        #expect(ModelDownloadHost.requiresAccount(modelURL))
-        #expect(ModelDownloadHost.requiresAccount(URL(string: "https://MODELS.tryhushy.com/x")!))
-        #expect(!ModelDownloadHost.requiresAccount(otherURL))
-        #expect(!ModelDownloadHost.requiresAccount(URL(string: "http://models.tryhushy.com/x")!))
-        #expect(!ModelDownloadHost.requiresAccount(URL(string: "https://models.tryhushy.com.evil.example/x")!))
+        #expect(ModelDownloadHost.isModelHost(modelURL))
+        #expect(ModelDownloadHost.isModelHost(URL(string: "https://MODELS.tryhushy.com/x")!))
+        #expect(!ModelDownloadHost.isModelHost(otherURL))
+        #expect(!ModelDownloadHost.isModelHost(URL(string: "http://models.tryhushy.com/x")!))
+        #expect(!ModelDownloadHost.isModelHost(URL(string: "https://models.tryhushy.com.evil.example/x")!))
         // Every Hushy model in the registry is on that host.
         for entry in ModelRegistry.entries where entry.id.hasPrefix("hushy-") {
-            #expect(entry.files.allSatisfy { ModelDownloadHost.requiresAccount($0.remoteURL) })
+            #expect(entry.files.allSatisfy { ModelDownloadHost.isModelHost($0.remoteURL) })
         }
     }
 
-    @Test("a model request carries the token; any other host gets none and the authorizer is not asked")
-    func sendsTokenToModelHostOnly() async throws {
+    @Test("an open host gets no token and the account is never asked, signed in or not")
+    func openHostSeesNoToken() async throws {
         let base = RecordingTransport([.status(200), .status(200)])
         let authorizer = ScriptedAuthorizer([.success("token-1")])
         let transport = AuthorizedDownloadTransport(base: base, authorizer: authorizer)
         _ = try await transport.open(modelURL, from: 0, ifRange: nil)
         _ = try await transport.open(otherURL, from: 0, ifRange: nil)
-        #expect(base.seen.map(\.bearer) == ["token-1", nil])
-        #expect(authorizer.rejected == [nil])
+        #expect(base.seen.map(\.bearer) == [nil, nil])
+        #expect(authorizer.rejected.isEmpty)
     }
 
-    @Test("a resume keeps its range and validator with the token")
-    func resumeKeepsRange() async throws {
-        let base = RecordingTransport([.status(206)])
+    @Test("a closed host gets the token of a signed-in account, and a resume keeps its range and validator")
+    func closedHostGetsTheToken() async throws {
+        let base = RecordingTransport([.status(401), .status(206)])
         let transport = AuthorizedDownloadTransport(base: base, authorizer: ScriptedAuthorizer([.success("t")]))
-        _ = try await transport.open(modelURL, from: 4_096, ifRange: "\"etag-1\"")
-        #expect(base.seen == [.init(url: modelURL, offset: 4_096, ifRange: "\"etag-1\"", bearer: "t")])
+        let (head, _) = try await transport.open(modelURL, from: 4_096, ifRange: "\"etag-1\"")
+        #expect(head.statusCode == 206)
+        #expect(base.seen == [.init(url: modelURL, offset: 4_096, ifRange: "\"etag-1\"", bearer: nil),
+                              .init(url: modelURL, offset: 4_096, ifRange: "\"etag-1\"", bearer: "t")])
     }
 
-    @Test("signed out: no request reaches the model host and the error says sign in")
-    func signedOutNeverHitsNetwork() async throws {
-        let base = RecordingTransport([])
+    @Test("a closed host with nobody signed in is said to be closed; another host's 401 is never answered with a token")
+    func closedHostSignedOut() async throws {
+        let base = RecordingTransport([.status(401)])
         let transport = AuthorizedDownloadTransport(base: base, authorizer: ScriptedAuthorizer([.failure(.signInRequired)]))
         await #expect(throws: AssetDownloadError.signInRequired) { _ = try await transport.open(modelURL, from: 0, ifRange: nil) }
-        #expect(base.seen.isEmpty)
+        #expect(base.seen.map(\.bearer) == [nil])
+
+        let other = RecordingTransport([.status(401)])
+        let authorizer = ScriptedAuthorizer([.success("t")])
+        let (head, _) = try await AuthorizedDownloadTransport(base: other, authorizer: authorizer).open(otherURL, from: 0, ifRange: nil)
+        #expect(head.statusCode == 401)
+        #expect(other.seen.map(\.bearer) == [nil])
+        #expect(authorizer.rejected.isEmpty)
     }
 
-    @Test("a 401 gets one fresh token and one more try")
+    @Test("a token the closed host refuses gets one fresh token and one more try")
     func refreshOn401() async throws {
-        let base = RecordingTransport([.status(401), .status(200)])
+        let base = RecordingTransport([.status(401), .status(401), .status(200)])
         let authorizer = ScriptedAuthorizer([.success("old"), .success("new")])
         let (head, _) = try await AuthorizedDownloadTransport(base: base, authorizer: authorizer).open(modelURL, from: 0, ifRange: nil)
         #expect(head.statusCode == 200)
-        #expect(base.seen.map(\.bearer) == ["old", "new"])
+        #expect(base.seen.map(\.bearer) == [nil, "old", "new"])
         #expect(authorizer.rejected == [nil, "old"])
     }
 
-    @Test("a second 401, or no newer token, means sign in again")
+    @Test("a token refused twice, or no newer one, stops there")
     func twice401IsSignIn() async throws {
-        let twice = RecordingTransport([.status(401), .status(401)])
+        let twice = RecordingTransport([.status(401), .status(401), .status(401)])
         await #expect(throws: AssetDownloadError.signInRequired) {
             _ = try await AuthorizedDownloadTransport(base: twice, authorizer: ScriptedAuthorizer([.success("a"), .success("b")]))
                 .open(modelURL, from: 0, ifRange: nil)
         }
-        #expect(twice.seen.count == 2)
-        let same = RecordingTransport([.status(401)])
+        #expect(twice.seen.count == 3)
+        let same = RecordingTransport([.status(401), .status(401)])
         await #expect(throws: AssetDownloadError.signInRequired) {
             _ = try await AuthorizedDownloadTransport(base: same, authorizer: ScriptedAuthorizer([.success("a"), .success("a")]))
                 .open(modelURL, from: 0, ifRange: nil)
         }
-        #expect(same.seen.count == 1)
+        #expect(same.seen.count == 2)
     }
 
     @Test("the request carries Authorization only when given a token, and a redirect to another host drops it")
@@ -183,15 +192,15 @@ struct AssetDownloaderAccountTests {
             backoff: RetryBackoff(initialDelay: 1, multiplier: 2, maximumDelay: 8, maximumAttempts: 3, jitter: 0))
     }
 
-    @Test("signed out stops at once: no retries, no sleeps, nothing on disk")
+    @Test("a closed host stops the file at once: one request, no sleeps, nothing on disk")
     func signedOutIsNotRetried() async throws {
-        let base = RecordingTransport([])
+        let base = RecordingTransport([.status(401)])
         let clock = NoSleepClock()
         let directory = tempDirectory()
         await #expect(throws: AssetDownloadError.signInRequired) {
             try await downloader(base, ScriptedAuthorizer([.failure(.signInRequired)]), clock: clock).fetch(file, into: directory)
         }
-        #expect(base.seen.isEmpty)
+        #expect(base.seen.count == 1)
         #expect(clock.sleeps.isEmpty)
     }
 
@@ -216,29 +225,29 @@ struct AssetDownloaderAccountTests {
 
     @Test("an account service outage is retried with backoff, then the token is used")
     func accountOutageIsRetried() async throws {
-        let base = RecordingTransport([.serve(body)])
+        let base = RecordingTransport([.status(401), .status(401), .serve(body)])
         let clock = NoSleepClock()
         let authorizer = ScriptedAuthorizer([.failure(.accountUnavailable), .success("t")])
         _ = try await downloader(base, authorizer, clock: clock).fetch(file, into: tempDirectory())
         #expect(clock.sleeps.count == 1)
-        #expect(base.seen.map(\.bearer) == ["t"])
+        #expect(base.seen.map(\.bearer) == [nil, nil, "t"])
     }
 
-    @Test("a refused session mid-download keeps the bytes for the resume after sign-in")
+    @Test("a host that closes mid-download keeps the bytes for the resume")
     func partialSurvivesSignOut() async throws {
         let directory = tempDirectory()
         let destination = directory.appendingPathComponent(file.relativePath)
         try body.prefix(4_000).write(to: AssetDownloader.partialURL(for: destination))
         try "\"etag-1\"".write(to: AssetDownloader.validatorURL(for: destination), atomically: true, encoding: .utf8)
         await #expect(throws: AssetDownloadError.signInRequired) {
-            try await downloader(RecordingTransport([.status(401), .status(401)]),
+            try await downloader(RecordingTransport([.status(401), .status(401), .status(401)]),
                                  ScriptedAuthorizer([.success("a"), .success("b")]), clock: NoSleepClock()).fetch(file, into: directory)
         }
         #expect(AssetDownloader.size(of: AssetDownloader.partialURL(for: destination)) == 4_000)
 
         let resumed = RecordingTransport([.serve(body)])
         _ = try await downloader(resumed, ScriptedAuthorizer([.success("c")]), clock: NoSleepClock()).fetch(file, into: directory)
-        #expect(resumed.seen == [.init(url: file.remoteURL, offset: 4_000, ifRange: "\"etag-1\"", bearer: "c")])
+        #expect(resumed.seen == [.init(url: file.remoteURL, offset: 4_000, ifRange: "\"etag-1\"", bearer: nil)])
         #expect(try Data(contentsOf: destination) == body)
     }
 }
@@ -258,7 +267,7 @@ struct AccountDownloadAuthorizerTests {
         #expect(try await AccountDownloadAuthorizer(keeper: keeper).accessToken(rejecting: nil) == "a1")
     }
 
-    @Test("the gate's in-memory session is used when the store has none")
+    @Test("an in-memory session is used when the store has none")
     func fallback() async throws {
         let keeper = AccountSessionKeeper(store: AccountSessionStore(keys: InMemoryKeyStore())) { _ in throw AccountError.requestFailed }
         let held = session("mem")

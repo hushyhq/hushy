@@ -2,10 +2,10 @@ import AppKit
 import MurmurCore
 import SwiftUI
 
-/// Accounts are optional. Nothing is shown unless the feature is enabled and this build carries
-/// a Supabase URL. Free use and invite redemption remain entirely local.
+/// Accounts are optional, and signing out changes nothing else in the app. Nothing is shown unless the
+/// feature is enabled and this build carries a Supabase URL.
 struct AccountSettingsSection: View {
-    @Environment(BetaGateController.self) private var gate
+    @Environment(AccountController.self) private var account
     @Environment(\.snapshotProAccount) private var snapshotAccount
     let configuration: AccountConfiguration
     let onChanged: () -> Void
@@ -26,29 +26,27 @@ struct AccountSettingsSection: View {
                     HStack {
                         Button("Open your account on the web") { NSWorkspace.shared.open(configuration.accountURL) }
                             .buttonStyle(SecondaryButtonStyle())
-                        Button("Sign out") { Task { await signOut() } }
+                        Button("Sign out") { signOut() }
                             .buttonStyle(SecondaryButtonStyle())
                     }
                 } else {
-                    Text(BetaGateBuild.enabled && !BetaGateBuild.bypassesAutomation
-                         ? "Sign in with your approved account to use Hushy."
-                         : "Sign in to your Hushy account.")
+                    Text(AccountCopy.optional)
                         .font(Theme.Font.caption).foregroundStyle(Theme.textSecondary)
-                    if gate.browser.isActive {
+                    if account.browser.isActive {
                         Text("Waiting for your browser").font(Theme.Font.body)
-                        if gate.browser.failure == .expired {
+                        if account.browser.failure == .expired {
                             Text("That sign-in expired. Start again.").font(Theme.Font.caption).foregroundStyle(Theme.error)
                         }
                         HStack {
-                            Button("Start again") { gate.browser.start() }
-                                .buttonStyle(SecondaryButtonStyle()).disabled(gate.browser.phase == .claiming)
-                            Button("Cancel") { gate.browser.cancel() }
+                            Button("Start again") { account.browser.start() }
+                                .buttonStyle(SecondaryButtonStyle()).disabled(account.browser.phase == .claiming)
+                            Button("Cancel") { account.browser.cancel() }
                                 .buttonStyle(SecondaryButtonStyle())
                         }
                     } else {
-                        Button("Sign in") { gate.browser.start() }
-                            .buttonStyle(PrimaryButtonStyle())
-                        switch gate.browser.failure {
+                        Button("Sign in") { account.browser.start() }
+                            .buttonStyle(SecondaryButtonStyle())
+                        switch account.browser.failure {
                         case .unavailable: Text("Sign-in is unavailable.").font(Theme.Font.caption).foregroundStyle(Theme.error)
                         case .failed: Text("Sign-in failed.").font(Theme.Font.caption).foregroundStyle(Theme.error)
                         case .expired: Text("That sign-in expired. Start again.").font(Theme.Font.caption).foregroundStyle(Theme.error)
@@ -61,7 +59,7 @@ struct AccountSettingsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task { if snapshotAccount == nil { await restore() } }
-        .onChange(of: gate.signedInRevision) { Task { await adopt() } }
+        .onChange(of: account.signedInRevision) { Task { await adopt() } }
 
     }
 
@@ -85,24 +83,15 @@ struct AccountSettingsSection: View {
             onChanged()
         }
     }
-    /// A sign-in the gate has just accepted: take up the new account and what it is entitled to.
+    /// A sign-in that was just accepted: take up the new account and what it is entitled to.
     private func adopt() async {
         let previous = session
-        session = gate.currentSession ?? (try? store.load())
+        session = account.currentSession ?? (try? store.load())
         if previous?.userID != session?.userID { try? AccountEntitlementStore().clear(); onChanged() }
         await refreshEntitlement()
     }
-    private func signOut() async {
-        if BetaGateBuild.enabled, !BetaGateBuild.bypassesAutomation {
-            gate.signOut()
-            session = nil
-            onChanged()
-            return
-        }
-        if let session { try? await client.signOut(session.accessToken) }
-        try? store.clear()
-        try? BetaApprovalStore().clear()
-        try? AccountEntitlementStore().clear()
+    private func signOut() {
+        account.signOut()
         session = nil
         onChanged()
     }

@@ -123,6 +123,7 @@ struct MetricsToneTests {
     func versionTwoUnchanged() throws {
         var object = try #require(JSONSerialization.jsonObject(with: F.simpleBatch().encodedBody()) as? [String: Any])
         object["schemaVersion"] = 2
+        object["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1]
         object["tones"] = nil
         object["editRate"] = nil
         let stored = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])

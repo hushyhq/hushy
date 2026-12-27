@@ -163,7 +163,7 @@ struct InterfaceCopyTests {
         #expect(!OnboardingDoneCopy.showsMurmurMigration(movedSupportDirectory: false))
     }
 
-    // MARK: Pill and gate
+    // MARK: Pill and account
 
     @Test("a microphone that will not start says where to look, on one short line")
     func microphoneFailure() {
@@ -179,13 +179,10 @@ struct InterfaceCopyTests {
         #expect(PillState.failed(.noteIncomplete).selfDismissDelay == nil)
     }
 
-    @Test("the waiting screen says access is pending and how to check, names nobody and promises no email")
-    func betaGateWaiting() {
-        let message = BetaGateView.waitingMessage
-        #expect(message.contains("pending"))
-        #expect(message.contains("Check again"))
-        #expect(!message.localizedCaseInsensitiveContains("founder"))
-        #expect(!message.localizedCaseInsensitiveContains("email"))
+    @Test("the account text says it is optional and what it is for")
+    func accountIsOptional() {
+        #expect(AccountCopy.optional.hasPrefix("You don’t need an account"))
+        #expect(!AccountCopy.optional.localizedCaseInsensitiveContains("approved"))
     }
 
     // MARK: Settings
@@ -301,7 +298,7 @@ struct InterfaceCopyTests {
             OnboardingDoneCopy.openMicrophoneSettings, OnboardingDoneCopy.openAccessibilitySettings,
             PillModel.microphoneFailedMessage, PillModel.returnNotPressed,
             PillModel.doneExplanation(asHeard: true, notSent: true),
-            BetaGateView.waitingMessage, PrivacySettingsPane.networkDetail,
+            AccountCopy.optional, PrivacySettingsPane.networkDetail,
             AssistantConsent.title, AssistantSettingsSection.chatDetail,
             AssistantAgentCopy.offCardTitle, AssistantAgentCopy.offCardDetail, AssistantAgentCopy.offCardInstallLine,
             AIConnectionsCopy.connectorsTitle, AIConnectionsCopy.connectorScopeDetail,

@@ -61,7 +61,7 @@ HUSHY_SERVICES=none scripts/build-app.sh --open
 ```
 
 The first launch asks for Microphone and Accessibility access and downloads the speech model
-(about 610 MB, once). A build from source has no account and sends nothing to the maintainers.
+(about 610 MB, once). A build from source has no account and sends no usage data to the maintainers.
 [BUILDING.md](BUILDING.md) has the details, including what each build setting does.
 
 ## Model weights

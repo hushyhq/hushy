@@ -49,16 +49,26 @@ struct UsageMetricsRecorderTests {
 
     // MARK: switch and gate
 
-    @Test("it is off by default, and the notice is unseen on a fresh install")
+    @Test("it is on by default, but nothing is recorded until the person has seen the switch and answered")
     func defaults() {
         let name = "hushy-test-usage-defaults-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
         let settings = AppSettings(defaults: defaults)
-        #expect(!settings.shareUsageNumbers)
+        #expect(settings.shareUsageNumbers)
         #expect(!settings.usageNumbersNoticeSeen)
-        #expect(!settings.usageGate.isOn)
+        #expect(!settings.isSharingUsageNumbers && !settings.usageGate.isOn)
         #expect(defaults.object(forKey: "shareUsageNumbers") == nil)       // reading the default stores no choice
+    }
+
+    @Test("no stored choice means on once the notice is answered")
+    func noStoredChoiceIsOnAfterTheNotice() {
+        let name = "hushy-test-usage-unset-on-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        settings.usageNumbersNoticeSeen = true                                // "Get started" or OK
+        #expect(settings.shareUsageNumbers && settings.isSharingUsageNumbers && settings.usageGate.isOn)
     }
 
     @Test("a stored choice is kept across a relaunch, on or off")
@@ -68,7 +78,8 @@ struct UsageMetricsRecorderTests {
             let defaults = UserDefaults(suiteName: name)!
             defer { defaults.removePersistentDomain(forName: name) }
             defaults.set(choice, forKey: "shareUsageNumbers")
-            defaults.set(true, forKey: "usageNumbersNoticeSeen")
+            let first = AppSettings(defaults: defaults)
+            first.usageNumbersNoticeSeen = true
             let settings = AppSettings(defaults: defaults)
             #expect(settings.shareUsageNumbers == choice)
             #expect(settings.usageGate.isOn == choice)
@@ -77,13 +88,14 @@ struct UsageMetricsRecorderTests {
         }
     }
 
-    @Test("no stored choice means off: nothing is recorded, kept or sent, even after the notice was answered")
-    func noStoredChoiceIsOffAndInert() async throws {
-        let name = "hushy-test-usage-unset-\(UUID().uuidString)"
+    @Test("turned off: nothing is recorded, kept or sent, even after the notice was answered")
+    func turnedOffIsInert() async throws {
+        let name = "hushy-test-usage-off-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let settings = AppSettings(defaults: defaults)
-        settings.usageNumbersNoticeSeen = true                                // "Get started", OK, or closing the sheet
+        settings.shareUsageNumbers = false                                    // the person turns it off on the notice
+        settings.usageNumbersNoticeSeen = true                                // "Get started" or OK
         #expect(!settings.shareUsageNumbers && !settings.isSharingUsageNumbers && !settings.usageGate.isOn)
         let folder = try tempFolder()
         let transport = CountingTransport()
@@ -100,7 +112,7 @@ struct UsageMetricsRecorderTests {
         _ = await recorder.runDailyJobs(now: Date().addingTimeInterval(2 * 86_400))
         #expect(transport.count == 0)
         #expect(names(in: folder).isEmpty)
-        #expect(defaults.object(forKey: "shareUsageNumbers") == nil)         // answering the notice is not a choice to share
+        #expect(defaults.object(forKey: "shareUsageNumbers") as? Bool == false)  // the choice to stop is kept
     }
 
     @Test("an install that was sharing without a stored choice is off after the update, and what it had recorded is deleted")
@@ -123,6 +135,33 @@ struct UsageMetricsRecorderTests {
         await recorder.flush()
         #expect(!recorder.isCollecting && !recorder.needsNotice)
         #expect(names(in: folder).isEmpty)
+    }
+
+    @Test("a new install that left the switch on is still on after a relaunch: the answer is stored, on or off", arguments: [true, false])
+    func answerSurvivesARelaunch(on: Bool) {
+        let name = "hushy-test-usage-relaunch-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        if !on { settings.shareUsageNumbers = false }
+        settings.usageNumbersNoticeSeen = true                                // "Get started", the switch as it stands
+        #expect(defaults.object(forKey: "shareUsageNumbers") as? Bool == on)
+        for _ in 0..<2 {
+            let again = AppSettings(defaults: defaults)
+            #expect(again.shareUsageNumbers == on && again.isSharingUsageNumbers == on && again.usageGate.isOn == on)
+        }
+    }
+
+    @Test("an install that answered the notice under the old off-by-default rule stays off, and that choice is stored")
+    func answeredUnderOldRuleStaysOff() {
+        let name = "hushy-test-usage-old-rule-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(true, forKey: "usageNumbersNoticeSeen")                  // pressed OK with the switch off, nothing stored
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.shareUsageNumbers && !settings.isSharingUsageNumbers)
+        #expect(defaults.object(forKey: "shareUsageNumbers") as? Bool == false)
+        #expect(!AppSettings(defaults: defaults).shareUsageNumbers)          // and after the next launch too
     }
 
     @Test("the gate follows the setting in the same call, not a moment later")
@@ -455,18 +494,97 @@ struct UsageMetricsRecorderTests {
         _ = first
     }
 
-    @Test("opening the sheet records nothing: only closing it (or OK) answers the notice")
-    func sheetDoesNotEnableRecordingWhileOpen() throws {
-        let source = try String(
-            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-                .appendingPathComponent("Sources/Murmur/UI/Screens/UsageNumbers/UsageNumbersDisclosureView.swift"), encoding: .utf8)
-        #expect(!source.contains(".onAppear { if !isSnapshot { model.settings.usageNumbersNoticeSeen"))
-        #expect(source.contains(".onDisappear { if !isSnapshot { model.settings.usageNumbersNoticeSeen = true } }"))
-        let (settings, cleanup) = makeSettings(seen: false)
+    @Test("opening and closing What's sent answers nothing: only Get started, OK or the switch does")
+    func sheetIsNoAnswer() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ name: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent("Sources/Murmur/UI/Screens/\(name).swift"), encoding: .utf8)
+        }
+        let answer = "usageNumbersNoticeSeen = true"
+        #expect(!(try source("UsageNumbers/UsageNumbersDisclosureView")).contains(answer))
+        // One place on the welcome screen (Get started) and one on Home (OK); closing the sheet leaves Home's notice up.
+        for screen in ["OnboardingView", "HomeView"] { #expect(try source(screen).components(separatedBy: answer).count == 2, "\(screen)") }
+        #expect(!(try source("HomeView")).contains("onDismiss: { showUsageNotice"))
+    }
+
+    @Test("moving the switch is an answer, on or off")
+    func switchIsAnAnswer() {
+        let (settings, cleanup) = makeSettings(seen: false, on: nil)
         defer { cleanup() }
-        #expect(!settings.usageGate.isOn)                               // while the notice or sheet is open
-        settings.usageNumbersNoticeSeen = true                          // closing it
-        #expect(settings.usageGate.isOn)
+        settings.shareUsageNumbers = false
+        #expect(settings.usageNumbersNoticeSeen && !settings.usageGate.isOn)
+        settings.shareUsageNumbers = true
+        #expect(settings.usageGate.isOn && settings.usageGate.consent?.isCurrent == true)
+    }
+
+    // MARK: updating from a build that sent nothing
+
+    /// The defaults and the metrics folder as build 3005 left them, sharing on: a journal line and a queued batch.
+    private func asBuild3005Left(share: Bool?) throws -> (UserDefaults, URL, () -> Void) {
+        let name = "hushy-test-usage-3005-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        if let share { defaults.set(share, forKey: "shareUsageNumbers") }
+        defaults.set(true, forKey: "usageNumbersNoticeSeen")
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        defaults.set(3, forKey: "usageDataEpoch")
+        let folder = try tempFolder()
+        let old = folder.appendingPathComponent("e3", isDirectory: true)
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        let yesterday = Date().addingTimeInterval(-86_400)
+        let record = try MetricEventRecord(occurredAt: yesterday, calendar: .autoupdatingCurrent, appBuild: 1, event: .dictation(try pasted.event()))
+        try (JSONEncoder().encode(record) + Data([0x0A])).write(to: old.appendingPathComponent("journal.jsonl"))
+        return (defaults, folder, { defaults.removePersistentDomain(forName: name) })
+    }
+
+    @Test("an old yes is no yes to sending: the gate stays closed, the notice shows, and nothing recorded before the new answer is ever sent")
+    func oldConsentIsAskedAgain() async throws {
+        let (defaults, folder, cleanup) = try asBuild3005Left(share: true)
+        defer { cleanup() }
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.shareUsageNumbers && !settings.usageNumbersNoticeSeen && !settings.usageGate.isOn)
+        #expect(settings.usageGate.epoch > 3, "what 3005 recorded is unreachable from the first launch")
+        let transport = CountingTransport()
+        let recorder = recorder(settings, folder, endpoint: URL(string: "https://metrics.example.com/b"), transport: transport)
+        #expect(recorder.needsNotice)
+        recorder.recordDictation(pasted)
+        await recorder.flush()
+        _ = await recorder.runDailyJobs(now: Date().addingTimeInterval(2 * 86_400))
+        #expect(transport.count == 0)
+        #expect(names(in: folder).isEmpty, "the old folder is deleted and nothing new is written")
+
+        settings.usageNumbersNoticeSeen = true                                // OK
+        #expect(!recorder.needsNotice && recorder.isCollecting)
+        _ = await recorder.runDailyJobs(now: Date().addingTimeInterval(3 * 86_400))
+        #expect(transport.count == 0, "answering sends nothing from before the answer")
+        recorder.recordDictation(pasted)
+        await recorder.flush()
+        _ = await recorder.runDailyJobs(now: Date().addingTimeInterval(4 * 86_400))
+        #expect(transport.count == 1, "only what came after it")
+        #expect(AppSettings(defaults: defaults).usageGate.isOn, "and the answer is kept for the next launch")
+    }
+
+    @Test("an old no stays no, and is not asked again", arguments: [false, nil])
+    func oldRefusalStays(share: Bool?) throws {
+        let (defaults, folder, cleanup) = try asBuild3005Left(share: share)
+        defer { cleanup() }
+        for _ in 0..<2 {
+            let settings = AppSettings(defaults: defaults)
+            #expect(!settings.shareUsageNumbers && !settings.usageGate.isOn)
+            #expect(!recorder(settings, folder).needsNotice)
+        }
+        #expect(names(in: folder).isEmpty)
+    }
+
+    @Test("an answer to a notice of another version does not open the gate", arguments: [1, 3])
+    func consentIsVersioned(version: Int) throws {
+        let name = "hushy-test-usage-version-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let consent = MetricsConsent(version: version, day: try MetricsDay(year: 2026, month: 1, day: 1), build: 1)
+        defaults.set(try JSONEncoder().encode(consent), forKey: "usageNumbersConsent")
+        defaults.set(true, forKey: "shareUsageNumbers")
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.usageNumbersNoticeSeen && !settings.usageGate.isOn && settings.usageGate.consent == nil)
     }
 
     @Test("a preview read before an off-and-on is not returned")
@@ -572,17 +690,20 @@ struct UsageMetricsRecorderTests {
         #expect(MetricsEndpoint.configured() == nil)
     }
 
-    @Test("the setup steps reached before the welcome screen are counted once, when sharing starts")
+    @Test("setup steps reached while the notice was on screen are counted once, when it is answered; older ones are not")
     func replayOnFirstSeen() async throws {
         let (settings, cleanup) = makeSettings(seen: false)
         defer { cleanup() }
-        settings.onboardingFunnel = OnboardingFunnel().marking(.onboardingStarted, at: Date()).marking(.microphoneGranted, at: Date())
-        let folder = try tempFolder()
-        let recorder = recorder(settings, folder)
+        // An earlier run, or an earlier build, got as far as Accessibility.
+        let earlier = Date().addingTimeInterval(-3_600)
+        settings.onboardingFunnel = OnboardingFunnel().marking(.onboardingStarted, at: earlier).marking(.accessibilityGranted, at: earlier)
+        let recorder = recorder(settings, try tempFolder())
         recorder.start()
+        settings.onboardingFunnel = settings.onboardingFunnel.marking(.microphoneGranted, at: Date())
         settings.usageNumbersNoticeSeen = true
-        let lines = await recorder.todaysLines()
-        #expect(lines.contains { $0.hasPrefix("Setup steps reached:") && $0.contains("Onboarding started 1") && $0.contains("Microphone allowed 1") })
+        let steps = try #require(await recorder.todaysLines().first { $0.hasPrefix("Setup steps reached:") })
+        #expect(steps.contains("Onboarding started 1") && steps.contains("Microphone allowed 1"))
+        #expect(!steps.contains("Accessibility"))
     }
 
     // MARK: kept or edited
@@ -640,7 +761,7 @@ struct UsageMetricsRecorderTests {
         let recorder = recorder(existing, folder)
         #expect(recorder.needsNotice)
         #expect(!recorder.isCollecting)                         // nothing is recorded yet
-        existing.usageNumbersNoticeSeen = true                  // OK, or opening the sheet
+        existing.usageNumbersNoticeSeen = true                  // OK
         #expect(!recorder.needsNotice && recorder.isCollecting)
 
         let (fresh, cleanupFresh) = makeSettings(seen: false)
@@ -649,7 +770,7 @@ struct UsageMetricsRecorderTests {
         #expect(!self.recorder(fresh, try tempFolder()).needsNotice)   // new installs see the welcome line instead
     }
 
-    @Test("the notice switch is the Settings setting: it starts off, on records once answered, off stops and wipes, OK with it off leaves it off")
+    @Test("the notice switch is the Settings setting: it starts on, records once answered, off stops and wipes, and stays off")
     func noticeSwitch() async throws {
         let (settings, cleanup) = makeSettings(seen: false, on: nil)
         defer { cleanup() }
@@ -657,8 +778,7 @@ struct UsageMetricsRecorderTests {
         let folder = try tempFolder()
         let recorder = recorder(settings, folder)
         recorder.start()
-        #expect(recorder.needsNotice && !settings.shareUsageNumbers)     // off by default, notice still showing
-        settings.shareUsageNumbers = true                                // the notice's switch writes this binding
+        #expect(recorder.needsNotice && settings.shareUsageNumbers)      // on by default, notice still showing
         #expect(!recorder.isCollecting)                                  // on, but not answered yet: still nothing
         settings.usageNumbersNoticeSeen = true                           // OK
         #expect(!recorder.needsNotice && recorder.isCollecting)          // notice answered once; recording started
@@ -674,7 +794,7 @@ struct UsageMetricsRecorderTests {
         #expect(!recorder.needsNotice && !settings.shareUsageNumbers)    // dismissing with it off leaves it off, once
     }
 
-    @Test("OK on the notice with the switch left as it came: nothing is ever recorded")
+    @Test("OK on the notice after turning the switch off: nothing is ever recorded")
     func noticeOffThenOK() async throws {
         let (settings, cleanup) = makeSettings(seen: false, on: nil)
         defer { cleanup() }
@@ -682,6 +802,7 @@ struct UsageMetricsRecorderTests {
         let folder = try tempFolder()
         let recorder = recorder(settings, folder)
         recorder.start()
+        settings.shareUsageNumbers = false                               // the person turns it off on the notice
         settings.usageNumbersNoticeSeen = true
         recorder.recordDictation(pasted)
         await recorder.flush()

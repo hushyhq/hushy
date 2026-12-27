@@ -23,13 +23,13 @@ extension Snapshots {
         }
         let sample = UsageNumbersDisclosureView.Phase.sections(sampleSections())
         let phases: [(String, UsageNumbersDisclosureView.Phase, Bool, Bool, CGFloat)] = [
-            ("sheet", sample, false, false, 520), ("sheet-sending", sample, true, false, 480),
+            ("sheet", sample, false, false, 1_020), ("sheet-sending", sample, true, false, 1_020),
             ("sheet-details", sample, false, true, 2_300),
-            ("sheet-empty", .empty, false, false, 520), ("sheet-off", .off, false, false, 520),
+            ("sheet-empty", .empty, false, false, 1_020), ("sheet-off", .off, true, false, 1_020),
         ]
         for (name, phase, configured, expanded, height) in phases {
             await capture(
-                UsageNumbersDisclosureView(phase: phase, isUploadConfigured: configured, startsExpanded: expanded),
+                UsageNumbersDisclosureView(phase: phase, isUploadConfigured: configured, sendsDailyCount: configured, startsExpanded: expanded),
                 name: "usage-numbers-\(name)", scheme: scheme, size: CGSize(width: 520, height: height),
                 directory: directory, fixedSize: true)
         }

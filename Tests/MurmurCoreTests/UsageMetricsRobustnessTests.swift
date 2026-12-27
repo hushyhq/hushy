@@ -30,7 +30,7 @@ struct UsageMetricsRobustnessTests {
     @Test("a crash after queueing but before the journal is rewritten rebuilds the same batch, not a second one")
     func crashWindowDoesNotDoubleCount() async throws {
         let directory = try F.tempDirectory()
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let first = service(in: directory, gate: gate)
         await first.record(dictation, at: F.noonOct3)
         await first.record(dictation, at: F.noonOct3)
@@ -56,11 +56,55 @@ struct UsageMetricsRobustnessTests {
     @Test("IDs are saved before the batch is queued, and dropped once the journal no longer holds the day")
     func idsLifecycle() async throws {
         let directory = try F.tempDirectory()
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(in: directory, gate: gate)
         await svc.record(dictation, at: F.noonOct3)
         #expect(await svc.closeDays(now: F.noonOct4) == 1)
         #expect(!FileManager.default.fileExists(atPath: svc.directory.appendingPathComponent(UsageMetricsService.batchIDsName).path))
+    }
+
+    // MARK: one batch a day
+
+    private func service(build: Int, in directory: URL, gate: MetricsSwitch, zone: ZoneBox = ZoneBox(F.utc.timeZone)) -> UsageMetricsService {
+        UsageMetricsService(
+            directory: directory, appBuild: build, firstRunDay: nil, environment: F.environment, timeZone: { zone.current }, gate: gate)
+    }
+
+    @Test("a Mac sends one batch for a day: across an update, restarts, repeated closes and a clock or time zone moved back")
+    func oneBatchForEachDay() async throws {
+        let directory = try F.tempDirectory()
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
+        let zone = ZoneBox(F.utc.timeZone)
+        for build in [412, 413, 414] {   // two updates during 3 October
+            let running = service(build: build, in: directory, gate: gate, zone: zone)
+            await running.record(dictation, at: F.noonOct3)
+            _ = await running.closeDays(now: F.noonOct3)
+        }
+        let last = service(build: 414, in: directory, gate: gate, zone: zone)
+        #expect(await last.closeDays(now: F.noonOct4) == 1)
+        // The day is closed. The clock goes back to it, then the Mac flies to where it is still 3 October.
+        await last.record(dictation, at: F.noonOct3)
+        zone.set(try #require(TimeZone(secondsFromGMT: -12 * 3_600)))
+        await last.record(dictation, at: F.noonOct4.addingTimeInterval(-3_600))
+        _ = await last.closeDays(now: F.noonOct5)
+        _ = await service(build: 415, in: directory, gate: gate, zone: zone).closeDays(now: F.noonOct5.addingTimeInterval(86_400))
+        let batches = try await last.queue.nextBatchesToSend(limit: 100, now: F.noonOct5)
+        #expect(Set(batches.map(\.day)).count == batches.count, "no day has two batches")
+        let first = try #require(batches.first { $0.day.isoString == "2026-10-03" })
+        #expect(first.appBuild == 414 && first.combinedDictations.count == 3)
+        #expect(batches.reduce(0) { $0 + $1.combinedDictations.count } == 5, "and nothing is lost")
+    }
+
+    @Test("what an older build than the one that asked recorded is left out, not carried in under the newer build's name")
+    func olderBuildIsLeftOut() async throws {
+        let directory = try F.tempDirectory()
+        let gate = MetricsSwitch(isOn: true, consent: MetricsConsent(day: try MetricsDay(year: 2026, month: 10, day: 1), build: 413))
+        await service(build: 412, in: directory, gate: gate).record(dictation, at: F.noonOct3)
+        let asked = service(build: 413, in: directory, gate: gate)
+        await asked.record(dictation, at: F.noonOct3)
+        #expect(await asked.closeDays(now: F.noonOct4) == 1)
+        let batch = try #require(try await asked.queue.nextBatchesToSend(limit: 10, now: F.noonOct4).first)
+        #expect(batch.combinedDictations.count == 1)
     }
 
     // MARK: switch off
@@ -70,7 +114,7 @@ struct UsageMetricsRobustnessTests {
         let directory = try F.tempDirectory()
         let queue = MetricsBatchQueue(directory: directory)
         try await queue.enqueue([F.simpleBatch()], now: F.noonOct5)
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let transport = HangingTransport()
         let uploader = MetricsUploader(
             queue: queue, stateURL: directory.appendingPathComponent("upload-state.json"), transport: transport,
@@ -90,7 +134,7 @@ struct UsageMetricsRobustnessTests {
         let directory = try F.tempDirectory()
         let queue = MetricsBatchQueue(directory: directory)
         try await queue.enqueue([F.simpleBatch()], now: F.noonOct5)
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let transport = HangingTransport()
         let uploader = MetricsUploader(
             queue: queue, stateURL: directory.appendingPathComponent("upload-state.json"), transport: transport,
@@ -113,7 +157,7 @@ struct UsageMetricsRobustnessTests {
         let directory = try F.tempDirectory()
         let queue = MetricsBatchQueue(directory: directory)
         try await queue.enqueue([F.simpleBatch()], now: F.noonOct5)
-        let gate = MetricsSwitch(isOn: false)
+        let gate = MetricsSwitch(isOn: false, consent: F.consent)
         let transport = FakeMetricsTransport()
         let uploader = MetricsUploader(
             queue: queue, stateURL: directory.appendingPathComponent("upload-state.json"), transport: transport,
@@ -134,7 +178,7 @@ struct UsageMetricsRobustnessTests {
         let transport = FakeMetricsTransport()
         let uploader = MetricsUploader(
             queue: queue, stateURL: stateURL, transport: transport, endpoint: URL(string: "https://metrics.example.com/b"),
-            gate: MetricsSwitch(isOn: true), timeZone: { F.utc.timeZone })
+            gate: MetricsSwitch(isOn: true, consent: F.consent), timeZone: { F.utc.timeZone })
         #expect(await uploader.uploadIfDue(now: F.noonOct5).skipped == .alreadyRanToday)
         #expect(transport.calls.isEmpty)
         #expect(await uploader.uploadIfDue(now: F.noonOct5.addingTimeInterval(86_400)).accepted == 1)
@@ -148,7 +192,7 @@ struct UsageMetricsRobustnessTests {
         let transport = FakeMetricsTransport([.retryLater])
         let uploader = MetricsUploader(
             queue: queue, stateURL: directory.appendingPathComponent("upload-state.json"), transport: transport,
-            endpoint: URL(string: "https://metrics.example.com/b"), gate: MetricsSwitch(isOn: true), timeZone: { F.utc.timeZone })
+            endpoint: URL(string: "https://metrics.example.com/b"), gate: MetricsSwitch(isOn: true, consent: F.consent), timeZone: { F.utc.timeZone })
         _ = await uploader.uploadIfDue(now: F.noonOct5)
         #expect(await uploader.uploadIfDue(now: F.noonOct5.addingTimeInterval(-3 * 86_400)).skipped == .alreadyRanToday)
         #expect(transport.calls.count == 1)
@@ -162,7 +206,7 @@ struct UsageMetricsRobustnessTests {
         let stateURL = directory.appendingPathComponent("upload-state.json")
         let uploader = MetricsUploader(
             queue: queue, stateURL: stateURL, transport: FakeMetricsTransport([.retryLater]),
-            endpoint: URL(string: "https://metrics.example.com/b"), gate: MetricsSwitch(isOn: true), timeZone: { F.utc.timeZone })
+            endpoint: URL(string: "https://metrics.example.com/b"), gate: MetricsSwitch(isOn: true, consent: F.consent), timeZone: { F.utc.timeZone })
         _ = await uploader.uploadIfDue(now: F.noonOct5)
         #expect((try? JSONSerialization.jsonObject(with: Data(contentsOf: stateURL))) != nil)
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
@@ -174,7 +218,7 @@ struct UsageMetricsRobustnessTests {
     @Test("an event keeps the day it had when it happened, whatever the time zone becomes later")
     func timeZoneChange() async throws {
         let directory = try F.tempDirectory()
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let zone = ZoneBox(F.utc.timeZone)
         let first = service(in: directory, gate: gate, zone: zone)
         await first.record(dictation, at: F.noonOct3)                 // Oct 3 in UTC
@@ -190,7 +234,7 @@ struct UsageMetricsRobustnessTests {
     @Test("a clock set back never reopens a closed day: the event lands on the next open day")
     func clockRollbackDoesNotReopen() async throws {
         let directory = try F.tempDirectory()
-        let svc = service(in: directory, gate: MetricsSwitch(isOn: true))
+        let svc = service(in: directory, gate: MetricsSwitch(isOn: true, consent: F.consent))
         await svc.record(dictation, at: F.noonOct3)
         #expect(await svc.closeDays(now: F.noonOct4) == 1)           // Oct 3 closed
         await svc.record(dictation, at: F.noonOct3)                  // the clock now says Oct 3 again
@@ -203,7 +247,7 @@ struct UsageMetricsRobustnessTests {
     @Test("the journal holds a day and no time of day")
     func journalIsDayOnly() async throws {
         let directory = try F.tempDirectory()
-        let svc = service(in: directory, gate: MetricsSwitch(isOn: true))
+        let svc = service(in: directory, gate: MetricsSwitch(isOn: true, consent: F.consent))
         await svc.record(dictation, at: F.noonOct3.addingTimeInterval(1_234))
         let text = try String(contentsOf: svc.directory.appendingPathComponent(UsageMetricsService.journalName), encoding: .utf8)
         #expect(text.contains("\"day\":\"2026-10-03\""))

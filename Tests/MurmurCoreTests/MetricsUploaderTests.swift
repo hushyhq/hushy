@@ -41,7 +41,7 @@ struct MetricsUploaderTests {
         let directory = try F.tempDirectory()
         let queue = MetricsBatchQueue(directory: directory)
         let transport = FakeMetricsTransport(outcomes)
-        let gate = MetricsSwitch(isOn: isOn)
+        let gate = MetricsSwitch(isOn: isOn, consent: F.consent)
         let uploader = MetricsUploader(
             queue: queue, stateURL: directory.appendingPathComponent("upload-state.json"), transport: transport,
             endpoint: endpoint, gate: gate, timeZone: { F.utc.timeZone }, limits: limits)
@@ -159,8 +159,8 @@ struct MetricsUploaderTests {
         #expect(try await rig.queue.pendingCount() == 1)
     }
 
-    @Test("a batch queued by an older build (schema 1) is sent as the same bytes it was stored with")
-    func versionOneBatchSentUnchanged() async throws {
+    @Test("a batch an older build queued, when it said batches stay on this Mac, is deleted and never sent; a new one goes")
+    func olderBatchIsNeverSent() async throws {
         var object = try #require(JSONSerialization.jsonObject(with: F.simpleBatch().encodedBody()) as? [String: Any])
         object["schemaVersion"] = 1
         object["retention"] = nil
@@ -174,8 +174,56 @@ struct MetricsUploaderTests {
         let url = rig.directory.appendingPathComponent(id.uuidString + ".batch.json")
         try stored.write(to: url)
         try FileManager.default.setAttributes([.modificationDate: F.noonOct5], ofItemAtPath: url.path)
+        let fresh = try F.simpleBatch(dayOffset: 1)
+        try await rig.queue.enqueue([fresh], now: F.noonOct5)
+        #expect(try await rig.queue.pendingCount() == 2)
         _ = await rig.uploader.uploadIfDue(now: F.noonOct5)
-        #expect(rig.transport.calls.map(\.body) == [stored])
+        #expect(rig.transport.calls.map(\.body) == [try fresh.encodedBody()])
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("only what was recorded after the answer is sent: by the build that asked or a later one, from that day on")
+    func consentIsCheckedWhenSending() async throws {
+        let rig = try rig(endpoint: endpoint)
+        // simpleBatch: build 412, days 3, 4 and 5 October. The notice was answered on the 4th.
+        rig.gate.consent = MetricsConsent(day: try MetricsDay(year: 2026, month: 10, day: 4), build: 412)
+        let batches = try (0..<3).map { try F.simpleBatch(dayOffset: $0) }
+        try await rig.queue.enqueue(batches, now: F.noonOct5)
+        _ = await rig.uploader.uploadIfDue(now: F.noonOct5)
+        #expect(Set(rig.transport.calls.map(\.body)) == [try batches[1].encodedBody(), try batches[2].encodedBody()])
+        #expect(try await rig.queue.pendingCount() == 0, "the one from before the answer is deleted")
+
+        // An older build's batch, on a day after the answer.
+        rig.gate.consent = MetricsConsent(day: try MetricsDay(year: 2026, month: 10, day: 1), build: 413)
+        try await rig.queue.enqueue([F.simpleBatch()], now: F.noonOct5)
+        _ = await rig.uploader.uploadIfDue(now: F.noonOct5.addingTimeInterval(86_400))
+        #expect(rig.transport.calls.count == 2)
+    }
+
+    @Test("a batch from before the answer that cannot be deleted is still not sent")
+    func failedDeletionIsNotSent() async throws {
+        let folder = try F.tempDirectory(), queueFolder = folder.appendingPathComponent("queue", isDirectory: true)
+        let queue = MetricsBatchQueue(directory: queueFolder)
+        try await queue.enqueue([F.simpleBatch()], now: F.noonOct5)
+        let transport = FakeMetricsTransport([])
+        let gate = MetricsSwitch(isOn: true, consent: MetricsConsent(day: try MetricsDay(year: 2026, month: 10, day: 4), build: 1))
+        let uploader = MetricsUploader(
+            queue: queue, stateURL: folder.appendingPathComponent("state.json"), transport: transport, endpoint: endpoint,
+            gate: gate, timeZone: { F.utc.timeZone })
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: queueFolder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: queueFolder.path) }
+        let report = await uploader.uploadIfDue(now: F.noonOct5)
+        #expect(report.skipped == .nothingDue && transport.calls.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: queueFolder.path).contains { $0.hasSuffix(".batch.json") }, "it really could not be deleted")
+    }
+
+    @Test("with no answer to the current notice nothing is sent, whatever is queued", arguments: [nil, 1, 3])
+    func noConsentNoCall(version: Int?) async throws {
+        let rig = try rig(endpoint: endpoint)
+        rig.gate.consent = try version.map { MetricsConsent(version: $0, day: try MetricsDay(year: 2020, month: 1, day: 1), build: 1) }
+        try await rig.queue.enqueue([F.simpleBatch()], now: F.noonOct5)
+        #expect(await rig.uploader.uploadIfDue(now: F.noonOct5).skipped == .noConsent)
+        #expect(rig.transport.calls.isEmpty)
     }
 
     @Test("turning the switch off after batches are queued stops the next run")

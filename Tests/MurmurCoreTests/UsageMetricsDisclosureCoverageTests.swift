@@ -9,16 +9,19 @@ import Testing
 struct UsageMetricsDisclosureCoverageTests {
     typealias F = UsageMetricsFixtures
 
-    /// The fully populated batch (version 4, with retention, tones and the edit rate) and the same batch as older
-    /// queue files (version 3, no edit rate; version 2, no tones; version 1, no retention either): between them
+    /// The fully populated batch (version 5) and the same batch as older
+    /// queue files (version 4, no milestone; version 3, no edit rate; version 2, no tones; version 1, no retention either): between them
     /// every optional key is present at least once.
     private func variants() throws -> [DailyMetricsBatch] {
-        let v4 = try F.fullyPopulatedBatch()
-        var object = try #require(JSONSerialization.jsonObject(with: v4.encodedBody()) as? [String: Any])
+        let v5 = try F.fullyPopulatedBatch()
+        var object = try #require(JSONSerialization.jsonObject(with: v5.encodedBody()) as? [String: Any])
         func decoded(_ object: [String: Any]) throws -> DailyMetricsBatch {
             try JSONDecoder().decode(
                 DailyMetricsBatch.self, from: JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]))
         }
+        object["schemaVersion"] = 4
+        object["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1]
+        let v4 = try decoded(object)
         object["schemaVersion"] = 3
         object["editRate"] = nil
         let v3 = try decoded(object)
@@ -27,7 +30,7 @@ struct UsageMetricsDisclosureCoverageTests {
         let v2 = try decoded(object)
         object["schemaVersion"] = 1
         object["retention"] = nil
-        return [v4, v3, v2, try decoded(object)]
+        return [v5, v4, v3, v2, try decoded(object)]
     }
 
     /// Every structural path in the encoded bytes, arrays included. A table (an object of plain
@@ -130,6 +133,7 @@ struct UsageMetricsDisclosureCoverageTests {
         let usage = try text("How long you have used Hushy")
         #expect(usage.contains(retention.daysSinceFirstRun.disclosureLabel))
         #expect(usage.contains("\(retention.activeDaysLast7) of \(MetricsRetention.activeDayWindow)"))
+        #expect(usage.contains("Counts once: \(try #require(retention.milestone).disclosureLabel)"))
         let voice = try text("Voice actions")
         #expect(voice.contains("\(batch.voiceActions.attempted) attempted"))
         for key in VoiceActionFailureCategory.allCases where batch.voiceActions.failure[key] > 0 {

@@ -17,10 +17,12 @@ import Foundation
 /// `tones == nil` and re-encode to exactly the bytes they had. 4 adds `editRate` (how many pasted
 /// dictations were kept as typed, edited and by how much, or not checked, per tone and kind of app:
 /// counts only). Version 3 batches decode with `editRate == nil` and re-encode to exactly the bytes
-/// they had. Every batch built now is version 4.
+/// they had. 5 adds `retention.milestone` (a Mac's first day, and the first day it came back in each of three
+/// windows: one word from a closed list). Version 2 to 4 batches decode with `milestone == nil` and re-encode to
+/// exactly the bytes they had. Every batch built now is version 5.
 public struct DailyMetricsBatch: Codable, Sendable, Equatable {
-    public static let currentSchemaVersion = 4
-    public static let supportedSchemaVersions: ClosedRange<Int> = 1...4
+    public static let currentSchemaVersion = 5
+    public static let supportedSchemaVersions: ClosedRange<Int> = 1...5
 
     public let schemaVersion: Int
     public let batchID: UUID
@@ -84,6 +86,7 @@ public struct DailyMetricsBatch: Codable, Sendable, Equatable {
     private func validate() throws {
         guard Self.supportedSchemaVersions.contains(schemaVersion) else { throw MetricsValidationError.invalidSchemaVersion }
         guard (retention != nil) == (schemaVersion >= 2) else { throw MetricsValidationError.invalidSchemaVersion }
+        guard (retention?.milestone != nil) == (schemaVersion >= 5) else { throw MetricsValidationError.invalidSchemaVersion }
         guard (tones != nil) == (schemaVersion >= 3) else { throw MetricsValidationError.invalidSchemaVersion }
         guard (editRate != nil) == (schemaVersion >= 4) else { throw MetricsValidationError.invalidSchemaVersion }
         guard (1...Int(Int32.max)).contains(appBuild) else { throw MetricsValidationError.invalidBuild }

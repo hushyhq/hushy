@@ -202,7 +202,7 @@ struct PendingMidnightTests {
     @Test("a dictation held across midnight is written to its own day, as not checked, before that day closes")
     func midnightDrainKeepsTheDay() async throws {
         let directory = try F.tempDirectory()
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent)
         let svc = UsageMetricsService(
             directory: directory, appBuild: 412, firstRunDay: nil, environment: F.environment,
             timeZone: { F.utc.timeZone }, gate: gate)
@@ -243,7 +243,7 @@ struct PendingMidnightTests {
         let maybeReleased = held.resolve(id, observation: .kept, coverage: .observed, at: heldAt.addingTimeInterval(8))
         let released = try #require(maybeReleased)
         #expect(released.day.isoString == "2026-10-03")
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent)
         let svc = UsageMetricsService(
             directory: try F.tempDirectory(), appBuild: 412, firstRunDay: nil, environment: F.environment,
             timeZone: { tokyo }, gate: gate)
@@ -263,7 +263,7 @@ struct PendingMidnightTests {
         #expect(released.event.feedback.editObservation == .unknown)
         let svc = UsageMetricsService(
             directory: try F.tempDirectory(), appBuild: 412, firstRunDay: nil, environment: F.environment,
-            timeZone: { F.utc.timeZone }, gate: MetricsSwitch(isOn: true))
+            timeZone: { F.utc.timeZone }, gate: MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent))
         await svc.record(.dictation(released.event), onDay: released.day, epoch: 0)
         #expect(await svc.closeDays(now: F.noonOct5) == 1)
         let batch = try #require(try await svc.queue.nextBatchesToSend(limit: 5, now: F.noonOct5).first)

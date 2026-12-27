@@ -28,7 +28,7 @@ public actor MetricsUploader {
         }
     }
 
-    public enum Skipped: Sendable, Equatable { case switchedOff, noEndpoint, alreadyRanToday, nothingDue }
+    public enum Skipped: Sendable, Equatable { case switchedOff, noEndpoint, noConsent, alreadyRanToday, nothingDue }
 
     public struct Report: Sendable, Equatable {
         public let skipped: Skipped?
@@ -103,6 +103,7 @@ public actor MetricsUploader {
         let epoch = gate.epoch
         guard gate.allows(epoch: epoch) else { return Self.skip(.switchedOff) }
         guard let endpoint else { return Self.skip(.noEndpoint) }
+        guard let consent = gate.consent, consent.isCurrent else { return Self.skip(.noConsent) }
         let (queue, stateURL) = locate(epoch)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone()
@@ -111,11 +112,12 @@ public actor MetricsUploader {
         if damaged { save(state, to: stateURL) }   // remember "ran today" so the damage cannot recur tomorrow as another skip
         // A clock set back never allows a second run: only a later day than the last run counts.
         guard state.lastRunDay.map({ today > $0 }) ?? true else { return Self.skip(.alreadyRanToday) }
+        await dropUncovered(by: consent, in: queue, now: now)
         guard let queued = try? await queue.nextBatchesToSend(limit: limits.maximumBatchesPerRun, now: now) else {
             return Self.skip(.nothingDue)
         }
         guard gate.allows(epoch: epoch) else { return Self.skip(.switchedOff) }   // off (and maybe on again) during the read
-        let due = queued.filter { (state.batches[$0.batchID.uuidString]?.nextEligibleDay ?? today) <= today }
+        let due = queued.filter { consent.covers($0) && (state.batches[$0.batchID.uuidString]?.nextEligibleDay ?? today) <= today }
         guard !due.isEmpty else {
             save(Self.pruned(state, keeping: queued), to: stateURL)
             return Self.skip(.nothingDue)
@@ -152,6 +154,13 @@ public actor MetricsUploader {
     }
 
     // MARK: - Helpers
+
+    /// Deletes every queued batch that `consent` does not cover. Deleting is tidying: `uploadIfDue` checks each
+    /// batch again before it is sent, so one that could not be deleted is still never sent.
+    private func dropUncovered(by consent: MetricsConsent, in queue: MetricsBatchQueue, now: Date) async {
+        let queued = (try? await queue.nextBatchesToSend(limit: Int.max, now: now)) ?? []
+        for batch in queued where !consent.covers(batch) { _ = try? await queue.acknowledge(batchID: batch.batchID) }
+    }
 
     /// Sends one batch in a task this uploader owns, so switching off can cancel it. The task is
     /// created and registered in one step under the lock the off handler also takes

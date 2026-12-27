@@ -51,13 +51,13 @@ enum SidebarReadiness {
 struct SidebarProfileRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.snapshotPlan) private var snapshotPlan
-    @Environment(BetaGateController.self) private var gate
+    @Environment(AccountController.self) private var account
     var collapsed: Bool
     @State private var hovering = false
 
     private var name: String { model.settings.userName }
     private var isFoundingMember: Bool {
-        snapshotPlan?.isFoundingMember ?? FoundingMember().isMember(signedIn: gate.currentSession != nil)
+        snapshotPlan?.isFoundingMember ?? FoundingMember().isMember(signedIn: account.currentSession != nil)
     }
 
     var body: some View {

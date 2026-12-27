@@ -27,7 +27,7 @@ struct MurmurApp: App {
         Window("Hushy", id: "main") {
             RootView()
                 .environment(delegate.model)
-                .environment(delegate.gate)
+                .environment(delegate.account)
                 .frame(minWidth: 960, minHeight: 640)
         }
         .windowStyle(.hiddenTitleBar)
@@ -41,7 +41,6 @@ struct MurmurApp: App {
                 if FeatureFlags.meetings {
                     Button("Transcribe a File…") { delegate.model.presentImportPanel() }
                         .keyboardShortcut("o", modifiers: .command)
-                        .disabled(!delegate.gate.isOpen)
                 }
             }
             CommandGroup(after: .sidebar) {
@@ -54,7 +53,6 @@ struct MurmurApp: App {
                         }
                     }
                     .keyboardShortcut("0", modifiers: [.command, .option])
-                    .disabled(!delegate.gate.isOpen)
                 }
             }
             CommandMenu(MenuBarCopy.dictateMenu) {
@@ -63,17 +61,15 @@ struct MurmurApp: App {
                         delegate.model.toggleNoteRecording()
                     }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
-                    .disabled(!delegate.gate.isOpen)
                 }
                 // Not while the app lock is on: both hand over dictated words (`LockedCopy`).
                 Button("Paste Last Transcript") { delegate.model.dictation.pasteLast() }
-                    .disabled(!delegate.gate.isOpen || delegate.model.appLock.isLocked)
+                    .disabled(delegate.model.appLock.isLocked)
                 Button("Copy Last Transcript") { delegate.model.dictation.copyLast() }
-                    .disabled(!delegate.gate.isOpen || delegate.model.appLock.isLocked)
+                    .disabled(delegate.model.appLock.isLocked)
                 if FeatureFlags.meetings {
                     Divider()
                     Button("Transcribe a File…") { delegate.model.presentImportPanel() }
-                        .disabled(!delegate.gate.isOpen)
                 }
             }
         }
@@ -83,12 +79,10 @@ struct MurmurApp: App {
         // `SettingsView`. SwiftUI supplies the ⌘, shortcut and the "Hushy → Settings…" menu item
         // automatically for a `Settings` scene, so no explicit `CommandGroup` is needed for it.
         Settings {
-            Group {
-                if delegate.gate.isOpen { SettingsView().environment(delegate.model) }
-                else { BetaGateView(gate: delegate.gate) }
-            }
-            .environment(delegate.gate)
-            .tint(Theme.phosphor)
+            SettingsView()
+                .environment(delegate.model)
+                .environment(delegate.account)
+                .tint(Theme.phosphor)
         }
         // One window size for every pane (the panes scroll inside it); the user may make it
         // taller within `SettingsView`'s limits, never wider.
@@ -104,7 +98,7 @@ struct MurmurApp: App {
         .defaultPosition(.center)
 
         // Snapshot runs render off-screen and quit; they must not look like a second Hushy.
-        MenuBarExtra(isInserted: Binding(get: { Snapshots.requestedDirectory == nil && delegate.gate.isOpen }, set: { _ in })) {
+        MenuBarExtra(isInserted: Binding(get: { Snapshots.requestedDirectory == nil }, set: { _ in })) {
             MenuBarContent()
                 .environment(delegate.model)
         } label: {
@@ -117,7 +111,7 @@ struct MurmurApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let model: AppModel
-    let gate = BetaGateController()
+    let account = AccountController()
     private var lastPlanReturnRefresh: Date?
 
     override init() {
@@ -134,8 +128,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         LanguageModels.current = AppleFoundationModel()
         model = AppModel()
         super.init()
-        // A session the Keychain would not save lives only in the gate; model downloads may use it.
-        model.cleanupModel.currentAccountSession = { [weak gate] in gate?.currentSession }
+        // A session that could not be saved lives only in the account controller; model downloads may use it.
+        model.cleanupModel.currentAccountSession = { [weak account] in account?.currentSession }
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -147,19 +141,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidBecomeActive(_ notification: Notification) {
         let now = Date()
         guard PlanReturnRefresh.shouldRefresh(last: lastPlanReturnRefresh, now: now,
-                                              signedIn: gate.currentSession != nil) else { return }
+                                              signedIn: account.currentSession != nil) else { return }
         lastPlanReturnRefresh = now
         Task { await refreshPlanAfterReturn() }
     }
 
     private func refreshPlanAfterReturn() async {
-        guard let account = gate.currentSession,
+        guard let signedIn = account.currentSession,
               let configuration = AccountConfiguration(),
-              let session = try? await AccountSessionKeeper.shared.usable(fallback: account),
-              session.userID == account.userID,
+              let session = try? await AccountSessionKeeper.shared.usable(fallback: signedIn),
+              session.userID == signedIn.userID,
               let value = try? await AccountClient(configuration: configuration).entitlement(
                   session.accessToken, userID: session.userID),
-              gate.currentSession?.userID == session.userID else { return }
+              account.currentSession?.userID == session.userID else { return }
         try? AccountEntitlementStore().save(value)
         model.refreshEntitlementSnapshot()
     }
@@ -177,10 +171,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         TaskHandoffNotifier.listenForTaps()
         InstalledAppCatalog.shared.start()
         RankedInstalledApps.shared.start(store: model.store)
-        // Before the gate decides: a person stuck at the gate must still be able to receive a fix.
-        model.startUpdateChecker()
         model.dictation.restyle.servicesProvider.register()
-        gate.start(host: model)
+        // The app opens for everyone. The account is optional and never holds the launch up.
+        model.launch()
+        account.start(host: model)
     }
 
     nonisolated func userNotificationCenter(
@@ -200,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// The browser returning from the website's sign-in page (`hushy://sign-in?id=…`). Anything that
     /// is not that, or that nothing is waiting for, is ignored; the addresses are never logged.
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls where gate.handleOpenURL(url) { model.openMainWindow() }
+        for url in urls where account.handleOpenURL(url) { model.openMainWindow() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

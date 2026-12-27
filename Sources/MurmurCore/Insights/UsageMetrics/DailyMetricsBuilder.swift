@@ -4,24 +4,20 @@ import Foundation
 /// the environment, the injected calendar/time and the injected batch-ID source.
 ///
 /// - A day is closed only once it has fully elapsed in the calendar's time zone.
-/// - One batch per (day, app build); a busier group is split every `maximumEventsPerBatch`
-///   events, never truncated.
+/// - **One batch per day.** The server counts batches to know how many Macs a total came from, and shows nothing
+///   from fewer than five, so a Mac must never send two for one day. When Hushy was updated during the day,
+///   the batch has everything from that day and names the newest build. A day with more than
+///   `maximumEventsPerBatch` events (no real day has) keeps the first ones; the rest are counted as skipped.
 /// - The batch ID is drawn once per batch, at close, so a later retry reuses it (the queue stores
 ///   the batch, not the records).
 public struct DailyMetricsBuilder: Sendable {
     public struct CloseResult: Sendable, Equatable {
-        /// Ordered by day, then build.
+        /// One for each day, oldest first.
         public let closedBatches: [DailyMetricsBatch]
         /// Records from today or later; keep them for the next close.
         public let openRecords: [MetricEventRecord]
-        /// Records that could not be counted (invalid build number or an unrepresentable date).
+        /// Records that were not counted (an invalid build number, an unrepresentable date, or over the day's cap).
         public let skippedRecordCount: Int
-    }
-
-    private struct GroupKey: Hashable, Comparable {
-        let day: MetricsDay
-        let build: Int
-        static func < (lhs: GroupKey, rhs: GroupKey) -> Bool { (lhs.day, lhs.build) < (rhs.day, rhs.build) }
     }
 
     private struct Accumulator {
@@ -51,9 +47,9 @@ public struct DailyMetricsBuilder: Sendable {
         }
     }
 
-    /// Chooses the ID of the batch for (day, build, chunk index). The service passes a persisted,
-    /// stable choice so closing the same day twice (after a crash) yields the same batches.
-    public typealias BatchIdentifier = @Sendable (_ day: MetricsDay, _ build: Int, _ chunk: Int) -> UUID
+    /// Chooses the ID of a day's batch. The service passes a persisted, stable choice so closing the same day
+    /// twice (after a crash) yields the same batch.
+    public typealias BatchIdentifier = @Sendable (_ day: MetricsDay) -> UUID
 
     private let calendar: Calendar
     private let identify: BatchIdentifier
@@ -64,7 +60,7 @@ public struct DailyMetricsBuilder: Sendable {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = calendar.timeZone
         self.calendar = gregorian
-        identify = { _, _, _ in makeBatchID() }
+        identify = { _ in makeBatchID() }
     }
 
     public init(calendar: Calendar, identify: @escaping BatchIdentifier) {
@@ -87,7 +83,7 @@ public struct DailyMetricsBuilder: Sendable {
         records: [MetricEventRecord], environment: MetricsEnvironment, today: MetricsDay,
         retention: MetricsRetentionInput = MetricsRetentionInput()
     ) throws -> CloseResult {
-        var groups: [GroupKey: [MetricEventRecord]] = [:]
+        var groups: [MetricsDay: [MetricEventRecord]] = [:]
         var open: [MetricEventRecord] = []
         var skipped = 0
         for record in records {
@@ -99,29 +95,28 @@ public struct DailyMetricsBuilder: Sendable {
             if recordDay >= today {
                 open.append(record)
             } else {
-                groups[GroupKey(day: recordDay, build: record.appBuild), default: []].append(record)
+                groups[recordDay, default: []].append(record)
             }
         }
-        let activeDays = retention.activeDays.union(groups.keys.map(\.day))
-        var batches: [DailyMetricsBatch] = []
-        for key in groups.keys.sorted() {
-            let events = (groups[key] ?? []).map(\.event)
-            for (index, start) in stride(from: 0, to: events.count, by: MetricsLimits.maximumEventsPerBatch).enumerated() {
-                let chunk = events[start..<min(start + MetricsLimits.maximumEventsPerBatch, events.count)]
-                let numbers = MetricsRetention.compute(on: key.day, firstRunDay: retention.firstRunDay, activeDays: activeDays)
-                batches.append(try batch(for: key, chunk: index, events: chunk, environment: environment, retention: numbers))
-            }
+        let activeDays = retention.activeDays.union(groups.keys)
+        let batches = try groups.keys.sorted().map { day in
+            let records = groups[day] ?? []
+            skipped += max(0, records.count - MetricsLimits.maximumEventsPerBatch)
+            let numbers = MetricsRetention.compute(
+                on: day, firstRunDay: retention.firstRunDay, activeDays: activeDays, countsMilestone: retention.sharedFirstDay)
+            return try batch(
+                for: day, records: records.prefix(MetricsLimits.maximumEventsPerBatch), environment: environment, retention: numbers)
         }
         return CloseResult(closedBatches: batches, openRecords: open, skippedRecordCount: skipped)
     }
 
     private func batch(
-        for key: GroupKey, chunk: Int, events: ArraySlice<MetricEvent>, environment: MetricsEnvironment, retention: MetricsRetention
+        for day: MetricsDay, records: ArraySlice<MetricEventRecord>, environment: MetricsEnvironment, retention: MetricsRetention
     ) throws -> DailyMetricsBatch {
         var accumulator = Accumulator()
-        events.forEach { accumulator.add($0) }
+        records.forEach { accumulator.add($0.event) }
         return try DailyMetricsBatch(
-            batchID: identify(key.day, key.build, chunk), day: key.day, appBuild: key.build, environment: environment,
+            batchID: identify(day), day: day, appBuild: records.map(\.appBuild).max() ?? 0, environment: environment,
             dictationsByProfile: accumulator.dictations, voiceActions: accumulator.voiceActions,
             meetings: accumulator.meetings, funnel: accumulator.funnel, retention: retention, tones: accumulator.tones,
             editRate: accumulator.editRate)

@@ -51,7 +51,11 @@ public struct AccountSessionStore: Sendable {
         return try JSONDecoder().decode(AccountSession.self, from: bytes)
     }
     public func save(_ session: AccountSession) throws { try keys.write(JSONEncoder().encode(session), account: account) }
-    public func clear() throws { try keys.delete(account: account) }
+    /// Also forgets the approval mark (an account id) that builds up to 3005 kept beside the session.
+    public func clear() throws {
+        try keys.delete(account: account)
+        try keys.delete(account: "account.betaApproval")
+    }
 }
 
 /// Account traffic contains only the sign-in hand-off and the resulting plan. Dictation
@@ -91,7 +95,7 @@ public struct AccountClient: Sendable {
     }
     public func refresh(_ token: String) async throws -> AccountSession {
         var request = try makeRequest("auth/v1/token?grant_type=refresh_token", method: "POST")
-        request.timeoutInterval = Self.approvalTimeout
+        request.timeoutInterval = Self.refreshTimeout
         request.httpBody = try JSONSerialization.data(withJSONObject: ["refresh_token": token])
         return try decodeSession(try await send(request))
     }
@@ -108,44 +112,8 @@ public struct AccountClient: Sendable {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         _ = try await send(request)
     }
-    /// The gate waits on the token refresh and the approval read with a spinner, so neither may hang for the system default (60 s).
-    public static let approvalTimeout: TimeInterval = 15
-    /// PostgREST returns [] for a missing profile. Only a successful response can deny access.
-    public func betaApproval(accessToken: String, userID: String) async throws -> Bool {
-        var components = URLComponents(url: configuration.url.appending(path: "rest/v1/site_profiles"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "user_id", value: "eq.\(userID)"), URLQueryItem(name: "select", value: "approved_at")]
-        guard let url = components?.url else { throw AccountError.requestFailed }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = Self.approvalTimeout
-        request.setValue(configuration.anonKey, forHTTPHeaderField: "apikey")
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let rows = try JSONDecoder().decode([ApprovalRow].self, from: try await send(request))
-        return rows.first?.approvedAt != nil
-    }
-    /// Whether the service is open to everyone, from the website's public answer. Once it is, a
-    /// signed-in person needs no approval. The request carries no token, cookie or identifier and
-    /// the answer says nothing about the person. A failure throws; callers treat it as "not open".
-    public func serviceIsOpen() async throws -> Bool {
-        var request = URLRequest(url: configuration.siteURL.appending(path: "api/service"))
-        request.timeoutInterval = Self.approvalTimeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.httpShouldHandleCookies = false
-        return try JSONDecoder().decode(ServiceRow.self, from: try await send(request)).open
-    }
-    /// The signed-in person's own invite code. Row-level security returns only their row, and the
-    /// column is written only by the founder console. `nil` means no code exists yet; an HTTP
-    /// failure throws, so it is never mistaken for "no code". The value must never be logged.
-    public func inviteCode(accessToken: String, userID: String) async throws -> String? {
-        var components = URLComponents(url: configuration.url.appending(path: "rest/v1/site_profiles"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "user_id", value: "eq.\(userID)"), URLQueryItem(name: "select", value: "invite_code")]
-        guard let url = components?.url else { throw AccountError.requestFailed }
-        var request = URLRequest(url: url)
-        request.setValue(configuration.anonKey, forHTTPHeaderField: "apikey")
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let rows = try JSONDecoder().decode([InviteCodeRow].self, from: try await send(request))
-        guard let code = rows.first?.inviteCode?.trimmingCharacters(in: .whitespacesAndNewlines), !code.isEmpty else { return nil }
-        return code
-    }
+    /// A model download can wait on the token refresh, so it may not hang for the system default (60 s).
+    public static let refreshTimeout: TimeInterval = 15
     public func entitlement(_ accessToken: String, userID: String) async throws -> AccountEntitlement {
         var request = try makeRequest("rest/v1/rpc/my_entitlement", method: "POST")
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
@@ -196,14 +164,5 @@ private struct TokenResponse: Decodable {
 private struct EntitlementRow: Decodable {
     let plan: String; let validUntil: Date?
     enum CodingKeys: String, CodingKey { case plan, validUntil = "valid_until" }
-}
-private struct ApprovalRow: Decodable {
-    let approvedAt: String?
-    enum CodingKeys: String, CodingKey { case approvedAt = "approved_at" }
-}
-private struct ServiceRow: Decodable { let open: Bool }
-private struct InviteCodeRow: Decodable {
-    let inviteCode: String?
-    enum CodingKeys: String, CodingKey { case inviteCode = "invite_code" }
 }
 public enum AccountError: Error { case requestFailed, httpStatus(Int) }

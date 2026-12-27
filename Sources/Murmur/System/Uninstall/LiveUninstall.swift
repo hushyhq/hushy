@@ -125,11 +125,11 @@ enum LiveUninstall {
     private static let signOutSeconds = 5
 
     /// Ends this Mac's session only (the website and other Macs stay signed in), then forgets
-    /// the account, its approval and its plan.
+    /// the account and its plan.
     private static func signOut() async throws {
         try await signOut(endServerSession: endServerSession) {
             AccountSessionKeeper.shared.forget()
-            try BetaApprovalStore().clear()
+            try AccountSessionStore().clear()
             try AccountEntitlementStore().clear()
         }
     }

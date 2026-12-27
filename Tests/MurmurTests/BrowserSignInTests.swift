@@ -417,7 +417,7 @@ struct BrowserSignInTests {
 
 }
 
-/// The site's endpoints, scripted. Separate from the gate's stub so the two suites, which run
+/// The site's endpoints, scripted. Separate from the account's stub so the two suites, which run
 /// side by side, cannot reset each other's answers. Like the real site, a claim gets a session
 /// only when the id and the secret are the ones it was told to expect.
 final class ClaimStub: URLProtocol, @unchecked Sendable {
@@ -472,7 +472,7 @@ final class ClaimStub: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let path = request.url?.path ?? ""
-        let sent = path == "/api/app-signin/claim" ? GateStub.bodyOf(request) : nil
+        let sent = path == "/api/app-signin/claim" ? AccountStub.bodyOf(request) : nil
         let reply: (Int, String), hold: Bool
         Self.lock.lock()
         if path == "/api/app-signin/claim" {

@@ -75,7 +75,7 @@ struct HomeView: View {
                 quickLook.select(nil)
             }
             .onAppear { showUsageNotice = snapshotUsageNotice || model.usageMetrics.needsNotice }
-            .sheet(isPresented: $showUsageSheet, onDismiss: { showUsageNotice = false }) { UsageNumbersSheet() }
+            .sheet(isPresented: $showUsageSheet) { UsageNumbersSheet() }
     }
 
     private func feed(selection: HomeTimelineSelection, selectedID: Int64?) -> some View {

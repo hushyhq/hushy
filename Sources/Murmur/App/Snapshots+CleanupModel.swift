@@ -19,6 +19,7 @@ extension Snapshots {
              .rules, []),
             ("ready", .local, .ready, .local(entry.id), [call("local", 212), call("local", 198), call("apple", 1_880), call("local", 176)]),
             ("paused", .local, .paused(received: entry.downloadBytes * 38 / 100, total: entry.downloadBytes, reason: .offline), .rules, []),
+            ("turned-away", .local, .paused(received: 0, total: entry.downloadBytes, reason: .hostClosed), .apple, []),
             ("failed", .local, .failed("The download stopped."), .rules, []),
             ("unavailable", .local, .ready, .apple, []),
             ("rules", .rules, .notInstalled, .rules, []),

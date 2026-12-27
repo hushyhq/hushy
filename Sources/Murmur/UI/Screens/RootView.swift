@@ -3,15 +3,12 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @Environment(BetaGateController.self) private var gate
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Group {
-            if !gate.isOpen {
-                BetaGateView(gate: gate)
-            } else if model.showOnboarding {
+            if model.showOnboarding {
                 OnboardingView()
             } else {
                 MainView()
@@ -23,7 +20,7 @@ struct RootView: View {
         .onAppear {
             model.openWindowHandler = { openWindow(id: "main") }
             model.openSettingsHandler = { openSettings() }
-            if gate.isOpen { WindowSizing.enlargeOnce() }
+            WindowSizing.enlargeOnce()
         }
     }
 }

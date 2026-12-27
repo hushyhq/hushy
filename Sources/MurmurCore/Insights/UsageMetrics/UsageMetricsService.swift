@@ -120,10 +120,11 @@ public actor UsageMetricsService {
         do {
             let today = try currentDay(now)
             let ids = idStore(epoch)
-            let builder = DailyMetricsBuilder(calendar: calendar()) { day, build, chunk in
-                ids.id(day: day, build: build, chunk: chunk)
-            }
-            let result = try builder.close(records: loaded.records, environment: environment, today: today, retention: retentionInput())
+            let builder = DailyMetricsBuilder(calendar: calendar()) { ids.id(day: $0) }
+            // A batch names the newest build of its day, so an event the answer does not cover is dropped here.
+            let consent = gate.consent
+            let covered = loaded.records.filter { consent?.covers(day: $0.day, build: $0.appBuild) ?? false }
+            let result = try builder.close(records: covered, environment: environment, today: today, retention: retentionInput())
             if let newest = result.closedBatches.map(\.day).max() { try markClosed(through: newest, epoch: epoch) }
             if !result.closedBatches.isEmpty {
                 try ids.persist()   // before queueing: a crash from here on rebuilds the same batches
@@ -206,12 +207,13 @@ public actor UsageMetricsService {
     }
 
     private func retentionInput() -> MetricsRetentionInput {
-        MetricsRetentionInput(firstRunDay: firstRunDay, activeDays: state.days)
+        MetricsRetentionInput(firstRunDay: firstRunDay, activeDays: state.days, sharedFirstDay: state.sharedFirstDay ?? false)
     }
 
     private func noteActive(_ day: MetricsDay, epoch: Int) {
         guard !state.days.contains(day) else { return }
         state.days.insert(day)
+        if day == firstRunDay { state.sharedFirstDay = true }
         do { try ledger(epoch).save(state) } catch { Self.logFailure("active day", error) }
     }
 

@@ -196,6 +196,18 @@ extension MetricsRetention.FirstRunBand: MetricsDisclosureLabel {
     }
 }
 
+extension MetricsRetention.Milestone: MetricsDisclosureLabel {
+    public var disclosureLabel: String {
+        switch self {
+        case .none: "nothing today"
+        case .firstDay: "your first day"
+        case .backInDays1to6: "first time back, 1 to 6 days after you started"
+        case .backInDays7to13: "first time back, 7 to 13 days after you started"
+        case .backInDays30to36: "first time back, 30 to 36 days after you started"
+        }
+    }
+}
+
 extension DictationFeedback.CleanupModelProfile: MetricsDisclosureLabel {
     public var disclosureLabel: String {
         switch self {

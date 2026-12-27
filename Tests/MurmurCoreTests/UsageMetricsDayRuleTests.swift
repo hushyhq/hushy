@@ -22,7 +22,7 @@ struct UsageMetricsDayRuleTests {
         let zone = newYork
         let svc = UsageMetricsService(
             directory: directory, appBuild: 412, firstRunDay: nil, environment: F.environment,
-            timeZone: { zone }, gate: MetricsSwitch(isOn: true))
+            timeZone: { zone }, gate: MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent))
         for date in dates { await svc.record(.dictation(F.dictation()), at: date) }
         _ = await svc.closeDays(now: now)
         let queued = try await svc.queue.nextBatchesToSend(limit: 20, now: now)

@@ -33,28 +33,9 @@ public enum DailyCountEndpoint {
     public static let url = AccountConfiguration.defaultSiteURL.appending(path: "api/ping")
 }
 
-/// The words "See what's sent", the Privacy settings and onboarding use for the daily count. One place, so the
-/// screens and a test agree.
+/// The daily count in words: one line among the usage numbers, which are its switch and its notice.
 public enum DailyCountDisclosure {
-    public static let title = "A daily count"
-    /// The Settings → Privacy & security switch (on by default, a switch of its own).
-    public static let switchTitle = "Send a daily count"
-    public static let switchDetail =
-        "Once a day, Hushy tells us this Mac used it: just the app version and whether it's your first day. No ID, nothing you said."
-    /// The one line in onboarding's privacy step.
-    public static let onboardingLine =
-        "Once a day Hushy also sends a count: this Mac used it, the app version and whether it's your first day. No ID, nothing you said. Turn it off in Settings."
-    public static let summary =
-        "Once a day, after you dictate, Hushy tells us this Mac used it, so we can count how many Macs use Hushy. "
-        + "It has no name, no id and nothing about what you said. The whole message is:"
-    /// Under the example in "See what's sent": it is on by default and has its own switch.
-    public static let switchNote = "This is on by default and has its own switch in Settings → Privacy & security."
-    public static let firstDayNote = "On the very first day, \"first\" is true. After that it is false."
-    /// An example with the build this app really is, falling back to a typical one outside a bundle.
-    public static func exampleBody(build: String?) -> String {
-        DailyCountBody.text(build: build.flatMap { DailyCountBody.isValidBuild($0) ? $0 : nil } ?? "2622", first: false)
-            ?? "{\"v\":2,\"build\":\"2622\",\"first\":false}"
-    }
+    public static let line = "A separate message that this Mac used Hushy that day: the Hushy version and whether it was its first day"
 }
 
 /// A calendar day in UTC as `yyyy-MM-dd`; text order is day order.
@@ -122,8 +103,8 @@ public struct DailyCountStore: Sendable {
 }
 
 /// Sends the daily count: at most one request per Mac per UTC day, after a delivered dictation, only
-/// while "Send a daily count" is on (its own `MetricsSwitch`, on by default, separate from usage numbers),
-/// and never in the dictation's way. `noteDeliveredDictation` returns at once; everything else happens on a background task.
+/// while usage numbers are shared: the same `MetricsSwitch` as the daily batch, so it is off with the switch and
+/// before the notice is answered. Never in the dictation's way. `noteDeliveredDictation` returns at once; everything else happens on a background task.
 ///
 /// - A request that fails is tried once more, at least `retryDelay` later the same UTC day, on the
 ///   next delivered dictation. After that it waits for tomorrow. A 4xx answer is not retried.
@@ -164,6 +145,9 @@ public final class DailyCountSender: @unchecked Sendable {
         gate.whenTurnedOff { [weak self] in self?.cancel() }
     }
 
+    /// Whether this build can send it at all (a build made from source cannot).
+    public var isConfigured: Bool { store != nil && endpoint != nil && build != nil }
+
     public static func bundleBuild(in bundle: Bundle = .main) -> String? {
         bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String
     }
@@ -171,7 +155,7 @@ public final class DailyCountSender: @unchecked Sendable {
     /// A dictation was delivered (pasted or copied). Cheap: a flag check unless today still needs its count.
     public func noteDeliveredDictation() {
         let epoch = gate.epoch
-        guard gate.allows(epoch: epoch), store != nil, endpoint != nil, build != nil else { return }
+        guard gate.allows(epoch: epoch), isConfigured else { return }
         let moment = now()
         let today = DailyCountDay(moment)
         lock.withLock {

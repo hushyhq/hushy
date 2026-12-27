@@ -122,7 +122,7 @@ final class AppModel {
     /// Usage numbers (counts and timings, never words): collection, the local queue and the
     /// inert-by-default uploader. See `UsageMetricsRecorder`.
     @ObservationIgnored let usageMetrics: UsageMetricsRecorder
-    /// The once-a-day count of Macs (no identifier; its own switch, on by default). See `DailyCountSender`.
+    /// The once-a-day count of Macs (no identifier; part of usage numbers and off with them). See `DailyCountSender`.
     @ObservationIgnored let dailyCount: DailyCountSender
     @ObservationIgnored let crashReporter: any CrashReporter
     @ObservationIgnored private let networkMonitor = NetworkPathMonitor()
@@ -137,8 +137,6 @@ final class AppModel {
     /// Replaced in `launch()`; snapshot runs keep the inert default.
     @ObservationIgnored private(set) var updates: any UpdateChecker = UnconfiguredUpdateChecker()
     @ObservationIgnored private var updateCheckerStarted = false
-    /// True while the sign-in gate has the app suspended; nothing may begin recording then.
-    @ObservationIgnored private(set) var isBetaSuspended = false
     /// True from the moment "Uninstall Hushy…" starts stopping the app; quitting then saves
     /// nothing. Cleared only when the app would not stop and the uninstall was abandoned, or
     /// when a test run, which does not quit, has ended.
@@ -247,7 +245,7 @@ final class AppModel {
         dailyCount = DailyCountSender(
             store: isDisposableRun ? nil : DailyCountStore(url: AppPaths.supportDirectory.appendingPathComponent(DailyCountStore.fileName)),
             endpoint: isDisposableRun || !HushyServices.current.isOfficial ? nil : DailyCountEndpoint.url,
-            build: DailyCountSender.bundleBuild(), gate: settings.dailyCountGate)
+            build: DailyCountSender.bundleBuild(), gate: settings.usageGate)
         // A build without the Hushy services (`HushyServices.none`, e.g. built from source) keeps no
         // crash queue and sends nothing to the Hushy site.
         crashReporter = MetricKitCrashReporter(
@@ -326,9 +324,7 @@ final class AppModel {
             dictationDelivered: { [weak dailyCount] in dailyCount?.noteDeliveredDictation() })
     }
 
-    /// Creates the update checker once. The app delegate calls it before the sign-in gate decides,
-    /// so a build the gate locks out can still be replaced by a fixed one; `launch()` repeats it
-    /// harmlessly.
+    /// Creates the update checker once, at launch.
     func startUpdateChecker() {
         guard !updateCheckerStarted else { return }
         updateCheckerStarted = true
@@ -337,8 +333,6 @@ final class AppModel {
 
     /// Called once the app has finished launching.
     func launch() {
-        // A guard left set by an earlier suspension must not outlive the launch it preceded.
-        isBetaSuspended = false
         startPermissionRecovery()
         pillCoordinator.unhide()
         let encryption = self.encryption
@@ -580,50 +574,34 @@ final class AppModel {
         }
     }
 
-    /// True while nothing may begin recording: the sign-in gate has the app suspended, or an
-    /// uninstall is under way.
-    var isCaptureClosed: Bool { isBetaSuspended || isUninstalling }
+    /// True while nothing may begin recording: an uninstall is under way.
+    var isCaptureClosed: Bool { isUninstalling }
 
-    /// Close all capture entry points as soon as an online approval check revokes access.
-    func suspendBetaAccess() {
-        isBetaSuspended = true
-        closeEntryPoints(savingRecording: true)
-    }
-
-    /// Model downloads that waited for an account go on (Hushy's model host serves a signed-in app only).
+    /// A model download the host had turned away tries again now, with the account's token if it is asked for one.
     func accountSignedIn() {
-        downloads.resumeAfterSignIn()
+        downloads.retryHostClosed()
         cleanupModel.accountSignedIn()
-    }
-
-    func resumeBetaAccess() {
-        isBetaSuspended = false
-        // An uninstall has closed every way in; a sign-in check must not reopen them.
-        guard !isUninstalling else { return }
-        reopenEntryPoints()
     }
 
     /// Uninstall, first move: every way in is closed. A recording in progress is left for the
     /// uninstall to discard (`prepareForUninstall`), not stopped and saved.
     func beginUninstall() {
         isUninstalling = true
-        closeEntryPoints(savingRecording: false)
+        closeEntryPoints()
     }
 
     /// The uninstall was abandoned before anything was removed, or was a test run that has
-    /// ended with the app still open: the ways in open again, unless the sign-in gate has them
-    /// closed for its own reason.
+    /// ended with the app still open: the ways in open again.
     func endAbandonedUninstall() {
         isUninstalling = false
-        if !isBetaSuspended { reopenEntryPoints() }
+        reopenEntryPoints()
     }
 
-    private func closeEntryPoints(savingRecording: Bool) {
+    private func closeEntryPoints() {
         hotkeyRetry?.invalidate()
         hotkeyRetry = nil
         hotkeys.stop()
         callDetection?.stop()
-        if savingRecording, recorder.isRecording { recorder.stop() }
         dictation.handle(.cancel)
         pillCoordinator.hide()
     }
@@ -729,7 +707,7 @@ final class AppModel {
     /// `Store.writeProSnapshot` and .claude/DECISIONS.md "How the MCP helper learns the plan").
     /// Called at launch and after anything that changes `Entitlements.has(_:)`.
     private func refreshAccountEntitlement(client: AccountClient) async {
-        // The session keeper owns every refresh of the rotating token, shared with the gate.
+        // The session keeper owns every refresh of the rotating token, shared with `AccountController`.
         guard let session = try? await AccountSessionKeeper.shared.usable() else { return }
         if let value = try? await client.entitlement(session.accessToken, userID: session.userID),
            (try? AccountSessionStore().load())?.userID == session.userID {

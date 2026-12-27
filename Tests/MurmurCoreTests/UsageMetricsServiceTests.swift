@@ -10,7 +10,7 @@ struct UsageMetricsServiceTests {
         isOn: Bool = true, environment: MetricsEnvironment? = F.environment
     ) throws -> (UsageMetricsService, MetricsSwitch, URL) {
         let directory = try F.tempDirectory()
-        let gate = MetricsSwitch(isOn: isOn)
+        let gate = MetricsSwitch(isOn: isOn, consent: F.consent)
         let service = UsageMetricsService(
             directory: directory, appBuild: 412, firstRunDay: try MetricsDay(year: 2026, month: 9, day: 1),
             environment: environment, timeZone: { F.utc.timeZone }, gate: gate, makeBatchID: F.sequentialIDs())
@@ -106,6 +106,33 @@ struct UsageMetricsServiceTests {
         #expect(batch.retention?.activeDaysLast7 == 1)
     }
 
+    @Test("the first day and the first day back are counted once each, across quits, for a Mac that shared its first day")
+    func milestonesAcrossLaunches() async throws {
+        let directory = try F.tempDirectory()
+        let gate = MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent)
+        func milestones(firstRun: MetricsDay, activeOn ages: [Int], in folder: String) async throws -> [MetricsRetention.Milestone?] {
+            var seen: [MetricsRetention.Milestone?] = []
+            for age in ages {
+                // A new service each day, as after quitting and opening again.
+                let service = UsageMetricsService(
+                    directory: directory.appendingPathComponent(folder), appBuild: 412, firstRunDay: firstRun, environment: F.environment,
+                    timeZone: { F.utc.timeZone }, gate: gate)
+                let noon = F.noonOct3.addingTimeInterval(Double(age) * 86_400)
+                await service.record(dictation, at: noon)
+                #expect(await service.closeDays(now: noon.addingTimeInterval(86_400)) == 1)
+                let batch = try #require(try await service.queue.nextBatchesToSend(limit: 1, now: noon.addingTimeInterval(86_400)).first)
+                seen.append(batch.retention?.milestone)
+                _ = try await service.queue.acknowledge(batchID: batch.batchID)
+            }
+            return seen
+        }
+        let oct3 = try MetricsDay(year: 2026, month: 10, day: 3)
+        #expect(try await milestones(firstRun: oct3, activeOn: [0, 1, 2, 9, 10, 31], in: "a")
+            == [.firstDay, .backInDays1to6, .some(.none), .backInDays7to13, .some(.none), .backInDays30to36])
+        // Sharing began a day late: this Mac is in no "how many started".
+        #expect(try await milestones(firstRun: try oct3.adding(days: -1), activeOn: [0, 1, 7], in: "b") == [.some(.none), .some(.none), .some(.none)])
+    }
+
     @Test("a close racing a switch-off leaves nothing queued")
     func closeAfterOffQueuesNothing() async throws {
         let (service, gate, _) = try makeService()
@@ -143,7 +170,7 @@ struct UsageMetricsServiceTests {
         defer { try? FileManager.default.removeItem(at: blocker) }
         let service = UsageMetricsService(
             directory: blocker, appBuild: 412, firstRunDay: nil, environment: F.environment, timeZone: { F.utc.timeZone },
-            gate: MetricsSwitch(isOn: true))
+            gate: MetricsSwitch(isOn: true, consent: UsageMetricsFixtures.consent))
         await service.record(dictation, at: F.noonOct3)
         #expect(await service.closeDays(now: F.noonOct5) == 0)
         service.collectGarbage()

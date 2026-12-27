@@ -30,7 +30,7 @@ struct BrowserSignInDependencies {
 /// its secret, so it cannot burn the live one. A return with no attempt waiting is told apart
 /// from silence: the person sees that it expired.
 ///
-/// Nothing here is logged or stored: not the secret, not the id, not the session (the gate saves it).
+/// Nothing here is logged or stored: not the secret, not the id, not the session (`AccountController` saves it).
 @MainActor @Observable
 final class BrowserSignIn {
     enum Phase: Equatable { case idle, waiting, claiming }

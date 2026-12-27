@@ -47,7 +47,7 @@ environment variable. Anything other than `official` means `none`.
 
 | `HUSHY_SERVICES` | Who uses it | What the build does |
 |---|---|---|
-| `none` (default) | Anyone building from source | No account and no sign-in. No daily count, crash upload or feedback. No update feed. Hushy-hosted models cannot be downloaded. |
+| `none` (default) | Anyone building from source | No account and no sign-in. No usage numbers, crash upload or feedback sent. No update feed. The writing model downloads from `models.tryhushy.com`, within a daily limit. |
 | `official` | The maintainers' signed release | Signs in to the Hushy account service. Needs keys that are not in the source. |
 
 With `none`, dictation still works with no account:

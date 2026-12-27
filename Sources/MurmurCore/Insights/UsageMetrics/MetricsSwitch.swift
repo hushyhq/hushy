@@ -19,10 +19,18 @@ public final class MetricsSwitch: @unchecked Sendable {
     private var on: Bool
     private var currentEpoch: Int
     private var turnOffHandlers: [@Sendable () -> Void] = []
+    private var answer: MetricsConsent?
 
-    public init(isOn: Bool = false, epoch: Int = 0) {
+    public init(isOn: Bool = false, epoch: Int = 0, consent: MetricsConsent? = nil) {
         on = isOn
         currentEpoch = epoch
+        answer = consent
+    }
+
+    /// The answer to the current notice. Nil (never answered, or only an older notice) means nothing may be sent.
+    public var consent: MetricsConsent? {
+        get { lock.withLock { answer } }
+        set { lock.withLock { answer = newValue } }
     }
 
     public var isOn: Bool {

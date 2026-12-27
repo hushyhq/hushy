@@ -325,18 +325,23 @@ final class AppSettings {
             defaults.set(data, forKey: "onboardingFunnel")
         }
     }
-    /// "Share usage numbers" in Settings → Privacy & security and on the welcome screen. Off until
-    /// the person turns it on (founder decision, 2026-10-11, replacing on-by-default of 2026-10-06):
-    /// a stored choice is kept, and no stored choice means off. A daily batch of counts and timings,
-    /// never words, audio, names or any identifier. Turning it off stops recording at once and
+    /// "Share usage numbers" in Settings → Privacy & security and on the welcome screen. On by default,
+    /// and the person turns it off (founder decision, 2026-10-27, replacing off-by-default of 2026-10-11):
+    /// a stored choice is kept. Nothing is recorded until the person has
+    /// seen the switch and answered (`usageNumbersNoticeSeen`). A daily batch of counts and timings,
+    /// never words, audio, names or any identifier, and the once-a-day count of Macs (`DailyCountSender`), which
+    /// had a switch of its own up to build 3005. Turning it off stops recording at once and
     /// deletes the local queue. See `UsageMetricsRecorder` and the handbook's telemetry stance.
     var shareUsageNumbers: Bool {
         didSet {
             closeUsageGate()                       // first, in memory: off, and the epoch goes up
             persistUsageEpoch()                    // then the epoch, and the switch next to it
-            save(shareUsageNumbers, "shareUsageNumbers")
+            saveShareUsageNumbers()
             openUsageGateIfConfirmed()             // on only once both are saved
-            if oldValue != shareUsageNumbers { onUsageSwitchChange?(shareUsageNumbers) }
+            guard oldValue != shareUsageNumbers else { return }
+            onUsageSwitchChange?(shareUsageNumbers)
+            // Moving the switch is an answer. Turned on again, it is a new one: nothing older is covered by it.
+            if !usageNumbersNoticeSeen { usageNumbersNoticeSeen = true } else if shareUsageNumbers { storeUsageConsent() }
         }
     }
     static let currentCrashConsentVersion = 1
@@ -349,35 +354,29 @@ final class AppSettings {
     }
     var crashConsentVersion: Int { didSet { save(crashConsentVersion, "crashConsentVersion") } }
     @ObservationIgnored var onCrashSwitchChange: ((Bool) -> Void)?
-    /// True once the person has been shown the switch and its sentence and has answered: pressing
-    /// "Get started" on the welcome screen, pressing OK on Home's one-time notice, or closing the
-    /// "See what's sent" sheet. Opening the sheet is not enough: the gate stays off while it is
-    /// open. Nothing is recorded before it.
+    /// True once the person has answered the current notice: "Get started" on the welcome screen, OK on Home's
+    /// one-time notice, or a change of the switch anywhere. Opening or closing "What's sent" answers nothing.
+    /// Nothing is recorded or sent before it.
+    ///
+    /// Kept as a `MetricsConsent` with the notice's version, so an answer given to an older notice, when builds
+    /// sent nothing, does not count: the gate stays closed and the notice shows again.
     var usageNumbersNoticeSeen: Bool {
         didSet {
             closeUsageGate()
             persistUsageEpoch()
-            save(usageNumbersNoticeSeen, "usageNumbersNoticeSeen")
+            if usageNumbersNoticeSeen {
+                saveShareUsageNumbers()   // the answer is what the switch says now, on or off
+                storeUsageConsent()
+            } else {
+                usageGate.consent = nil
+                defaults.removeObject(forKey: Self.usageConsentKey)
+            }
             openUsageGateIfConfirmed()
             if !oldValue, usageNumbersNoticeSeen { onUsageNoticeSeen?() }
         }
     }
     var isSharingUsageNumbers: Bool { shareUsageNumbers && usageNumbersNoticeSeen }
-    /// "Send a daily count" in Settings → Privacy & security. **On by default**, for new and existing
-    /// installs (founder, 2026-10-28: "we need all sort of data"): once a UTC day Hushy tells the site this Mac
-    /// used it, as `{"v":2,"build":…,"first":…}` with no identifier of any kind (`DailyCountSender`). A switch
-    /// of its own, separate from usage numbers: the usage batch stays off until the person turns it on, and
-    /// this one does not need that notice. A stored choice is kept; no stored choice means on.
-    var sendDailyCount: Bool {
-        didSet {
-            save(sendDailyCount, "sendDailyCount")
-            dailyCountGate.isOn = sendDailyCount
-        }
-    }
-    /// The thread-safe copy of `sendDailyCount` that `DailyCountSender` reads. Turning it off cancels a
-    /// request in flight.
-    @ObservationIgnored let dailyCountGate = MetricsSwitch()
-    /// The thread-safe copy of `isSharingUsageNumbers` the recording and uploading code reads. It
+    /// The thread-safe copy of `isSharingUsageNumbers` that the recording and uploading code and the daily count read. It
     /// is flipped inside the setters above, in the same call that changes the setting.
     @ObservationIgnored let usageGate = MetricsSwitch()
     /// True when the data epoch could not be saved and read back. Usage numbers then stay off
@@ -506,12 +505,24 @@ final class AppSettings {
         let storedFunnel = defaults.data(forKey: "onboardingFunnel")
             .flatMap { try? Self.calibrationDecoder.decode(OnboardingFunnel.self, from: $0) } ?? .empty
         onboardingFunnel = storedFunnel
-        shareUsageNumbers = defaults.object(forKey: "shareUsageNumbers") as? Bool ?? false
-        sendDailyCount = defaults.object(forKey: "sendDailyCount") as? Bool ?? true
+        // On by default for a new install (founder, 2026-10-27 and 2026-12-25). An install that answered
+        // under the old off-by-default rule left no stored choice: that answer was "off", so it stays off, and
+        // that is stored now.
+        let storedShare = defaults.object(forKey: "shareUsageNumbers") as? Bool
+        let answeredUnderOldRule = storedShare == nil && defaults.bool(forKey: "usageNumbersNoticeSeen")
+        // Builds up to 3005 had a second switch, for the daily count. One switch now covers both, and turning off
+        // either was a no. `saveShareUsageNumbers` keeps the old key equal to the answer from then on.
+        let declinedDailyCount = defaults.object(forKey: Self.dailyCountKey) as? Bool == false
+        let hasDeclined = answeredUnderOldRule || declinedDailyCount
+        if hasDeclined { defaults.set(false, forKey: "shareUsageNumbers") }
+        shareUsageNumbers = hasDeclined ? false : storedShare ?? true
         let storedCrashConsent = defaults.integer(forKey: "crashConsentVersion")
         crashConsentVersion = storedCrashConsent
         shareCrashReports = defaults.bool(forKey: "shareCrashReports") && storedCrashConsent == Self.currentCrashConsentVersion
-        usageNumbersNoticeSeen = defaults.bool(forKey: "usageNumbersNoticeSeen")
+        // The flag builds up to 3005 stored ("usageNumbersNoticeSeen") is not read as an answer: they sent nothing.
+        let storedConsent = defaults.data(forKey: Self.usageConsentKey).flatMap { try? JSONDecoder().decode(MetricsConsent.self, from: $0) }
+        let consent = storedConsent.flatMap { $0.isCurrent ? $0 : nil }
+        usageNumbersNoticeSeen = consent != nil
         let storedFirstRun = defaults.object(forKey: "firstRunAt") as? Double
         firstRunAt = storedFirstRun.map(Date.init(timeIntervalSince1970:)) ?? storedFunnel[.onboardingStarted] ?? Date()
         if storedFirstRun == nil { defaults.set(firstRunAt.timeIntervalSince1970, forKey: "firstRunAt") }
@@ -530,18 +541,34 @@ final class AppSettings {
         // user already has modes saved, without ever duplicating or resetting an edited one.
         let storedIDs = Set(storedModes.map(\.id))
         modes = storedModes + builtIns.filter { !storedIDs.contains($0.id) }
-        // The data epoch (see `MetricsSwitch`) is stored next to the switch itself. A launch with the
-        // switch off starts a new epoch, so whatever an earlier run left behind is unreachable even if
-        // the process died between turning the switch off and saving the epoch.
+        // The data epoch (see `MetricsSwitch`) is stored next to the switch itself. A launch that may not
+        // record (the switch is off, or the current notice has no answer yet) starts a new epoch, so whatever an
+        // earlier run or an earlier build left behind is unreachable: also when the process died between turning
+        // the switch off and saving the epoch, and when this is the first build that sends.
         usageEpochWasStored = defaults.object(forKey: Self.usageEpochKey) != nil
         usageGate.restoreEpoch(defaults.integer(forKey: Self.usageEpochKey))
-        if !shareUsageNumbers { usageGate.advanceEpoch() }
+        usageGate.consent = consent
+        if !isSharingUsageNumbers { usageGate.advanceEpoch() }
         persistUsageEpoch()
         openUsageGateIfConfirmed()
-        dailyCountGate.isOn = sendDailyCount
     }
 
     private static let usageEpochKey = "usageDataEpoch"
+    private static let usageConsentKey = "usageNumbersConsent"
+    private static let dailyCountKey = "sendDailyCount"
+
+    /// Also under the key of the old daily-count switch, so a no holds if somebody goes back to build 3005.
+    private func saveShareUsageNumbers() {
+        save(shareUsageNumbers, "shareUsageNumbers")
+        save(shareUsageNumbers, Self.dailyCountKey)
+    }
+
+    /// Keeps the answer to the current notice, with today and this build, for the next launch and for the uploader.
+    private func storeUsageConsent() {
+        let consent = MetricsConsent.now(build: UsageMetricsRecorder.bundleBuild())
+        usageGate.consent = consent
+        if let consent, let data = try? JSONEncoder().encode(consent) { defaults.set(data, forKey: Self.usageConsentKey) }
+    }
 
     /// Whether an epoch was saved before this launch. False after a fresh install or after the
     /// defaults were reset or restored, when whatever is on disk cannot be trusted to belong to it.

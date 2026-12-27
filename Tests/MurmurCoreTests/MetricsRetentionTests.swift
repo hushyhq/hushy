@@ -82,17 +82,54 @@ struct MetricsRetentionTests {
         #expect(october4.retention == (try MetricsRetention(daysSinceFirstRun: .days7to29, activeDaysLast7: 5)))
     }
 
-    @Test("a new batch is schema version 4 and encodes retention, tones and the edit rate and nothing else new")
+    @Test("a new batch is schema version 5 and encodes retention with its milestone and nothing else new")
     func newBatchShape() throws {
         let batch = try F.simpleBatch()
-        #expect(batch.schemaVersion == 4 && DailyMetricsBatch.currentSchemaVersion == 4)
+        #expect(batch.schemaVersion == 5 && DailyMetricsBatch.currentSchemaVersion == 5)
         let object = try #require(JSONSerialization.jsonObject(with: batch.encodedBody()) as? [String: Any])
         #expect(Set(object.keys) == ["schemaVersion", "batchID", "day", "appBuild", "environment", "dictations",
                                       "voiceActions", "meetings", "funnel", "retention", "tones", "editRate"])
         let retention = try #require(object["retention"] as? [String: Any])
-        #expect(Set(retention.keys) == ["daysSinceFirstRun", "activeDaysLast7"])
+        #expect(Set(retention.keys) == ["daysSinceFirstRun", "activeDaysLast7", "milestone"])
         #expect(retention["daysSinceFirstRun"] as? String == "day0")
         #expect(retention["activeDaysLast7"] as? Int == 1)
+    }
+
+    @Test("a Mac's first day counts once, and so does its first day back in each window")
+    func milestones() throws {
+        let first = try day(2026, 10, 1)
+        /// The milestones of a Mac active on `ages` days after its first run.
+        func reached(_ ages: [Int], shared: Bool = true) throws -> [Int: MetricsRetention.Milestone] {
+            let days = Set(try ages.map { try first.adding(days: $0) })
+            return Dictionary(uniqueKeysWithValues: try ages.map { age in
+                (age, try #require(MetricsRetention.compute(
+                    on: try first.adding(days: age), firstRunDay: first, activeDays: days, countsMilestone: shared).milestone))
+            })
+        }
+        #expect(try reached([0, 1, 2, 6]) == [0: .firstDay, 1: .backInDays1to6, 2: .none, 6: .none])
+        #expect(try reached([0, 5, 8, 13, 14, 29]) == [0: .firstDay, 5: .backInDays1to6, 8: .backInDays7to13, 13: .none, 14: .none, 29: .none])
+        #expect(try reached([0, 33, 36, 37]) == [0: .firstDay, 33: .backInDays30to36, 36: .none, 37: .none])
+        // A Mac whose first day was not shared is in no "how many started", so it is never counted as back.
+        #expect(try reached([0, 1, 8, 30], shared: false).values.allSatisfy { $0 == .none })
+    }
+
+    @Test("two builds on one day are one batch with one milestone")
+    func oneMilestoneADay() throws {
+        let input = MetricsRetentionInput(firstRunDay: try day(2026, 10, 3), activeDays: [try day(2026, 10, 3)], sharedFirstDay: true)
+        let records = [F.record(.funnel(.onboardingStarted), build: 3300), F.record(.funnel(.firstDictation), build: 3301)]
+        let batches = try F.builder().close(records: records, environment: F.environment, now: F.noonOct4, retention: input).closedBatches
+        #expect(batches.map { $0.retention?.milestone } == [.firstDay])
+    }
+
+    @Test("a version 4 batch from an older queue file still decodes and re-encodes to the same bytes")
+    func versionFourStillWorks() throws {
+        var object = try #require(JSONSerialization.jsonObject(with: F.simpleBatch().encodedBody()) as? [String: Any])
+        object["schemaVersion"] = 4
+        object["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1]
+        let oldBytes = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+        let decoded = try JSONDecoder().decode(DailyMetricsBatch.self, from: oldBytes)
+        #expect(decoded.schemaVersion == 4 && decoded.retention?.milestone == nil)
+        #expect(try decoded.encodedBody() == oldBytes)
     }
 
     @Test("a version 1 batch from an older queue file still decodes and re-encodes to the same bytes")
@@ -120,10 +157,13 @@ struct MetricsRetentionTests {
         }
         #expect(rejected { $0["schemaVersion"] = 1 })                                   // v1 must not carry retention (or tones)
         #expect(rejected { $0["retention"] = nil })                                     // v2 must carry it
-        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 8] })
-        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": -1] })
-        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "someday", "activeDaysLast7": 1] })
-        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1, "installID": "x"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 8, "milestone": "none"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": -1, "milestone": "none"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "someday", "activeDaysLast7": 1, "milestone": "none"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1, "milestone": "none", "installID": "x"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1, "milestone": "day 7"] })
+        #expect(rejected { $0["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1] })   // version 5 needs it
+        #expect(rejected { $0["schemaVersion"] = 4 })                                   // version 4 must not carry a milestone
     }
 
     @Test("the disclosure shows both new numbers in plain words")

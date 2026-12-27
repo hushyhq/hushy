@@ -80,7 +80,8 @@
 	<key>HushyPaddleYearlyPriceID</key>
 	<string>__PADDLE_YEARLY_PRICE_ID__</string>
 	<!-- Where the daily usage numbers (counts and timings, never words) would be sent. Substituted by
-	     scripts/build-app.sh from HUSHY_USAGE_METRICS_ENDPOINT, which is unset by default: empty or
+	     scripts/build-app.sh from HUSHY_USAGE_METRICS_ENDPOINT, which only
+	     scripts/release-defaults.sh sets (the maintainers' releases): empty or
 	     unsubstituted means the app makes no network call for usage numbers at all, and the
 	     batches wait in a small local queue. See handbook security/telemetry-stance. -->
 	<key>HushyUsageMetricsEndpoint</key>

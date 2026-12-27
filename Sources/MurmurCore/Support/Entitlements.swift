@@ -54,18 +54,16 @@ public enum Entitlements {
     /// app mirrors this into the store for the out-of-process MCP helper
     /// (`Store.writeProSnapshot`, `AppModel.refreshEntitlementSnapshot`).
     ///
-    /// Pro comes from the latest of three sources: a redeemed invite code, a paid account, and the
-    /// open service. While the service is open (`OpenServiceStore`, the website's go-live switch)
-    /// every signed-in account has Pro with no code. A future paywall adds its own source here.
+    /// Pro comes from the later of two sources: a redeemed invite code and a paid account. Every feature
+    /// is free today, so nothing depends on it. A future paywall adds its own source here.
     public static func proActiveUntil(
         now: Date = Date(), defaults: UserDefaults = .standard,
         accounts: AccountSessionStore = AccountSessionStore(), entitlements: AccountEntitlementStore = AccountEntitlementStore()
     ) -> Date? {
         let session = (try? accounts.load()) ?? nil
         let paid = session.flatMap { (try? entitlements.load(for: $0.userID))?.activeUntil(now: now) }
-        let open = session == nil ? nil : OpenServiceStore(defaults: defaults).activeUntil(now: now)
         let invite = InviteRedemptionStore.activeExpiry(now: now, defaults: defaults)
-        if let latest = [invite, paid, open].compactMap({ $0 }).max() { return latest }
+        if let latest = [invite, paid].compactMap({ $0 }).max() { return latest }
         #if DEBUG
         if defaults.bool(forKey: debugUnlockedKey) { return .distantFuture }
         #endif

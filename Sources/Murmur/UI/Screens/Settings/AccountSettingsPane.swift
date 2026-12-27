@@ -6,12 +6,12 @@ import SwiftUI
 /// no allowance and no invite code to enter.
 struct AccountSettingsPane: View {
     @Environment(AppModel.self) private var model
-    @Environment(BetaGateController.self) private var gate
+    @Environment(AccountController.self) private var account
     @Environment(\.isSnapshot) private var isSnapshot
     @Environment(\.snapshotPlan) private var snapshotPlan
     @Environment(\.snapshotProAccount) private var snapshotAccount
 
-    private var signedIn: Bool { snapshotAccount?.signedIn ?? (gate.currentSession != nil) }
+    private var signedIn: Bool { snapshotAccount?.signedIn ?? (account.currentSession != nil) }
     private var configuration: AccountConfiguration? { snapshotAccount?.configuration ?? AccountConfiguration() }
     private var isFoundingMember: Bool {
         snapshotPlan?.isFoundingMember ?? FoundingMember().isMember(signedIn: signedIn)
@@ -51,6 +51,8 @@ struct AccountSettingsPane: View {
 enum AccountCopy {
     static let priceLine = "What runs on your Mac stays free; if we ever charge, it’s for things we host."
     static let foundingPledge = "Nothing you use today will ever go behind a paywall, and you get six months free of any paid plan we add."
+
+    static let optional = "You don’t need an account to use Hushy. Signing in keeps a founding membership and lets us reply to your feedback."
 
     /// "Founding member", or "Free" for everyone else.
     static func badge(isFoundingMember: Bool) -> String {

@@ -27,7 +27,7 @@ struct MetricsPrivacyStructureTests {
         add(DictationFeedback.EditCoverage.self); add(CleanupLevel.self); add(MetricsModeKind.self)
         add(MetricsModelState.self); add(VoiceActionOutcome.self); add(VoiceActionFailureCategory.self)
         add(MeetingOutcome.self); add(FunnelStep.self); add(MetricsEnvironment.ChipClass.self)
-        add(MetricsEnvironment.MemoryBand.self); add(MetricsRetention.FirstRunBand.self); add(MetricsTone.self)
+        add(MetricsEnvironment.MemoryBand.self); add(MetricsRetention.FirstRunBand.self); add(MetricsRetention.Milestone.self); add(MetricsTone.self)
         add(MetricsAppKind.self); add(MetricsEditVerdict.self); add(MetricsEditSize.self)
         return values
     }()
@@ -51,7 +51,7 @@ struct MetricsPrivacyStructureTests {
         "delivery", "editObservation", "editCoverage", "fallbackReason", "cleanupLevel", "modeKind", "modelState",
         "words", "audioMilliseconds", "speechMilliseconds", "cleanupMilliseconds", "releaseToDeliveryMilliseconds",
         "counts", "sum", "outcome", "failure", "minutesRecorded",
-        "retention", "daysSinceFirstRun", "activeDaysLast7", "tones",
+        "retention", "daysSinceFirstRun", "activeDaysLast7", "milestone", "tones",
         "editRate", "tone", "appKind", "verdict", "size", "count",
     ]
 
@@ -96,10 +96,11 @@ struct MetricsPrivacyStructureTests {
     func fixtureIsFullyPopulated() throws {
         let data = try UsageMetricsFixtures.fullyPopulatedBatch().encodedBody()
         let text = String(decoding: data, as: UTF8.self)
-        // Count tables list every member; the environment bands are single values and are exempt.
+        // Count tables list every member; the environment bands and the retention words are single values and are exempt.
         let environmentOnly = Set(MetricsEnvironment.ChipClass.allCases.map(\.rawValue)
             + MetricsEnvironment.MemoryBand.allCases.map(\.rawValue)
-            + MetricsRetention.FirstRunBand.allCases.map(\.rawValue)).subtracting(Self.tableVocabulary)
+            + MetricsRetention.FirstRunBand.allCases.map(\.rawValue)
+            + MetricsRetention.Milestone.allCases.map(\.rawValue)).subtracting(Self.tableVocabulary)
         for raw in Self.enumRawValues.subtracting(environmentOnly) {
             #expect(text.contains("\"\(raw)\""), "enum value \(raw) missing from the populated batch")
         }

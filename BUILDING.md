@@ -39,11 +39,11 @@ it from the `HUSHY_SERVICES` environment variable.
 
 | `HUSHY_SERVICES` | Who uses it | What the build does |
 |---|---|---|
-| `none` (default) | Everyone building from this source | No account and no sign-in screen. No daily count, crash upload or feedback. No update feed. Hushy-hosted models cannot be downloaded. |
+| `none` (default) | Everyone building from this source | No account and no sign-in screen. No usage numbers, crash upload or feedback sent. No update feed. The writing model downloads from `models.tryhushy.com`, within a daily limit, under its own licence (CC BY-NC 4.0). |
 | `official` | The maintainers' signed release | Signs in to the Hushy account service and uses the endpoints on the Hushy website. Needs `HUSHY_SUPABASE_URL` and `HUSHY_SUPABASE_ANON_KEY`. |
 
-Do not build an `official` copy against the maintainers' services: their accounts, updates and
-model downloads are for the app they sign and ship. To run your own services, change the source
+Do not build an `official` copy against the maintainers' services: their accounts and updates
+are for the app they sign and ship. To run your own services, change the source
 to point at them.
 
 Other build settings, all empty by default:

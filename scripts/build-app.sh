@@ -155,7 +155,7 @@ connector_value() {
 # Hosted services (HushyServices in Info.plist; Sources/MurmurCore/Accounts/HushyServices.swift).
 # The maintainers' checkout carries scripts/official-services.env, which sets HUSHY_SERVICES=official
 # and the account service's address. Without it (a copy built from source) the default is none:
-# no account, no sign-in gate, nothing sent to the Hushy site. HUSHY_SERVICES=none forces that.
+# no account, and no usage numbers, crash report or feedback sent to the Hushy site. HUSHY_SERVICES=none forces that.
 if [ "${HUSHY_SERVICES:-}" != none ] && [ -f "$ROOT/scripts/official-services.env" ]; then
   # shellcheck source=/dev/null
   . "$ROOT/scripts/official-services.env"

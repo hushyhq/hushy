@@ -19,6 +19,12 @@ enum UsageMetricsFixtures {
         catch { fatalError("fixture environment invalid: \(error)") }
     }()
 
+    /// An answer to the current notice that covers every fixture batch.
+    static let consent: MetricsConsent = {
+        do { return MetricsConsent(day: try MetricsDay(year: 2020, month: 1, day: 1), build: 1) }
+        catch { fatalError("fixture consent invalid: \(error)") }
+    }()
+
     static func sequentialIDs() -> @Sendable () -> UUID {
         let counter = Counter()
         return { counter.next() }
@@ -118,7 +124,8 @@ enum UsageMetricsFixtures {
             records.append(record(.meeting(MeetingMetricEvent(outcome: outcome, minutesRecorded: outcome == .started ? nil : 42))))
         }
         for step in FunnelStep.allCases { records.append(record(.funnel(step))) }
-        let result = try builder().close(records: records, environment: environment, now: noonOct4)
+        let started = try MetricsRetentionInput(firstRunDay: MetricsDay(year: 2026, month: 10, day: 3), sharedFirstDay: true)
+        let result = try builder().close(records: records, environment: environment, now: noonOct4, retention: started)
         guard let batch = result.closedBatches.first, result.closedBatches.count == 1 else {
             fatalError("expected exactly one batch, got \(result.closedBatches.count)")
         }

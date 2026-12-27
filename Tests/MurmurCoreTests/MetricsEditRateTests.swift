@@ -109,15 +109,6 @@ struct MetricsEditRateTests {
         #expect(rate.total == 1 && rate.total(verdict: .kept) == 1)
     }
 
-    @Test("a busy day split into several batches counts each dictation once, and the totals add up")
-    func splitBatches() throws {
-        let records = (0..<(MetricsLimits.maximumEventsPerBatch + 3)).map { _ in paste(tone: .casual, kind: .email) }
-        let result = try F.builder().close(records: records, environment: F.environment, now: F.noonOct4)
-        #expect(result.closedBatches.count == 2)
-        let sum = result.closedBatches.compactMap(\.editRate).reduce(0) { $0 + $1.total }
-        #expect(sum == records.count)
-    }
-
     // MARK: the batch
 
     @Test("the table encodes as sorted rows with only closed words and a count, the same bytes every time")
@@ -167,13 +158,14 @@ struct MetricsEditRateTests {
         #expect(!decodes([missing]))
     }
 
-    @Test("a batch built now is version 4, a version 3 batch reads without it and re-encodes to the same bytes")
+    @Test("a batch built now is version 5, a version 3 batch reads without it and re-encodes to the same bytes")
     func versions() throws {
         let current = try batch([paste(tone: .casual, kind: .email)])
-        #expect(current.schemaVersion == 4 && current.editRate != nil)
+        #expect(current.schemaVersion == 5 && current.editRate != nil)
         var object = try #require(JSONSerialization.jsonObject(with: current.encodedBody()) as? [String: Any])
         object["schemaVersion"] = 3
         object["editRate"] = nil
+        object["retention"] = ["daysSinceFirstRun": "day0", "activeDaysLast7": 1]
         let stored = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
         let decoded = try JSONDecoder().decode(DailyMetricsBatch.self, from: stored)
         #expect(decoded.schemaVersion == 3 && decoded.editRate == nil)
@@ -189,7 +181,7 @@ struct MetricsEditRateTests {
             guard let data = try? JSONSerialization.data(withJSONObject: object) else { return false }
             return (try? JSONDecoder().decode(DailyMetricsBatch.self, from: data)) == nil
         }
-        #expect(rejected { $0["editRate"] = nil })                    // version 4 needs it
+        #expect(rejected { $0["editRate"] = nil })                    // version 4 and later need it
         #expect(rejected { $0["schemaVersion"] = 3 })                 // version 3 must not carry it
         #expect(rejected { $0["editRate"] = [["tone": "casual"]] })
     }

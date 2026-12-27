@@ -71,25 +71,11 @@ struct DailyCountTests {
         #expect(DailyCountBody.text(build: build, first: false) == nil)
     }
 
-    @Test("the example in the sheet is the real body for this build")
-    func disclosureExample() {
-        #expect(DailyCountDisclosure.exampleBody(build: "2700") == #"{"v":2,"build":"2700","first":false}"#)
-        #expect(DailyCountDisclosure.exampleBody(build: nil) == #"{"v":2,"build":"2622","first":false}"#)
-        #expect(DailyCountDisclosure.exampleBody(build: "bad build") == #"{"v":2,"build":"2622","first":false}"#)
-    }
-
-    @Test("the words promise only what the body holds: version, first day, no id, nothing said")
+    @Test("the line in What's sent says all the body holds: a message of its own, the version and the first day")
     func disclosureWords() {
-        let sentences = [DailyCountDisclosure.switchDetail, DailyCountDisclosure.onboardingLine, DailyCountDisclosure.summary, DailyCountDisclosure.switchNote]
-        for sentence in sentences {
-            #expect(!sentence.contains("!") && !sentence.contains("\u{2014}"), "\(sentence)")
-        }
-        #expect(DailyCountDisclosure.switchTitle == "Send a daily count")
-        #expect(DailyCountDisclosure.switchDetail ==
-            "Once a day, Hushy tells us this Mac used it: just the app version and whether it's your first day. No ID, nothing you said.")
-        #expect(DailyCountDisclosure.onboardingLine.contains("No ID, nothing you said"))
-        #expect(DailyCountDisclosure.switchNote.contains("on by default"))
-        #expect(!DailyCountDisclosure.summary.contains("usage numbers"), "the count is not behind the usage-numbers switch")
+        let line = DailyCountDisclosure.line
+        #expect(line.contains("separate message") && line.contains("version") && line.contains("first day"))
+        #expect(!line.contains("!") && !line.contains("\u{2014}"))
     }
 
     @Test("the endpoint is the site's ping address over https")

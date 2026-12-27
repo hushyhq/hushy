@@ -200,8 +200,9 @@ private struct WritingStyleStep: View {
 }
 
 /// What stays on the Mac, in one screen. Every line is true of this build: the audio is
-/// transcribed on-device; history is a local SQLite file; the automatic network use is this
-/// model download, app updates and the daily count; anything that would leave the Mac is opt-in and marked with ↗.
+/// transcribed on-device; history is a local SQLite file; the automatic network use is the
+/// model downloads, app updates and the usage numbers; anything else that would leave the Mac
+/// is opt-in and marked with ↗.
 private struct PrivacyStep: View {
     private let rows: [(symbol: String, title: String, detail: String)] = [
         ("waveform", "Your voice stays here",
@@ -210,9 +211,8 @@ private struct PrivacyStep: View {
          FeatureFlags.meetings
             ? "History, notes and your Dictionary live in a local database you can search, export or delete."
             : "History and your Dictionary live in a local database you can search, export or delete."),
-        ("arrow.down.circle", "Downloads, not uploads",
-         "By itself Hushy only fetches its speech model (the download on the left) and app updates, apart from the daily count below. Usage numbers are counts and timings, never your words, and stay off unless you turn them on."),
-        ("number", "A daily count", DailyCountDisclosure.onboardingLine),
+        ("arrow.down.circle", "Downloads and updates",
+         "By itself Hushy fetches its models and app updates. While usage numbers are on, it also sends counts and timings once a day, never your words."),
         ("arrow.up.right", "Anything that leaves is marked",
          FeatureFlags.meetings
             ? "The Assistant and connected apps only send what you ask, and show ↗ with the destination first."

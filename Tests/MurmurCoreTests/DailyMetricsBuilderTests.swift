@@ -52,17 +52,18 @@ struct DailyMetricsBuilderTests {
         #expect(result.closedBatches.first?.day.isoString == "2026-10-03")
     }
 
-    @Test("builds are separate batches within one day, ordered by day then build")
-    func splitsByBuild() throws {
+    @Test("a day is one batch, also when Hushy was updated during it: everything is in it and it names the newest build")
+    func oneBatchADay() throws {
         let records = [
             F.record(.funnel(.firstDictation), at: F.noonOct4, build: 413),
             F.record(.funnel(.firstDictation), at: F.noonOct3, build: 413),
             F.record(.funnel(.firstDictation), at: F.noonOct3, build: 412),
+            F.record(.funnel(.modelReady), at: F.noonOct3, build: 414),
         ]
         let result = try F.builder().close(records: records, environment: F.environment, now: F.noonOct5)
-        #expect(result.closedBatches.map(\.appBuild) == [412, 413, 413])
-        #expect(result.closedBatches.map(\.day.isoString) == ["2026-10-03", "2026-10-03", "2026-10-04"])
-        #expect(Set(result.closedBatches.map(\.batchID)).count == 3)
+        #expect(result.closedBatches.map(\.day.isoString) == ["2026-10-03", "2026-10-04"])
+        #expect(result.closedBatches.map(\.appBuild) == [414, 413])
+        #expect(result.closedBatches[0].funnel[.firstDictation] == 2 && result.closedBatches[0].funnel[.modelReady] == 1)
     }
 
     @Test("counts, sums and histograms add up per profile")
@@ -111,13 +112,13 @@ struct DailyMetricsBuilderTests {
         #expect(batch.dictationsByProfile.isEmpty)
     }
 
-    @Test("a day with more than the per-batch event cap is split, not truncated")
-    func splitsOverCap() throws {
+    @Test("a day over the event cap is still one batch: the first ones, with the rest counted as skipped")
+    func capKeepsOneBatch() throws {
         let cap = MetricsLimits.maximumEventsPerBatch
         let records = (0..<(cap + 5)).map { _ in F.record(.funnel(.modelReady)) }
         let result = try F.builder().close(records: records, environment: F.environment, now: F.noonOct5)
-        #expect(result.closedBatches.count == 2)
-        #expect(result.closedBatches.map { $0.funnel[.modelReady] } == [cap, 5])
+        #expect(result.closedBatches.map { $0.funnel[.modelReady] } == [cap])
+        #expect(result.skippedRecordCount == 5)
     }
 
     @Test("invalid build numbers and future events are not silently counted")

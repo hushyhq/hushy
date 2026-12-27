@@ -173,12 +173,40 @@ struct PillPanelInteractionTests {
         #expect(!panel.ignoresMouseEvents)
         model.isHovered = true // what SwiftUI's onHover does next: the capsule grows, the hint appears
         settle(panel, 0.5)
-        #expect(model.hitRegions.count >= 2, "grown capsule + hint label: \(model.hitRegions)")
+        #expect(PillHitTest.screenRect(try #require(model.hitRegions.last), inWindow: panel.frame).height > capsule.height,
+                "the capsule has grown: \(model.hitRegions)")
         #expect(!panel.ignoresMouseEvents, "the gate must not close under a still pointer")
         #expect(model.isHovered, "and must not end the hover it just caused")
         let grown = model.hitRegions.map { PillHitTest.screenRect($0, inWindow: panel.frame) }
         #expect(grown.contains { $0.insetBy(dx: -4, dy: -4).contains(pointer) },
                 "the grown shapes still cover the pointer: \(grown) vs \(pointer)")
+        panel.close()
+    }
+
+    @Test("the hint over the resting pill never takes a click: the text box under it does")
+    func idleHintLetsClicksThrough() throws {
+        let (panel, model) = makePanel()
+        let resting = try #require(model.hitRegions.first)
+        model.isHovered = true
+        settle(panel, 0.6)
+        #expect(model.hitRegions.count == 1, "only the capsule is clickable: \(model.hitRegions)")
+        let capsule = PillHitTest.screenRect(try #require(model.hitRegions.first), inWindow: panel.frame)
+        #expect(capsule.height > resting.height, "the hover is showing")
+        // Where the founder clicked on 2026-12-25: on the hint, well above the capsule.
+        panel.updateMouseGate(at: NSPoint(x: capsule.midX, y: capsule.maxY + 20))
+        #expect(panel.ignoresMouseEvents)
+        panel.close()
+    }
+
+    @Test("a pointer that only brushes the pill leaves nothing behind that takes clicks", arguments: [0.01, 0.04, 0.09, 0.2])
+    func briefHoverLeavesNoShape(seconds: Double) throws {
+        let (panel, model) = makePanel()
+        let resting = try #require(model.hitRegions.first)
+        model.isHovered = true
+        settle(panel, seconds)
+        model.isHovered = false
+        settle(panel, 1)
+        #expect(model.hitRegions == [resting])
         panel.close()
     }
 

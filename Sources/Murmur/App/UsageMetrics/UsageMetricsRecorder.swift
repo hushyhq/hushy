@@ -15,7 +15,7 @@ import os
 /// dictation, a voice action or a meeting.
 ///
 /// Recording happens only while the person has been shown the switch (`usageNumbersNoticeSeen`)
-/// and has turned it on (`shareUsageNumbers`, off by default). Nothing is uploaded unless a build configured an
+/// and has turned it on (`shareUsageNumbers`, on by default, off when the person turns it off). Nothing is uploaded unless the build has an
 /// endpoint (`MetricsEndpoint`); without one the uploader never calls the network and batches wait
 /// in the bounded local queue.
 @MainActor
@@ -39,6 +39,7 @@ final class UsageMetricsRecorder {
     private let log = Logger(subsystem: "app.hushy", category: "usage-metrics")
     private var pending = PendingDictationMetrics(calendar: .autoupdatingCurrent)
     private var loopTask: Task<Void, Never>?
+    private let launchedAt: Date
     /// Set by `stopForUninstall`: the queue is closed, so a barrier yielded to it would never run.
     private var isStoppedForUninstall = false
 
@@ -55,9 +56,10 @@ final class UsageMetricsRecorder {
     ///   - endpoint: from `MetricsEndpoint.configured()`; nil means no network call, ever.
     init(
         settings: AppSettings, directory: URL?, endpoint: URL?, transport: MetricsTransport? = nil,
-        appBuild: Int = UsageMetricsRecorder.bundleBuild(), takesStoreLock: Bool = true
+        appBuild: Int = UsageMetricsRecorder.bundleBuild(), takesStoreLock: Bool = true, launchedAt: Date = Date()
     ) {
         self.settings = settings
+        self.launchedAt = launchedAt
         isUploadConfigured = directory != nil && endpoint != nil
         let (stream, continuation) = AsyncStream.makeStream(of: Operation.self)
         operations = continuation
@@ -107,8 +109,11 @@ final class UsageMetricsRecorder {
 
     var isCollecting: Bool { settings.isSharingUsageNumbers && service != nil }
 
-    /// Home shows its one-time notice to an install that finished setup before this existed.
-    var needsNotice: Bool { service != nil && settings.hasCompletedOnboarding && !settings.usageNumbersNoticeSeen }
+    /// Home shows its one-time notice to an install that finished setup and has not answered the current notice.
+    /// One that said no is not asked again.
+    var needsNotice: Bool {
+        service != nil && settings.hasCompletedOnboarding && !settings.usageNumbersNoticeSeen && settings.shareUsageNumbers
+    }
 
     // MARK: - Lifecycle
 
@@ -135,10 +140,12 @@ final class UsageMetricsRecorder {
         operations.yield(.tidy)
     }
 
-    /// First sight of the notice on a fresh install: the setup steps already reached are counted once.
+    /// The notice was answered during setup: setup counts as started now, with the steps reached since this
+    /// launch, while the notice was on screen. Steps from an earlier run or build are left out.
     private func noticeBecameSeen() {
         guard !settings.hasCompletedOnboarding else { return }
-        for (event, date) in settings.onboardingFunnel.timestamps { recordFunnel(event, at: date) }
+        let reached = settings.onboardingFunnel.timestamps.filter { $0.key != .onboardingStarted && $0.value >= launchedAt }
+        for event in [.onboardingStarted] + reached.keys { recordFunnel(event) }
     }
 
     // MARK: - Recording

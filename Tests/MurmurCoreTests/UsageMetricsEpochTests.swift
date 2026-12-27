@@ -30,7 +30,7 @@ struct UsageMetricsEpochTests {
     @Test("off then straight back on starts in a new, empty folder: nothing from before is reachable, deleted or not")
     func newFolderAfterOffOn() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         await svc.record(dictation, at: F.noonOct3)
         #expect(await svc.closeDays(now: F.noonOct4) == 1)
@@ -54,7 +54,7 @@ struct UsageMetricsEpochTests {
     @Test("an event handed over before an off is dropped, not written after the switch is back on")
     func staleEventDropped() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         let before = gate.epoch
         gate.isOn = false
@@ -69,7 +69,7 @@ struct UsageMetricsEpochTests {
     @Test("deleting old folders fails: only disk is wasted, nothing old is reachable and recording is unaffected")
     func tidyFailureIsHarmless() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         await svc.record(dictation, at: F.noonOct3)
         let oldJournal = store.directory(for: 0).appendingPathComponent(UsageMetricsService.journalName)
@@ -92,7 +92,7 @@ struct UsageMetricsEpochTests {
     @Test("a second off while the first tidy is running cannot expose or delete current data")
     func secondOffDuringTidy() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         await svc.record(dictation, at: F.noonOct3)
         gate.isOn = false
@@ -112,13 +112,13 @@ struct UsageMetricsEpochTests {
     @Test("a relaunch after a crash: a new epoch starts, the old folder is unreachable and tidied")
     func relaunchAfterCrash() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let first = MetricsSwitch(isOn: true, epoch: 4)
+        let first = MetricsSwitch(isOn: true, epoch: 4, consent: F.consent)
         let svc = service(store, gate: first)
         await svc.record(dictation, at: F.noonOct3)
         #expect(await svc.closeDays(now: F.noonOct4) == 1)
         // The process dies. The relaunch restores the stored epoch and, if the stored switch is off,
         // starts a new one (AppSettings does this); here it is the same sequence on a fresh gate.
-        let relaunched = MetricsSwitch(isOn: false)
+        let relaunched = MetricsSwitch(isOn: false, consent: F.consent)
         relaunched.restoreEpoch(4)
         relaunched.advanceEpoch()
         relaunched.isOn = true
@@ -169,7 +169,7 @@ struct UsageMetricsEpochTests {
         #expect(store.scan() == .readable(highest: 5))                         // the huge one is ignored
         #expect(store.collectGarbage(keeping: 6) == 0)
         #expect(names(store.root).isEmpty)                                     // and both are gone
-        let gate = MetricsSwitch()
+        let gate = MetricsSwitch(consent: F.consent)
         gate.restoreEpoch(Int.max)                                             // a damaged saved epoch cannot overflow later
         #expect(gate.epoch == MetricsDataStore.maximumEpoch)
         gate.isOn = true
@@ -180,7 +180,7 @@ struct UsageMetricsEpochTests {
     @Test("a tidy that captured an old epoch cannot delete the folder the switch has since moved to")
     func staleTidyCannotDeleteNewFolder() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         let captured = gate.epoch                                              // 0
         gate.isOn = false; gate.isOn = true; gate.isOn = false; gate.isOn = true   // two offs happen meanwhile: epoch 2
@@ -196,7 +196,7 @@ struct UsageMetricsEpochTests {
     @Test("an off that lands after the last check, as the request starts, cancels it and its answer changes nothing")
     func offAsRequestStarts() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         try await store.queue(for: 0).enqueue([F.simpleBatch()], now: F.noonOct5)
         let transport = OffAtPostTransport(gate: gate)
         let report = await uploader(store, gate: gate, transport: transport).uploadIfDue(now: F.noonOct5)
@@ -210,7 +210,7 @@ struct UsageMetricsEpochTests {
     @Test("a request is either never made or cancelled by the off that follows, however the two interleave")
     func offCannotMissAStartingRequest() async {
         for _ in 0..<300 {
-            let gate = MetricsSwitch(isOn: true)
+            let gate = MetricsSwitch(isOn: true, consent: F.consent)
             let box = InFlightRequest()
             gate.whenTurnedOff { box.cancel() }
             let epoch = gate.epoch
@@ -233,7 +233,7 @@ struct UsageMetricsEpochTests {
     @Test("the uploader resolves its epoch, then the switch is cycled: the batch it read is never sent")
     func uploaderHoldingABatch() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let queue = store.queue(for: 0)
         try await queue.enqueue([F.simpleBatch()], now: F.noonOct5)
         let transport = FakeMetricsTransport([.accepted])
@@ -252,7 +252,7 @@ struct UsageMetricsEpochTests {
     @Test("day closing is cut short when the switch is cycled part-way, and nothing reaches the new epoch")
     func closeAcrossOffOn() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate) { gate.isOn = false; gate.isOn = true; return UUID() }   // cycles while batches are being built
         await svc.record(dictation, at: F.noonOct3)
         #expect(await svc.closeDays(now: F.noonOct4) == 0)
@@ -266,7 +266,7 @@ struct UsageMetricsEpochTests {
     @Test("a dictation held before an off-and-on is dropped when it is released")
     func heldDictationDropped() async throws {
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let svc = service(store, gate: gate)
         var held = PendingDictationMetrics(calendar: F.utc)
         let input = DictationMetricInput(
@@ -301,7 +301,7 @@ struct UsageMetricsEpochTests {
     func randomInterleavings(seed: Int) async throws {
         var rng = SeededGenerator(state: UInt64(seed) &* 7_919 &+ 13)
         let store = MetricsDataStore(root: try F.tempDirectory())
-        let gate = MetricsSwitch(isOn: true)
+        let gate = MetricsSwitch(isOn: true, consent: F.consent)
         let base = F.noonOct3
         let days = try (0..<4_300).map { try MetricsDay(date: base.addingTimeInterval(Double($0) * 86_400), calendar: F.utc) }
         func day(of epoch: Int, step: Int) -> MetricsDay { days[min(epoch * 100 + step, days.count - 1)] }

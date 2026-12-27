@@ -248,6 +248,15 @@ final class HotkeyMonitor: @unchecked Sendable {
         return try body()
     }
 
+    /// What macOS calls for every key and click, on the tap's thread. It lives outside `start()` on purpose: a closure
+    /// written in a `@MainActor` function gets a main-thread check from Swift, and off the main thread that check ends
+    /// the app (builds 3358 and 3360 crashed on the first key). `scripts/smoke-app.sh` looks for the check in the app.
+    static let tapCallback: CGEventTapCallBack = { _, type, event, context in
+        guard let context else { return Unmanaged.passUnretained(event) }
+        let monitor = Unmanaged<HotkeyMonitor>.fromOpaque(context).takeUnretainedValue()
+        return monitor.receive(type: type, event: event) ? nil : Unmanaged.passUnretained(event)
+    }
+
     /// Installs the tap on its own thread; returns false when Accessibility permission is missing.
     @MainActor
     @discardableResult
@@ -259,11 +268,7 @@ final class HotkeyMonitor: @unchecked Sendable {
             place: .headInsertEventTap,
             options: .defaultTap,
             eventsOfInterest: Self.tapEventMask,
-            callback: { _, type, event, context in
-                guard let context else { return Unmanaged.passUnretained(event) }
-                let monitor = Unmanaged<HotkeyMonitor>.fromOpaque(context).takeUnretainedValue()
-                return monitor.receive(type: type, event: event) ? nil : Unmanaged.passUnretained(event)
-            },
+            callback: Self.tapCallback,
             userInfo: context)
         else {
             if !didLogTapFailure {

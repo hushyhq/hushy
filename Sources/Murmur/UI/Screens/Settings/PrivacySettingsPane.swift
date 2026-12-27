@@ -3,8 +3,8 @@ import MurmurCore
 import SwiftUI
 
 /// What Hushy keeps, what it shares, and who can open it: how long dictations are kept (and a
-/// way to erase them), the three things that can be sent (a daily count, on by default; usage numbers and crash
-/// reports, each its own consent), on-screen context, learning from edits, and the Touch ID lock. Eight switches and
+/// way to erase them), the two things that can be sent (usage numbers and crash
+/// reports, each its own consent), on-screen context, learning from edits, and the Touch ID lock. Seven switches and
 /// buttons in three groups. Audio retention, recording encryption and the clipboard choice live in
 /// Advanced. The retention-impact confirmation is owned by `SettingsView`, which needs it to float
 /// above pane switches.
@@ -50,7 +50,6 @@ struct PrivacySettingsPane: View {
             }
 
             SettingsGroup {
-                DailyCountSettingsSection(isOn: $settings.sendDailyCount)
                 UsageNumbersSettingsSection(isOn: $settings.shareUsageNumbers, isPausedByStorageFault: settings.usageStorageFault)
                 CrashReportsSettingsSection(settings: settings)
             }

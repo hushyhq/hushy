@@ -21,8 +21,8 @@ public enum LocalModelInstall: Equatable, Sendable {
 
     public enum PauseReason: String, Equatable, Sendable {
         case user, meteredNetwork = "metered", offline
-        /// Hushy's model host serves only a signed-in account; the download continues after sign-in.
-        case signedOut = "signed-out"
+        /// Hushy's model host turned a request with no account away; the download tries again by itself.
+        case hostClosed = "host-closed"
         /// The host's download limit for now (a daily limit); the download continues by itself later.
         case downloadLimit = "limit"
     }

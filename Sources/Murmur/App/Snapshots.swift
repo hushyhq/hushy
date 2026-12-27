@@ -34,17 +34,6 @@ enum Snapshots {
         let size = CGSize(width: 1320, height: 900)
 
         for scheme in [ColorScheme.light, .dark] {
-            for (name, state) in [
-                ("signed-out", BetaGateView.SnapshotState.signedOut),
-                ("waiting-for-browser", .browser),
-                ("sign-in-expired", .expired),
-                ("waiting-for-approval", .waiting),
-                ("could-not-check", .couldNotCheck),
-                ("checking", .checking),
-            ] {
-                await capture(BetaGateView(gate: nil, snapshot: state), name: "gate-\(name)",
-                              scheme: scheme, size: size, directory: directory)
-            }
             // Pages show the Assistant connected with no conversation yet (suggested prompts);
             // `renderAssistant` covers the other states. Never probes for a real agent CLI.
             model.assistant.pinForSnapshot(installed: [.claudeCode], messages: [])
@@ -367,9 +356,9 @@ enum Snapshots {
         let base = AccountConfiguration(url: URL(string: "https://example.invalid")!, anonKey: "fixture")
         // Hushy is free (founder, 2026-11-11): the pane differs only by sign-in and the badge.
         let states: [(String, SnapshotPlan, ProPageSnapshotAccount)] = [
-            ("signed-out", .free, .init(signedIn: false, session: nil, inviteOutcome: nil, configuration: base)),
-            ("founding", .founding, .init(signedIn: true, session: session, inviteOutcome: .noCode, configuration: base)),
-            ("signed-in", .free, .init(signedIn: true, session: session, inviteOutcome: .noCode, configuration: base)),
+            ("signed-out", .free, .init(signedIn: false, session: nil, configuration: base)),
+            ("founding", .founding, .init(signedIn: true, session: session, configuration: base)),
+            ("signed-in", .free, .init(signedIn: true, session: session, configuration: base)),
         ]
         for (name, plan, account) in states {
             let page = SettingsSnapshotPage(pane: .account, needsAttentionBadge: false,
@@ -605,13 +594,12 @@ enum Snapshots {
         // iterating on one surface. Unset, every page renders as before.
         if let only = ProcessInfo.processInfo.environment["HUSHY_SNAPSHOT_ONLY"], !only.isEmpty,
            !only.split(separator: ",").contains(where: { name.hasPrefix($0) }) { return }
-        var dependencies = BetaGateDependencies.live()
+        var dependencies = AccountDependencies.live()
         dependencies.keeper = AccountSessionKeeper(store: AccountSessionStore(keys: InMemoryKeyStore())) { _ in throw AccountError.requestFailed }
-        dependencies.approvals = BetaApprovalStore(keys: InMemoryKeyStore())
         dependencies.client = { nil }
-        let gate = BetaGateController(dependencies: dependencies)
+        let account = AccountController(dependencies: dependencies)
         let framed = view
-            .environment(gate)
+            .environment(account)
             .environment(\.isSnapshot, true)
             .frame(width: size.width)
             .frame(minHeight: fixedSize ? nil : size.height, maxHeight: fixedSize ? size.height : nil)
